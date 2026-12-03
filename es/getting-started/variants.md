@@ -1,21 +1,23 @@
 # Variantes y guardas
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` (2026-11-20, producción y preprod) · Estado: Analyzed
+> API objetivo: 5 · Estado: Analyzed
 
-## 6 variantes
+## 8 variantes
 
-Escribes un único cuerpo de código, pero debe compilar en las **6 variantes**: `{strict, allow} × {terrain, liquid, model}`. El cargador valida las seis en el momento de la carga.
+Escribes un único cuerpo de código, pero debe compilar en las **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. El cargador valida las ocho en el momento de la carga.
 
-El eje «iluminación sí/no» de v4 y anteriores ha desaparecido (v4 tenía 8 variantes). El estado de iluminación es ahora una pregunta en tiempo de ejecución para [`bloxdLit()`](../api/lighting.md), no una ramificación de compilación.
+El eje «iluminación sí/no» de v4 y anteriores ha desaparecido (v4 tenía 8 variantes sobre ejes distintos). El estado de iluminación es ahora una pregunta en tiempo de ejecución para [`bloxdLit()`](../api/lighting.md), no una ramificación de compilación.
 
 | Variante | Ejemplo | Macros definidas |
 |---|---|---|
 | `allow.terrain` | terreno en un juego allow | `BLOXD_ALPHA` |
 | `allow.liquid` | agua en un juego allow | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | modelos en un juego allow | `BLOXD_ALPHA` |
+| `allow.sky` | el cielo en un juego allow | `BLOXD_ALPHA` |
 | `strict.terrain` | terreno en un juego strict | — |
 | `strict.liquid` | agua en un juego strict | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | modelos en un juego strict | — |
+| `strict.sky` | el cielo en un juego strict | — |
 
 ## Condicionales
 

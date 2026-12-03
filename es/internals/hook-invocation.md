@@ -31,7 +31,7 @@ La arquitectura de empalme existía en el renderizador de v2 y se mantuvo establ
 - `BloxdLightIn` ganó `diffuse` / `emissive`, y `bloxdShading()` reconstruye la respuesta del material ([Iluminación](../api/lighting.md))
 - la entrega de `localPosition` (`bloxdSpItemLocalPosition`), las entradas de encantamiento (`bloxdSpEnchant`) y `overlayColour` ([Renderizado de modelos](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (invertido)
-- el programa Model se unió a la matriz de variantes (3 programas × 2 modos = 6 variantes)
+- el programa Model se unió a la matriz de variantes, y después lo hicieron el programa Sky que dibuja el cielo de la Tierra (`shaderPackSky` — el hook `bloxdSkyLight`) y el horneado de la textura de nubes (`bloxdCloudTexture`) (4 programas × 2 modos = 8 variantes). Los skyboxes y el sol, la luna y las estrellas siguen dibujándose sin hooks
 
 ## Qué alimenta BloxdLightIn (por campo)
 

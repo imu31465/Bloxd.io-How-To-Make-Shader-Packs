@@ -52,7 +52,7 @@ La resolución de nombres pliega mayúsculas y `_`, así que `bloxdTextureId_gra
 ## Los ids crudos se rompieron tras una actualización del juego
 
 - **Causa**: **los ids son instantáneas** — medido, 334 de 905 nombres supervivientes cambiaron de id entre dos builds
-- **Corrección**: escribe `bloxdTextureIdLava`, no `19` ([los nombres son la API](../api/texture-catalog.md#deriva-medida-cnty9--ab90qa))
+- **Corrección**: escribe `bloxdTextureIdLava`, no `19` ([los nombres son la API](../api/texture-catalog.md#cómo-leerlo))
 
 ## Relacionado
 

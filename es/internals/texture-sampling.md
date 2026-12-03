@@ -43,7 +43,7 @@ El código escrito para el atlas real sigue compilando y ejecutándose aquí —
 
 ## La escalera de fotogramas de animación
 
-Las texturas animadas (43 familias) avanzan a intervalos fijos por familia (200 / 250 / 300 ms — la columna de intervalo del [catálogo de texturas](../api/texture-catalog.md#familias-de-animación-43-nombres)). Pasar un id de familia de animación a `bloxdTexel` muestrea el fotograma actual.
+Las texturas animadas (los nombres marcados «anim» en el [catálogo de texturas](../api/texture-catalog.md)) avanzan a intervalos fijos por familia (200–800 ms). Pasar un id de familia de animación a `bloxdTexel` muestrea el fotograma actual.
 
 ## Ajustes del sampler
 

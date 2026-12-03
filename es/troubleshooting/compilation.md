@@ -40,6 +40,7 @@ Errores que pasan la validación estática pero fallan como WGSL, o fallan solo 
 ## El paquete se descarta al unirse a un juego / la comprobación en el dispositivo nunca termina
 
 - **Causa**: la comprobación en el dispositivo falló, o alcanzó el tiempo límite forzado de 60 segundos (`skipped`) — común en dispositivos de gama baja y mundos pesados
+- **Comprobación**: revisa las fugas de guardas de tipos a lo largo de las 8 variantes ([Problemas específicos de variantes](variants.md))
 - **Corrección**: reduce el trabajo pesado de vértices y los bucles complejos; ver [Rendimiento](performance.md)
 
 ## Relacionado

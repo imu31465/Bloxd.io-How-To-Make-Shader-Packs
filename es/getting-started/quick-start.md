@@ -1,6 +1,6 @@
 # Inicio rápido
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` (2026-11-20, producción y preprod) · Estado: Verified
+> API objetivo: 5 · Estado: Verified
 
 Tu primer paquete en cinco minutos.
 
@@ -53,4 +53,4 @@ Comprímelo en zip — ver [Distribución](distribution.md).
 
 - Qué significan los errores → [Solución de problemas](../troubleshooting/)
 - Cómo escribir hooks → [Hooks de sombreado](hooks.md)
-- La plantilla completa de 9 hooks está en la página siguiente, [Hooks de sombreado](hooks.md)
+- La plantilla completa de 10 hooks está en la página siguiente, [Hooks de sombreado](hooks.md)

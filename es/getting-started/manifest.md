@@ -1,6 +1,6 @@
 # pack.json (manifiesto)
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` (2026-11-20, producción y preprod) · Estado: Verified
+> API objetivo: 5 · Estado: Verified
 
 `pack.json` es el manifiesto del paquete — exactamente un objeto JSON en la raíz del zip.
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,6 +21,8 @@
 | `apiVersion` | número | obligatorio | Debe ser **exactamente `5`** (`===` estricto). Un string `"5"` o cualquier otro tipo falla, e informa con la grafía JSON |
 | `name` | string | obligatorio | No vacío tras recortar espacios. Se muestra en la interfaz de ajustes |
 | `author` | string | opcional | Puede omitirse; debe ser un string si está presente |
+| `description` | string | opcional | Puede omitirse; si está presente, debe ser un string no vacío tras recortar espacios |
+| `keepCircleShadows` | booleano | opcional | Ponlo en `true` para conservar las sombras circulares tradicionales incluso en paquetes que usan la API de sombras ([Sombras](../guides/shadows.md)) |
 
 El cargador ignora todos los demás campos.
 

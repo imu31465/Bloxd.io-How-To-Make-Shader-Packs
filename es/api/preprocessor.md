@@ -1,6 +1,6 @@
 # Preprocesador
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` · Estado: Analyzed (restaurado del validador en vivo)
+> API objetivo: 5 · Estado: Analyzed (restaurado del validador en vivo)
 
 La compilación condicional solo soporta `#define NAME` (sin valor) / `#ifdef` / `#ifndef` / `#else` / `#endif`. La `#` va al inicio de línea (dentro de funciones está bien). La coincidencia de nombres de flag no distingue mayúsculas; un nombre erróneo en `#ifdef` hace que el mensaje de error liste el conjunto oficial.
 
@@ -19,11 +19,13 @@ La compilación condicional solo soporta `#define NAME` (sin valor) / `#ifdef` /
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-Las diferencias terreno / líquido / modelo son **programas separados, no macros** — `#ifdef BLOXD_TERRAIN` no existe.
+Las diferencias terreno / líquido / modelo / cielo son **programas separados, no macros** — `#ifdef BLOXD_TERRAIN` no existe.
 
 ## Macros eliminadas
 

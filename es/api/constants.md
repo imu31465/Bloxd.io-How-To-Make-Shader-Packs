@@ -1,8 +1,8 @@
 # Constantes
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` · Estado: Analyzed (restaurado literalmente de la cabecera en vivo)
+> API objetivo: 5 · Estado: Analyzed (restaurado literalmente de la cabecera en vivo)
 
-La cabecera proporciona tres constantes (las constantes de nombre de textura `bloxdTextureId*` se tratan en [API de texturas](texture-api.md)).
+La cabecera proporciona cuatro constantes (las constantes de nombre de textura `bloxdTextureId*` se tratan en [API de texturas](texture-api.md)).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -10,6 +10,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | Constante | Tipo | Valor | Descripción |
@@ -17,6 +20,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | pi |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (útil para periodos) |
 | `bloxdChunkSize` | `i32` | 32 | bloques a lo largo de cada lado de un chunk |
+| `bloxdCloudTextureSize` | `i32` | 512 | texels a lo largo de cada lado de la textura de nubes ([Funciones: lectura de la textura de nubes](functions.md#lectura-de-la-textura-de-nubes-3)) |
 
 ## Uso
 
@@ -46,7 +50,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Nota: `bloxdChunkSize` es `i32` — convierte con `f32(bloxdChunkSize)` al mezclarla con flotantes.
+Nota: `bloxdChunkSize` / `bloxdCloudTextureSize` son `i32` — convierte con `f32(bloxdChunkSize)` al mezclarlas con flotantes.
 
 ## Relacionado
 

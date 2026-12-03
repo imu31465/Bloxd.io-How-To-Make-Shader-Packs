@@ -2,7 +2,7 @@
 
 > API objetivo: 5 · Tipo: referencia técnica
 
-La API para leer las texturas propias del juego: dos funciones, una familia de constantes con nombre y cuatro campos de entrada. La frase de una línea de la propia cabecera: *"This face's texture. Compare with `bloxdTextureId*`."*
+La API para leer las texturas propias del juego: tres funciones, una familia de constantes con nombre y cuatro campos de entrada. La frase de una línea de la propia cabecera: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -59,6 +59,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **Argumentos**: los mismos que `bloxdTexel` (id de textura, UV, nivel de mip)
+- **Devuelve**: el texel que lee `bloxdTexel` más su entorno 3×3 — 9 muestras en total
+- **Llamable desde**: solo hooks surface / light
+
+`[(dy + 1) * 3 + dx + 1]` es el texel a `dx`/`dy` texels de `uv` (`dx` / `dy` son −1, 0 o 1); `[4]` es el propio `uv`. En vez de leer los texels vecinos de uno en uno con `bloxdTexel`, los obtienes todos en una sola llamada.
+
+Úsala para aspectos construidos a partir de diferencias entre texels vecinos (énfasis de bordes a nivel de texel, detalle por contraste de luminancia y similares).
 
 ## Texturas propias del modelo (textureId: 0)
 

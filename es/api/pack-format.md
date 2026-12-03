@@ -22,6 +22,7 @@ Coloca `pack.json` en la raíz del archivo ZIP. Debe ser un objeto JSON.
 | `apiVersion` | number | Sí | Usa el valor numérico `5`. No se acepta una cadena |
 | `name` | string | Sí | Nombre no vacío después de quitar los espacios exteriores |
 | `author` | string | No | Nombre del autor |
+| `description` | string | No | Descripción del pack; una cadena no vacía cuando está presente |
 | `keepCircleShadows` | boolean | No | Establécelo en `true` para conservar las sombras circulares tradicionales al usar la API de sombras |
 
 ## Límites del cargador
@@ -49,7 +50,7 @@ El uniform del pack ocupa 80 bytes y se enlaza en `@group(3) @binding(0)`.
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-El tamaño mínimo del enlace del uniform es de 80 bytes. Los demás enlaces del grupo 3 son la textura de profundidad de escena para las variantes Liquid y el búfer `bloxdSpTextureLayers`.
+El tamaño mínimo del enlace del uniform es de 80 bytes. Los demás enlaces del grupo 3 son la textura de profundidad de escena para las variantes Liquid, la textura de ruido (`bloxdNoiseTexture` con `bloxdNoiseSampler`), las texturas de nubes (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`) y el búfer `bloxdSpTextureLayers`. Todas ellas las enlaza el motor; los packs no pueden declararlas.
 
 ## Relacionado
 

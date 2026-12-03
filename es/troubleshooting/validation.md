@@ -12,13 +12,13 @@ Errores de la validación estática (analizador, etapa 1) — en su mayoría nom
 ## "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **Causa**: un identificador que empieza por `bloxd` (sin distinguir mayúsculas)
-- **Corrección**: renómbralo (p. ej. `packTint`). Solo los 9 nombres de hooks están permitidos
+- **Corrección**: renómbralo (p. ej. `packTint`). Solo los nombres de hooks (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) están permitidos
 - **Prevención**: antepón a tus nombres `pack` / `my` etc.
 
 ## "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **Causa**: referenciar el uniform directamente
-- **Corrección**: úsalo a través de las funciones de cabecera ([Formato del paquete](../api/pack-format.md#uniform-por-fotograma-bloxdpackinputs))
+- **Corrección**: úsalo a través de las funciones de cabecera ([Formato del paquete](../api/pack-format.md#uniform-del-pack))
 
 ## "... reaches bloxdTexel, which only surface and light hooks can use."
 

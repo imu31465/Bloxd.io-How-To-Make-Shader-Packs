@@ -1,6 +1,6 @@
 # Flags (BloxdFlags)
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` · Estado: Analyzed (restaurado literalmente de la cabecera en vivo)
+> API objetivo: 5 · Estado: Analyzed (restaurado literalmente de la cabecera en vivo)
 
 v5 identifica las caras con una estructura de booleanos con nombre. La máscara de bits `blockFlags: u32` de v4 y sus 6 constantes `bloxdBlockFlag*` han desaparecido.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | Campo | Clase | Significado | Objetos típicos | Hooks |
 |---|---|---|---|---|
-| `opaque` | material | cubo completo sin huecos ni agujeros | piedra, tierra, madera maciza | los 9 |
-| `emissive` | material | bloques que emiten luz | lava, menas brillantes | los 9 |
-| `vegetation` | material | hojas, bloques de hierba, plantas frondosas | hojas, hierba alta | los 9 |
-| `dirt` | material | suelo (bloques de hierba incluidos) | tierra, bloque de hierba, Rocky Dirt (también roca) | los 9 |
-| `sand` | material | familia de arena y arenisca | arena, arena roja, toda arenisca (también roca) | los 9 |
-| `rock` | material | familia de piedra (+ grava, menas, magma) | variantes de piedra, grava, menas | los 9 |
+| `opaque` | material | cubo completo sin huecos ni agujeros | piedra, tierra, madera maciza | los 9 hooks Terrain / Liquid / Model |
+| `emissive` | material | bloques que emiten luz | lava, menas brillantes | los 9 hooks Terrain / Liquid / Model |
+| `vegetation` | material | hojas, bloques de hierba, plantas frondosas | hojas, hierba alta | los 9 hooks Terrain / Liquid / Model |
+| `dirt` | material | suelo (bloques de hierba incluidos) | tierra, bloque de hierba, Rocky Dirt (también roca) | los 9 hooks Terrain / Liquid / Model |
+| `sand` | material | familia de arena y arenisca | arena, arena roja, toda arenisca (también roca) | los 9 hooks Terrain / Liquid / Model |
+| `rock` | material | familia de piedra (+ grava, menas, magma) | variantes de piedra, grava, menas | los 9 hooks Terrain / Liquid / Model |
 | `slab` | forma | medios bloques | losas | hooks de Model |
 | `stairs` | forma | escaleras y escaleras de esquina | escaleras | hooks de Model |
 | `flat` | forma | planos (incl. planos cruzados) | hierba alta, flores, cultivos, telarañas | hooks de Model |

@@ -1,8 +1,8 @@
 # Hooks de sombreado
 
-> API objetivo: 5 · Build objetivo: `bbb6l5` (2026-11-20, producción y preprod) · Estado: Verified
+> API objetivo: 5 · Estado: Verified
 
-Un paquete puede enchufarse en **9 hooks**: 3 objetivos de render (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light). Todos son opcionales — un hook indefinido cae en el valor por defecto del motor.
+Un paquete puede enchufarse en **10 hooks**: 3 objetivos de render (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light), más el hook de cielo para el cielo terrestre. Todos son opcionales — un hook indefinido cae en el valor por defecto del motor. El hook `bloxdCloudTexture`, además, hornea la textura de nubes (solo hace falta para usar las funciones de textura de nubes).
 
 ## Los hooks
 
@@ -17,6 +17,8 @@ Un paquete puede enchufarse en **9 hooks**: 3 objetivos de render (Terrain / Liq
 | `bloxdModelVertex` | model · vertex | Animación de vértices de modelos de bloque / ítems / entidades. **Requiere guarda frente a strict** |
 | `bloxdModelSurface` | model · surface | Color, alpha, emisión, encantamiento y superposición del modelo |
 | `bloxdModelLight` | model · light | Color final del modelo |
+| `bloxdSkyLight` | sky | El color del cielo terrestre. Los skyboxes y el sol, la luna y las estrellas no tienen hook |
+| `bloxdCloudTexture` | textura de nubes | Hornea la textura de nubes de 512×512 texel a texel (necesario para usar las funciones de textura de nubes) |
 
 Firmas (los tipos deben coincidir exactamente; los nombres de parámetros son libres):
 
@@ -25,6 +27,8 @@ fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 // bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ## Reparto de objetivos de render
@@ -32,12 +36,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Terrain** — todo bloque salvo el agua y los modelos de bloque
 - **Liquid** — el agua
 - **Model** — modelos de bloque (losas, escaleras, plantas de planos cruzados), ítems sujetos/caídos/en vuelo, jugadores, mobs, NPC, armaduras, cosmética
+- **Sky** — el cielo terrestre (el cielo que muestran la mayoría de los juegos). Los skyboxes y el sol, la luna y las estrellas no tienen hook
 
 **Importante**: si un paquete no define ningún hook de Liquid, **tampoco corre ningún hook de Terrain sobre el agua** (el agua la manejan solos los hooks de Liquid). Esto difiere del comportamiento anterior a v4, donde el líquido caía en los hooks de terreno.
 
 ## Fallbacks y compartición de código
 
-- Un hook indefinido significa que esa etapa usa el valor por defecto del motor (mismo comportamiento que `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- Un hook indefinido significa que esa etapa usa el valor por defecto del motor (mismo comportamiento que `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Para compartir código entre hooks**, define una función de ámbito de módulo y llámala desde ambos:
 
 ```wgsl
@@ -56,9 +61,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## El paquete por defecto (plantilla oficial de 9 hooks)
+## El paquete por defecto (plantilla oficial de 10 hooks)
 
-La plantilla de partida ahora incluye los hooks de luz. 1.683 bytes tal como se distribuye, literal:
+La plantilla de partida incluye los hooks de luz y el hook de cielo, literal:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -111,16 +116,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-Los comentarios de la plantilla son la guía de diseño: modifica los valores de retorno para empezar a construir; borrar un hook restaura el valor por defecto; los juegos strict mantienen el terreno donde está; comparte código mediante funciones.
+Los comentarios de la plantilla son la guía de diseño: modifica los valores de retorno para empezar a construir; borrar un hook restaura el valor por defecto; los juegos strict mantienen el terreno donde está; comparte código mediante funciones; el cielo terrestre usa el hook de cielo, y los skyboxes y el sol, la luna y las estrellas no.
 
 ## Convenciones de escritura
 
 - **Nunca construyas las estructuras de salida directamente** (`BloxdSurface(...)` falla la validación). Parte siempre de `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` y muta campos. El primer argumento del hook de light ya es del tipo de salida, así que `var out = s;` también funciona
 - Un `var x: BloxdSurface;` desnudo (solo anotación de tipo) también es un error de validación
 - Los parámetros de los hooks son de **solo lectura**. Copia primero (`var sv = s;`)
-- No puedes usar identificadores que empiecen por `bloxd` (sin distinguir mayúsculas), salvo los 9 nombres de funciones hook
+- No puedes usar identificadores que empiecen por `bloxd` (sin distinguir mayúsculas), salvo los nombres de funciones hook (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - Escribe las constantes como `const` (`#define` no toma valor)
 
 Para cada campo que cada hook puede leer y escribir, ver [Estructuras](../api/structures.md).

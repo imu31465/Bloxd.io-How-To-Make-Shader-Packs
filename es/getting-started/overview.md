@@ -10,17 +10,18 @@ El código del pack se valida y compila como WGSL. Desde el WGSL del pack no se 
 
 ## Qué puedes cambiar
 
-Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Los objetivos de render se dividen en tres programas con un total de **9 hooks**:
+Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Los objetivos de render se dividen en cuatro programas con un total de **10 hooks** (más el hook `bloxdCloudTexture`, que hornea la textura de nubes):
 
 | Objetivo | Hooks (Vertex / Surface / Light) | Qué se dibuja |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | Todos los bloques salvo el agua y los modelos de bloque |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | El agua |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), ítems, jugadores, mobs, NPC, armaduras, cosmética |
+| **Sky** | `bloxdSkyLight` | El cielo terrestre (los skyboxes y el sol, la luna y las estrellas no tienen hook) |
 
-- **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](../api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; animar vértices (solo juegos allow)
-- **No se puede**: añadir texturas propias; crear efectos de posprocesado como bloom; generar un mapa de sombras propio ni acceder a sus datos de profundidad; crear reflejos reales (SSR); ni aplicar sombreado al cielo, las nubes o el disco solar
-- **Sombras**: `bloxdShadow()` proporciona el factor de sombra solar/lunar calculado por el motor, y `bloxdShadowDirection()` indica la dirección en la que viaja la luz que proyecta la sombra. `bloxdAirShadow(t)` evalúa un punto entre la cámara y el fragmento. También sigue disponible el método anterior de oclusión del cielo por vóxeles mediante `skyLight` ([Guía de sombras](../guides/shadows.md))
+- **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](../api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; sombrear el cielo y dibujar nubes ([el hook de cielo](hooks.md)); añadir detalle procedural con las funciones de ruido; animar vértices (solo juegos allow)
+- **No se puede**: añadir texturas propias; crear efectos de posprocesado como bloom; generar un mapa de sombras propio ni acceder a sus datos de profundidad; crear reflejos reales terreno a terreno (SSR); ni sombrear los skyboxes ni el sol, la luna y las estrellas (el color del cielo terrestre y la cobertura de nubes sí se pueden cambiar con el hook de cielo)
+- **Sombras**: `bloxdShadow()` proporciona el factor de sombra solar/lunar calculado por el motor, y `bloxdShadowDirection()` indica la dirección en la que viaja la luz que proyecta la sombra. `bloxdAirShadow(t)` y `bloxdAirShadowSteps(offset, count)` evalúan puntos entre la cámara y el fragmento. También sigue disponible el método anterior de oclusión del cielo por vóxeles mediante `skyLight` ([Guía de sombras](../guides/shadows.md))
 
 ## Modos strict y allow
 

@@ -4,6 +4,7 @@
 
 La columna **Nombre** contiene el nombre de textura que debes usar. Por ejemplo, `grass_top` se referencia como `bloxdTextureIdGrassTop`. No se distinguen mayúsculas, minúsculas ni guiones bajos.
 
+La columna **Notas** marca las dos familias de plegado. "anim (N frames)" significa que muestrear ese nombre devuelve automáticamente el fotograma actual de la animación — **nunca escribas el sufijo del fotograma** (`lava0` es un alias conocido con un diagnóstico dedicado). "rotation family (4 copies)" significa que la textura existe solo como ranuras prerrotadas — el nombre se refiere a la raíz y `bloxdTexel` reaplica la rotación. Exactamente un nombre (`radar_screen`) lleva ambas notas.
 
 ## El catálogo
 
@@ -420,6 +421,7 @@ La columna **Nombre** contiene el nombre de textura que debes usar. Por ejemplo,
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
