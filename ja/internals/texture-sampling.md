@@ -47,7 +47,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ## アニメーションのフレームラダー
 
-アニメーションテクスチャ (42族) は、エンジンが族ごとの固定間隔 (200 / 250 / 300 ms) でフレームを進めます ([テクスチャカタログ](../api/texture-catalog.md#アニメ族-43-名) の間隔列)。`bloxdTexel` にアニメ族の id を渡すと現在のフレームのサンプリングになります。
+アニメーションテクスチャ ([テクスチャカタログ](../api/texture-catalog.md) で「anim」付きの名前) は、エンジンが族ごとの固定間隔 (200〜800 ms) でフレームを進めます。`bloxdTexel` にアニメ族の id を渡すと現在のフレームのサンプリングになります。
 
 ## サンプラの設定
 

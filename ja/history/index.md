@@ -12,7 +12,7 @@ API v1からv5までの変更内容、移行手順、廃止されたAPIをまと
 | v2 | [v2](v2.md) | 識別子の改名、`blockId`、シーン深度API |
 | v3 | [v3](v3.md) | `blockFlags`、`bloxdPi` / `bloxdTau`、液体フック |
 | v4 | [v4](v4.md) | テクスチャAPI、strictゲームの制約 |
-| **v5** | [v5](v5.md) | **現行** — `BloxdFlags`、Modelフック、ライティングAPI、影API |
+| **v5** | [v5](v5.md) | **現行** — `BloxdFlags`、Modelフック、ライティングAPI、影API、Sky/雲/ノイズAPI、ゲーム内一覧 |
 
 ## 各バージョンの扱い
 

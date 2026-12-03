@@ -22,6 +22,7 @@
 | `apiVersion` | number | 必須 | 数値の `5` を指定します。文字列は使用できません |
 | `name` | string | 必須 | 前後の空白を除いて空でない名前 |
 | `author` | string | 任意 | 作者名 |
+| `description` | string | 任意 | パックの説明。空でない文字列を指定します |
 | `keepCircleShadows` | boolean | 任意 | `true` にすると、シャドウAPIを使う場合も従来の円形影を残します |
 
 ## ローダーの制限
@@ -49,7 +50,7 @@
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniformの最小バインドサイズは80バイトです。グループ3には、このほかに液体バリアント用のシーン深度テクスチャと、`bloxdSpTextureLayers` ストレージバッファがあります。
+uniformの最小バインドサイズは80バイトです。グループ3には、このほかに液体バリアント用のシーン深度テクスチャ、ノイズテクスチャ (`bloxdNoiseTexture` と `bloxdNoiseSampler`)、雲テクスチャ (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`)、そして `bloxdSpTextureLayers` ストレージバッファがあります。いずれもエンジンがバインドするもので、パックが自分で宣言することはできません。
 
 ## 関連
 

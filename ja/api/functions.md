@@ -2,7 +2,7 @@
 
 > 対象API: 5 · 種別: 技術資料
 
-ヘッダーが提供する全関数を掲載します。テクスチャAPI (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) は [テクスチャAPI](texture-api.md) で、特殊関数 `bloxdOpaqueBehind` も含めて個別に詳説します。
+ヘッダーが提供する全関数を掲載します。テクスチャAPI (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) は [テクスチャAPI](texture-api.md) で、特殊関数 `bloxdOpaqueBehind` も含めて個別に詳説します。
 
 ## フレーム関数 (フレーム全体で同じ値を返す)
 
@@ -15,7 +15,7 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **戻り値**: カメラのレンダー座標
-- **使用可能なフック**: 全9フック + モジュールスコープ関数
+- **使用可能なフック**: 全フック + モジュールスコープ関数
 - **用途**: 視線ベクトル (`normalize(l.position - bloxdEyePosition())`)、リムライト、距離計算
 
 ### bloxdRenderOffset
@@ -40,6 +40,15 @@ fn bloxdSunDirection() -> vec3f
   - **零ベクトルを `normalize` に渡さないこと** — `dot(d, d) < 1e-8` で太陽の不在を検査し、定数方向へフォールバックするのが安全
   - ゲーム内には昼夜サイクルの実装がなく、太陽・月・星はゲーム実行中に移動しない (表示 ON/OFF は不透明度設定のみ)。既定の地球空では太陽はほぼ `(−0.56, 0.81, −0.18)` (高度約 54°) に静止
 - **用途**: 色温度、光源方向、日光の当たり判定、月光の擬似表現
+
+### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **戻り値**: `bloxdShadow` の影を落とす光の進行方向の単位ベクトル (ワールド方位)。昼は太陽 (またはスカイボックス)、夜は月の方向。**決して上向きにはならない** (太陽が地平線上にあるときは 0)
+- **用途**: 影と光の方向をそろえたライティング、[影の表現](../guides/shadows.md)
 
 ### bloxdSeconds
 
@@ -131,6 +140,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 文字通り «エンジンのレシピを適用し、emission 加算の結果にフォグをかける»。
 
+### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+`sky.position` での地球空の色を、ゲームの空設定 (`luminance` から `tint` まで) からエンジンと同じように計算して返します。空を自作するときは、この戻り値から出発して色を上書きするのが安全です ([シェーダーフック: Sky](hooks.md#sky-フック-bloxdskylight))。
+
 ## ライティングレシピ関数
 
 v4 作者が手で再導出し続けてきたエンジン自身のライティングが、呼び出し可能な WGSL として文書化されました。各関数の解説と処理フロー図は [ライティング](lighting.md) を参照。
@@ -144,39 +161,91 @@ v4 作者が手で再導出し続けてきたエンジン自身のライティ�
 
 ## シャドウ関数
 
-`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。この2関数は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
+`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
 
 ### bloxdShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdShadow() -> f32
-\u0060\u0060\u0060
+```
 
 - **戻り値**: このフラグメントに届く太陽光または月光 — **影の中で 0、照っていれば 1** — *API v5 の追加*
 - 何が影を落とすか: **ブロック・プレイヤー・モブ・アイテム** (一人称視点の手持ちアイテムは意図的に除外 — 体が回ると自分が自分に影を落とすため)
 - 挙動 (バリデータの説明から逐語):
   - 太陽・月の沈み込みや、面が光から背くにつれて 0 へフェード
-  - **\u0060flags.emissive\u0060 の面では 1** (自ら光る面に影はない)
-  - 光は \u0060bloxdShadowDirection()\u0060 に沿って進むため、太陽のない空の下でも影は出る
+  - **`flags.emissive` の面では 1** (自ら光る面に影はない)
+  - 光は `bloxdShadowDirection()` に沿って進むため、太陽のない空の下でも影は出る
 - **呼び出し可能**: surface / light フック
-- レシピ: \u0060let sun = mix(shadowColour, litColour, bloxdShadow());\u0060 — [影の表現](../guides/shadows.md) を参照
+- レシピ: `let sun = mix(shadowColour, litColour, bloxdShadow());` — [影の表現](../guides/shadows.md) を参照
 
 ### bloxdAirShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdAirShadow(t: f32) -> f32
-\u0060\u0060\u0060
+```
 
-- **戻り値**: \u0060bloxdShadow()\u0060 と同様だが、**カメラ (t = 0) とこのフラグメント (t = 1) の間の点**で評価 — *API v5 の追加* — 光のシャフト (god ray) 用
+- **戻り値**: `bloxdShadow()` と同様だが、**カメラ (t = 0) とこのフラグメント (t = 1) の間の点**で評価 — *API v5 の追加* — 光のシャフト (god ray) 用
 - 特徴 (バリデータの説明から逐語):
   - **ブロックのみが落とす** (プレイヤー・モブは落とさない)、**ブロック単位にぼかされる**
-  - \u0060t\u0060 は 0〜1 にクランプ
-- レシピ: 視線に沿って複数の \u0060t\u0060 をサンプルして累積 — [影の表現](../guides/shadows.md)
+  - `t` は 0〜1 にクランプ
+- レシピ: 視線に沿って複数の `t` をサンプルして累積 — [影の表現](../guides/shadows.md)
 
-### bloxdShadowDirection
+### bloxdAirShadowSteps
 
-概念としてはシャドウ関数と並びますが、可読ヘッダーに存在するため [フレーム関数](#bloxdshadowdirection) を参照してください。
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **戻り値**: `bloxdAirShadow((i + offset) / count)` の `i = 0 〜 count - 1` の平均を**1回の呼び出しで** — 光のシャフト用の簡易版
+- 引数のクランプ (バリデータの説明から逐語): `offset` は 0〜1、`count` は 1〜2²⁴
+- **呼び出し可能**: surface / light フック
+- レシピ: 視線を `count` 等分して `bloxdAirShadowSteps` 1回で済ませる — 複数の `bloxdAirShadow` 呼び出しより簡潔
+
+## 空・雲・ノイズ
+
+### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **戻り値**: その方向の空の色 — 反射などに使える。地球空のゲームでは `bloxdSkyLight` が返す色、スカイボックスのゲームではスカイボックスの色。地球空の小さな太陽円盤を含みますが、空の上に描画される太陽・月・星・フォグは含みません (UI プレビューでは昼の単色)
+- **注意**: `bloxdSkyLight` が `discard` する場所では、呼び出し側も `discard` します
+- **呼び出し可能**: surface / light フック (**`bloxdSkyLight` 自身を除く**) と、それらが呼ぶ関数
+
+### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **意味**: この空ピクセルが雲で覆われる割合を 0 (晴れ・既定) 〜 1 で設定。**最後の呼び出しが有効**。星・太陽・月は残された晴れ部分にだけ表示されます
+- **呼び出し可能**: Sky フックのみ (`bloxdSky` 経由では何もしません)
+
+### ノイズ関数 (8種)
+
+ヘッダーはノイズテクスチャ (`bloxdNoiseTexture` / `bloxdNoiseSampler` — エンジンがバインド) を読むノイズ関数を提供します。すべてのフックとモジュールスコープ関数から呼べます:
+
+| 関数 | シグネチャ | 特徴 |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | 滑らかなバリューノイズ。独立4チャンネル (各 0〜1)。x・y とも 256 ごとに反復 |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | 整数座標での乱数値 (256 レベル)。安いハッシュとして使える。256 ごとに反復 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D バリューノイズ。xyz とも 256 ごとに反復 |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` とその傾き (d/dx, d/dy) を 1 回の読み取りで |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | シンプレックス (グラジエント) ノイズ。0.5 を中心に 0〜1。約 209 の斜め方向で反復 |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | period (両方 > 0) ごとにタイルする 2D シンプレックス。独立2チャンネル。継ぎ目のないループに |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D シンプレックス。最短約 34 の斜め方向で反復 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D シンプレックス。時間を z・w の円に載せた継ぎ目のない 2D ループに |
+
+### 雲テクスチャの読み取り (3種)
+
+`bloxdCloudTexture` フックで定義した雲テクスチャを読みます (定義がないと使えません):
+
+| 関数 | シグネチャ | 役割 |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | そのテクセルの雲テクスチャの値 (ラップあり) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | テクセルから最も近い「別種」テクセルまでの符号付き距離 (テクセル単位、±16 で頭打ち) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` の前方のみを数える版 — その方向へのマーチで次の `|r| - 1` ステップを省略できる |
 
 ## 特殊関数
 

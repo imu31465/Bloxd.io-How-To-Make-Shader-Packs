@@ -1,8 +1,8 @@
 # 入出力構造体
 
-> 対象API: 5 · 対象ビルド: `bbb6l5` · 検証状況: Analyzed (ライブヘッダーから逐語復元)
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから逐語復元)
 
-パックから読み書きできる構造体は7つです。すべてのフィールドを以下に掲載します (`#ifdef` で囲まれたフィールドはバリアントにより存在が変わる条件付きフィールド)。ヘッダー全文は [エンジン内部: Engine Header](../internals/engine-header.md) を参照。
+パックから読み書きできる構造体は9つです。すべてのフィールドを以下に掲載します (`#ifdef` で囲まれたフィールドはバリアントにより存在が変わる条件付きフィールド)。ヘッダー全文は [エンジン内部: Engine Header](../internals/engine-header.md) を参照。
 
 ## BloxdVertexIn (頂点フックの入力)
 
@@ -138,6 +138,61 @@ struct BloxdLight {
     colour: vec3f, // RGB colour output.
 }
 ```
+
+## BloxdSkyIn (Sky フックの入力)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `position` | `vec3f` | 地球空上のレンダー座標 (遠方) |
+| `direction` | `vec3f` | カメラから `position` への単位ベクトル |
+| `screenPosition` | `vec2f` | このピクセルの画面座標 (左上基準・ピクセル単位) |
+| `luminance` | `f32` | 露出 (0 より大)。低いほど明るい |
+| `turbidity` | `f32` | かすみ。高いほど霞む |
+| `rayleigh` | `f32` | 空気散乱。高いほど彩りが強い |
+| `yCameraOffset` | `f32` | 空を見る視点のカメラからの下向きオフセット (ブロック単位) |
+| `tint` | `vec3f` | 空に掛ける RGB 色 |
+| `fogColour` / `fogAlpha` | — | フックの後に描画されるフォグの色と濃度 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | フックの後に重ねられる太陽・月・星の不透明度 (非表示時 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | ブロックの `BloxdLightIn` と同じ意味の光の色 |
+
+## BloxdSky (Sky フックの出力)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `colour` | `vec3f` | 空の RGB 出力 (フォグとディザの前) |
 
 ## BloxdOpaqueBehind (特殊関数の戻り値)
 

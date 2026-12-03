@@ -31,7 +31,7 @@ v4 の 27 から v5 発売時の 46 を経て `bbb6l5` で **88** へ (+42、廃
 
 ## パックレベルの予約則
 
-生成器が注入し得る名前空間より広い一般則がパックに適用されます: **`/^bloxd/i` に一致するすべて (大小文字無視)**。定義できるのは9つのフック関数 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` のみです ([検証エラー](../troubleshooting/validation.md))。
+生成器が注入し得る名前空間より広い一般則がパックに適用されます: **`/^bloxd/i` に一致するすべて (大小文字無視)**。定義できるのはフック関数 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` と `bloxdSkyLight` / `bloxdCloudTexture` のみです ([検証エラー](../troubleshooting/validation.md))。
 
 `bloxdTextureId` で始まる識別子はテクスチャ名定数として解決を試みられ、専用のエラーファミリーを持ちます ([テクスチャの問題](../troubleshooting/textures.md))。
 

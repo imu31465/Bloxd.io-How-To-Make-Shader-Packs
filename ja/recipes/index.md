@@ -1,6 +1,6 @@
 # レシピ
 
-目的別のコード例集です。仕組みや考え方の解説は[ガイド](../guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、6バリアント (strict × terrain / liquid / model) を通す前提のガード付きです。
+目的別のコード例集です。仕組みや考え方の解説は[ガイド](../guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、8バリアント (strict / allow × terrain / liquid / model / sky) を通す前提のガード付きです。
 
 ## このカテゴリーの構成
 
@@ -18,4 +18,4 @@
 | [モデルシェーダーのレシピ](model-shaders.md) | v5 新設 — 保持アイテム・スキン・植物の揺れ |
 | [エンチャント効果](enchant-effects.md) | v5 新設 — きらめきの消去・強化・差し替え |
 
-> 対象API: 5 · 対象ビルド: `bbb6l5` (2026-11-20 本番+preprod確認) · 検証状況: Verified (旧レシピの v5 移植 — 配布前にゲーム内コンパイルで検証を)
+> 対象API: 5 · 検証状況: Verified (旧レシピの v5 移植 — 配布前にゲーム内コンパイルで検証を)

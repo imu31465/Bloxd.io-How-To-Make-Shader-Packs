@@ -1,10 +1,10 @@
 # バリアントとマクロガード
 
-> 対象API: 5 · 対象ビルド: `bbb6l5` (2026-11-20 本番+preprod確認) · 検証状況: Analyzed
+> 対象API: 5 · 検証状況: Analyzed
 
-## 6バリアント
+## 8バリアント
 
-書くコードは1つですが、コンパイルは `{strict, allow} × {terrain, liquid, model}` の **6通りすべて**で通る必要があります。ローダは読み込み時にこの6バリアントを一度に検証します。
+書くコードは1つですが、コンパイルは `{strict, allow} × {terrain, liquid, model, sky}` の **8通りすべて**で通る必要があります。ローダは読み込み時にこの8バリアントを一度に検証します。
 
 v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアントでした)。ライティング状態はコンパイル時分岐 (`#ifdef BLOXD_LIGHTING`) ではなく、実行時の [`bloxdLit()`](../api/lighting.md) 関数で問い合わせます。
 
@@ -13,9 +13,11 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 | `allow.terrain` | 頂点移動可のゲームの地形 | `BLOXD_ALPHA` |
 | `allow.liquid` | 頂点移動可のゲームの水 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | 頂点移動可のゲームのモデル | `BLOXD_ALPHA` |
+| `allow.sky` | 頂点移動可のゲームの空 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict ゲームの地形 | — |
 | `strict.liquid` | strict ゲームの水 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict ゲームのモデル | — |
+| `strict.sky` | strict ゲームの空 | — |
 
 ## 条件分岐に使えるもの
 

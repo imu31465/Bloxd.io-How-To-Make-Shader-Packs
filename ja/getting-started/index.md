@@ -9,8 +9,8 @@
 3. [最短手順](quick-start.md) — 5分で最初のパックを動かす
 4. [パックの構成](pack-structure.md) — zip の中身とサイズ上限
 5. [pack.json](manifest.md) — マニフェストの全フィールド
-6. [シェーダーフック](hooks.md) — 9つのフックの役割分担
-7. [バリアント](variants.md) — 6バリアントとマクロガード
+6. [シェーダーフック](hooks.md) — 10のフックと雲テクスチャフックの役割分担
+7. [バリアント](variants.md) — 8バリアントとマクロガード
 8. [検証と動作確認](validation.md) — 読み込み時の3段階検証と実機チェック
 9. [配布](distribution.md) — zip の固め方と運用
 

@@ -13,13 +13,13 @@
 
 - **原因**: 自分の識別子に `bloxd` 接頭辞 (大小文字無視) を使った
 - **確認方法**: 宣言した定数・関数・構造体名を確認
-- **解決方法**: 接頭辞を外す (`packTint` 等)。定義できるのは9つのフック関数名のみ
+- **解決方法**: 接頭辞を外す (`packTint` 等)。定義できるのはフック関数名 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) のみ
 - **再発防止**: パック独自の名前は `pack` / `my` 等の接頭辞で統一する
 
 ## 「bloxdPackInputs isn't part of the bloxd_ header」
 
 - **原因**: PackInputs uniform をパックから直接参照した
-- **解決方法**: `bloxdSeconds()` / `bloxdLit()` 等のヘッダー関数経由で使う ([パック形式](../api/pack-format.md#per-frame-uniform-bloxdpackinputs))
+- **解決方法**: `bloxdSeconds()` / `bloxdLit()` 等のヘッダー関数経由で使う ([パック形式](../api/pack-format.md#パック-uniform))
 
 ## 「... reaches bloxdTexel, which only surface and light hooks can use.」
 

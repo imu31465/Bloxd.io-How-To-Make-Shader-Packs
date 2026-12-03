@@ -11,6 +11,7 @@
 | 太陽・月に追従する影 | `bloxdShadow()` | このフラグメントに届く光の割合。影の中では 0、光が当たっていれば 1 |
 | 光の進行方向を取得 | `bloxdShadowDirection()` | 影を落とす光の方向を表す単位ベクトル |
 | 視線上の空間をサンプリング | `bloxdAirShadow(t)` | カメラとフラグメントの間の点で影を評価。光の筋を表現するときに使う |
+| 視線上の影を一括サンプリング | `bloxdAirShadowSteps(offset, count)` | `bloxdAirShadow((i + offset) / count)` の平均を 1 回の呼び出しで。`offset` は 0〜1、`count` は 1〜2²⁴ にクランプ |
 | 従来の円形影も残す | `pack.json` の `keepCircleShadows` | 既定では置き換えられるプレイヤー・モブの円形影を、リアルな影と併用する |
 
 ### bloxdShadow()
