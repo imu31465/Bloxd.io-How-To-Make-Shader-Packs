@@ -1,6 +1,6 @@
 # प्रतिबंध और आरक्षित नाम
 
-> लक्ष्य API: 5 · लक्ष्य बिल्ड: `bbb6l5` · स्थिति: Verified (v4 की सीमाएँ v5 पर बाइट-समान रूप से पुनः पुष्ट की गईं)
+> लक्ष्य API: 5 · स्थिति: Verified
 
 पैक क्या लिख सकते हैं, और नाम-आरक्षण के पूरे नियम।
 
@@ -14,7 +14,7 @@
 
 ## मना / सावधानियाँ
 
-- **सीधे टेक्सचर नहीं**: आप `texture_*` / `sampler` टाइप घोषित नहीं कर सकते; एटलस रीड केवल [`bloxdTexel`](texture-api.md) से होती है। *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **सीधे टेक्सचर नहीं**: आप `texture_*` / `sampler` टाइप घोषित नहीं कर सकते; एटलस रीड केवल [`bloxdTexel`](texture-api.md) से, नॉइज़ केवल नॉइज़ फ़ंक्शनों से और क्लाउड केवल क्लाउड टेक्सचर हुक से होते हैं। *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **`discard` strict में मना है** — `#ifndef BLOXD_STRICT` में रैप करें
 - `@attributes` / `enable` / `requires` / `override` मना हैं — `enable f16;` नहीं हो सकता, इसलिए **f16 टाइप नहीं**
 - कोई `@builtin` नहीं है, इसलिए `fragCoord` / `vertex_index` अप्राप्य हैं
@@ -29,11 +29,11 @@
 
 ### bloxd प्रीफ़िक्स (सामान्य नियम)
 
-**`/^bloxd/i` (केस-असंवेदनशील) से मेल खाने वाला हर आइडेंटिफ़ायर आरक्षित है।** एकमात्र अपवाद 9 हुक फ़ंक्शन नाम हैं।
+**`/^bloxd/i` (केस-असंवेदनशील) से मेल खाने वाला हर आइडेंटिफ़ायर आरक्षित है।** एकमात्र अपवाद हुक फ़ंक्शन नाम `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight` और `bloxdCloudTexture` हैं।
 
 वैलिडेटर का शब्दशः अभिव्यक्ति:
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 ### bloxdSp* नेमस्पेस (46 प्रतीक)
 
@@ -53,7 +53,8 @@
 
 ## डायग्नोस्टिक जो आप वास्तव में देखेंगे
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (स्काई हुक के बाहर से क्लाउड कवर सेट करना)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."*
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*

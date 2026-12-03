@@ -2,7 +2,7 @@
 
 > लक्ष्य API: 5 · प्रकार: तकनीकी संदर्भ
 
-गेम के अपने टेक्सचर पढ़ने का API: दो फ़ंक्शन, एक नामित-स्थिरांक परिवार, और चार इनपुट फ़ील्ड। हेडर की अपनी एक-पंक्ति: *"This face's texture. Compare with `bloxdTextureId*`."*
+गेम के अपने टेक्सचर पढ़ने का API: तीन फ़ंक्शन, एक नामित-स्थिरांक परिवार, और चार इनपुट फ़ील्ड। हेडर की अपनी एक-पंक्ति: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -36,8 +36,8 @@ fn bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f
 ### सार्वभौमिक कॉल पैटर्न
 
 ```wgsl
-// हर पाइपलाइन में काम करता है: एटलस फ़ेसों पर यह एटलस प्रविष्टि सैंपल करता है;
-// ओन-टेक्सचर मॉडलों पर textureId 0 होता है और यह मॉडल का अपना टेक्सचर सैंपल करता है।
+// Works in every pipeline: on atlas faces it samples the atlas entry;
+// on own-texture models textureId is 0 and it samples the model's own texture.
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 
@@ -54,11 +54,25 @@ fn bloxdTextureSize(mipLevel: f32) -> vec2u
 `textureDimensions(textureAtlas0, <clamped mip>)`। हर टेक्सचर एक ऐरे लेयर घेरता है, इसलिए यह *उस मिप पर किसी भी एक टेक्सचर का टेक्सल आकार* भी है (एटलस टियर के सभी ब्लॉक टेक्सचर एक ही वर्गाकार आकार के होते हैं)।
 
 ```wgsl
-// "पिक्सल-आर्ट" लुक के लिए टेक्सल-अलाइंड रीसैंपलिंग
+// texel-aligned resampling for a "pixel-art" look
 let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **आर्ग्युमेंट**: वही जो `bloxdTexel` के (texture id, UV, mip level)
+- **रिटर्न वैल्यू**: वह टेक्सल जो `bloxdTexel` पढ़ता है, साथ में उसके चारों ओर का 3×3 — कुल 9 सैंपल
+- **कहाँ से कॉल किया जा सकता है**: केवल सरफ़ेस / लाइट हुक
+
+`[(dy + 1) * 3 + dx + 1]` वह टेक्सल है जो `uv` से `dx`/`dy` टेक्सल दूर है (`dx` / `dy` −1, 0 या 1); `[4]` `uv` ख़ुद है। पड़ोसी टेक्सलों को एक-एक `bloxdTexel` कॉल से पढ़ने की बजाय आप उन सबको एक ही कॉल में ले आते हैं।
+
+इसका उपयोग ऐसे लुक के लिए करें जो पड़ोसी टेक्सलों के अंतर से बनते हैं (टेक्सल-स्तरीय किनारा-ज़ोर, ल्यूमिनेंस-कंट्रास्ट डिटेल वग़ैरह)।
 
 ## मॉडल-स्वामित्व टेक्सचर (textureId: 0)
 
@@ -75,7 +89,7 @@ let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.textureId != 0u) {
-        // केवल वे फ़ेस जिनका टेक्सचर ब्लॉक एटलस में रहता है (ब्लॉक मॉडल)
+        // only faces whose texture lives in the block atlas (block models)
         let t = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
         out.colour = mix(out.colour, t.rgb, 0.2);
     }
@@ -144,8 +158,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 इंजन प्रति-टेक्सचर रोटेशन नहीं देख सकता (रोटेशन फ़ेस का ज्यामिति डेटा है) और हमेशा फ़्रैगमेंट का मान उपयोग करता है। किसी दूसरे टेक्सचर को रोटेशन-न्यूट्रल ढंग से सैंपल करने के लिए, uv को उसी चौथाई घुमाव से पहले ही घुमा दें ताकि वह कैंसल हो जाए:
 
 ```wgsl
-// रोटेशन-न्यूट्रल टेक्सल सैंपलिंग: uv को पहले से घुमाएँ ताकि bloxdTexel का उलट-रोटेशन
-// (इस फ़ेस के textureRotation द्वारा) कैंसल हो जाए। surface.textureRotation को r के रूप में पास करें।
+// Rotation-neutral texel sampling: pre-rotate uv so bloxdTexel's counter-rotation
+// (by this face's textureRotation) cancels out. Pass surface.textureRotation as r.
 fn texelNeutral(id: u32, uv: vec2f, mip: f32, r: u32) -> vec4f {
     var turned = uv;
     if (r == 1u) {
@@ -203,7 +217,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     let d = distance(surface.position, bloxdEyePosition());
     if (d > 40.0 && surface.textureId != 0u) {
         let own = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel);
-        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // डिवीज़न गार्ड
+        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // division guard
             let blur = clamp((d - 40.0) / 60.0, 0.0, 3.0);
             let t = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel + blur);
             out.colour = t.rgb / own.rgb * out.colour;

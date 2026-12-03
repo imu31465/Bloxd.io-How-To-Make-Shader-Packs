@@ -18,8 +18,8 @@ Bloxd.io के WebGPU रेंडरर के लिए शेडर पै�
 3. [क्विक स्टार्ट](getting-started/quick-start.md) — 5 मिनट में आपका पहला पैक
 4. [पैक संरचना](getting-started/pack-structure.md) — zip की सामग्री और आकार सीमाएँ
 5. [pack.json](getting-started/manifest.md) — मैनिफ़ेस्ट का हर फ़ील्ड
-6. [शेडर हुक](getting-started/hooks.md) — 9 हुकों की भूमिकाएँ
-7. [वेरिएंट](getting-started/variants.md) — 6 वेरिएंट और मैक्रो गार्ड
+6. [शेडर हुक](getting-started/hooks.md) — 10 हुकों और क्लाउड टेक्सचर हुक की भूमिकाएँ
+7. [वेरिएंट](getting-started/variants.md) — 8 वेरिएंट और मैक्रो गार्ड
 8. [सत्यापन](getting-started/validation.md) — 3-चरणीय लोड जाँच और ऑन-डिवाइस टेस्टिंग
 9. [वितरण](getting-started/distribution.md) — zip बनाना और रिलीज़ की सफ़ाई
 
@@ -40,17 +40,18 @@ Bloxd.io शेडर पैक गेम के **केवल WebGPU रें
 
 ### आप क्या बदल सकते हैं
 
-पैक रेंडरर की **हर फलक वाली 3-चरणीय पाइपलाइन** में जुड़ता है। रेंडर लक्ष्य तीन प्रोग्रामों में बँटते हैं, कुल **9 हुक**:
+पैक रेंडरर की **हर फलक वाली 3-चरणीय पाइपलाइन** में जुड़ता है। रेंडर लक्ष्य चार प्रोग्रामों में बँटते हैं, कुल **10 हुक** (साथ में क्लाउड टेक्सचर बेक करने वाला `bloxdCloudTexture` हुक):
 
 | लक्ष्य | हुक (Vertex / Surface / Light) | क्या ड्रॉ होता है |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | पानी और ब्लॉक मॉडल के अलावा सभी ब्लॉक |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | पानी |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | ब्लॉक मॉडल (स्लैब, सीढ़ियाँ, पौधे), आइटम, प्लेयर, मॉब, NPC, कवच, कॉस्मेटिक्स |
+| **Sky** | `bloxdSkyLight` | अर्थ स्काई (स्काईबॉक्स और सूर्य, चंद्रमा व तारे हुक नहीं होते) |
 
-- **कर सकते हैं**: रंग, पारदर्शिता और उत्सर्जन बदलना; लाइटिंग समायोजित करना ([लाइटिंग API](api/lighting.md)); `bloxdTexel` से टेक्सचर सैंपल करना; `flags` के ज़रिए हर मॉडल के लिए अलग इफ़ेक्ट बनाना; vertex एनिमेशन (केवल allow गेम)
-- **नहीं कर सकते**: अपने टेक्सचर जोड़ना; bloom जैसे post-processing इफ़ेक्ट बनाना; अपना shadow map बनाना या उसका depth data सीधे पढ़ना; वास्तविक reflections (SSR) बनाना; या आकाश, बादलों और सूर्य की डिस्क पर सीधे shader लागू करना
-- **छायाएँ**: `bloxdShadow()` इंजन द्वारा गणना किया गया सूर्य/चंद्रमा का छाया गुणांक देता है, और `bloxdShadowDirection()` छाया डालने वाली रोशनी की गति की दिशा बताता है। `bloxdAirShadow(t)` कैमरे और fragment के बीच किसी बिंदु पर छाया का मूल्यांकन करता है। `skyLight` से मिलने वाली पुरानी voxel sky-occlusion विधि भी उपलब्ध है ([छाया गाइड](guides/shadows.md))
+- **कर सकते हैं**: रंग, पारदर्शिता और उत्सर्जन बदलना; लाइटिंग समायोजित करना ([लाइटिंग API](api/lighting.md)); `bloxdTexel` से टेक्सचर सैंपल करना; `flags` के ज़रिए हर मॉडल के लिए अलग इफ़ेक्ट बनाना; स्काई को शेड करना और बादल बनाना ([स्काई हुक](getting-started/hooks.md)); नॉइज़ फ़ंक्शनों से प्रोसीज़रल डिटेल जोड़ना; vertex एनिमेशन (केवल allow गेम)
+- **नहीं कर सकते**: अपने टेक्सचर जोड़ना; bloom जैसे post-processing इफ़ेक्ट बनाना; अपना shadow map बनाना या उसका depth data सीधे पढ़ना; वास्तविक terrain-to-terrain reflections (SSR) बनाना; या स्काईबॉक्स और सूर्य, चंद्रमा व तारों पर सीधे shader लागू करना (अर्थ स्काई का रंग और बादलों का कवर स्काई हुक से बदला जा सकता है)
+- **छायाएँ**: `bloxdShadow()` इंजन द्वारा गणना किया गया सूर्य/चंद्रमा का छाया गुणांक देता है, और `bloxdShadowDirection()` छाया डालने वाली रोशनी की गति की दिशा बताता है। `bloxdAirShadow(t)` और `bloxdAirShadowSteps(offset, count)` कैमरे और fragment के बीच के बिंदुओं पर छाया का मूल्यांकन करते हैं। `skyLight` से मिलने वाली पुरानी voxel sky-occlusion विधि भी उपलब्ध है ([छाया गाइड](guides/shadows.md))
 
 ### strict और allow मोड
 
@@ -102,6 +103,7 @@ URL पैरामीटर या localStorage में छूटा हु�
 ---
 
 ## क्विक स्टार्ट
+> लक्ष्य API: 5 · स्थिति: Verified
 
 पाँच मिनट में आपका पहला पैक।
 
@@ -154,12 +156,13 @@ zip बना दें — देखें [वितरण](getting-started/di
 
 - त्रुटियों का अर्थ → [ट्रबलशूटिंग](troubleshooting/)
 - हुक कैसे लिखें → [शेडर हुक](getting-started/hooks.md)
-- पूरा 9-हुक टेम्पलेट अगले पेज पर है — [शेडर हुक](getting-started/hooks.md)
+- पूरा 10-हुक टेम्पलेट अगले पेज पर है — [शेडर हुक](getting-started/hooks.md)
 
 
 ---
 
 ## पैक संरचना
+> लक्ष्य API: 5 · स्थिति: Verified
 
 ### वितरण प्रारूप
 
@@ -188,6 +191,7 @@ zip बना दें — देखें [वितरण](getting-started/di
 ---
 
 ## pack.json (मैनिफ़ेस्ट)
+> लक्ष्य API: 5 · स्थिति: Verified
 
 `pack.json` पैक का मैनिफ़ेस्ट है — zip के रूट में ठीक एक JSON ऑब्जेक्ट।
 
@@ -195,7 +199,9 @@ zip बना दें — देखें [वितरण](getting-started/di
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -206,8 +212,10 @@ zip बना दें — देखें [वितरण](getting-started/di
 | `apiVersion` | number | आवश्यक | **ठीक `5` के बराबर** होना चाहिए (strict `===`)। स्ट्रिंग `"5"` या कोई और प्रकार असफल होता है, और रिपोर्ट में उसकी JSON वर्तनी साथ आती है |
 | `name` | string | आवश्यक | ट्रिम करने के बाद ग़ैर-खाली। सेटिंग्स UI में दिखता है |
 | `author` | string | वैकल्पिक | छोड़ा जा सकता है; मौजूद हो तो स्ट्रिंग होना चाहिए |
+| `description` | string | वैकल्पिक | छोड़ा जा सकता है; मौजूद हो तो स्ट्रिंग होना चाहिए, ट्रिम के बाद ग़ैर-खाली |
+| `keepCircleShadows` | boolean | वैकल्पिक | Shadow API इस्तेमाल करने वाले पैकों में भी पारंपरिक गोल छायाएँ बनाए रखने के लिए `true` करें ([छायाएँ](guides/shadows.md)) |
 
-बाकी सभी फ़ील्ड लोडर नज़रअंदाज़ कर देता है।
+बाकी हर फ़ील्ड लोडर नज़रअंदाज़ कर देता है।
 
 ### संस्करण बेमेल होने पर क्या होता है
 
@@ -226,8 +234,9 @@ v1–v4 से माइग्रेट करने के लिए देख�
 ---
 
 ## शेडर हुक
+> लक्ष्य API: 5 · स्थिति: Verified
 
-एक पैक **9 हुक** प्लग कर सकता है: 3 रेंडर लक्ष्य (Terrain / Liquid / Model) × 3 पाइपलाइन चरण (Vertex / Surface / Light)। सभी वैकल्पिक हैं — अपरिभाषित छूटा हुक इंजन डिफ़ॉल्ट पर लौट जाता है।
+एक पैक **10 हुक** प्लग कर सकता है: 3 रेंडर लक्ष्य (Terrain / Liquid / Model) × 3 पाइपलाइन चरण (Vertex / Surface / Light), साथ में अर्थ स्काई के लिए Sky हुक। सभी वैकल्पिक हैं — अपरिभाषित छोड़ा हुआ हुक इंजन डिफ़ॉल्ट पर लौट जाता है। इसके अलावा `bloxdCloudTexture` हुक क्लाउड टेक्सचर बेक करता है (केवल क्लाउड टेक्सचर फ़ंक्शनों के उपयोग के लिए चाहिए)।
 
 ### हुक
 
@@ -242,6 +251,8 @@ v1–v4 से माइग्रेट करने के लिए देख�
 | `bloxdModelVertex` | model · vertex | ब्लॉक मॉडल / आइटम / एंटिटी का vertex एनिमेशन। **strict गेमों के विरुद्ध गार्ड अनिवार्य** |
 | `bloxdModelSurface` | model · surface | मॉडल का रंग, alpha, emission, enchant, overlay |
 | `bloxdModelLight` | model · light | मॉडल का अंतिम रंग |
+| `bloxdSkyLight` | sky | अर्थ स्काई का रंग। स्काईबॉक्स और सूर्य, चंद्रमा व तारे हुक नहीं होते |
+| `bloxdCloudTexture` | क्लाउड टेक्सचर | 512×512 क्लाउड टेक्सचर को एक-एक टेक्सेल करके बेक करता है (क्लाउड टेक्सचर फ़ंक्शनों के उपयोग के लिए आवश्यक) |
 
 हस्ताक्षर (प्रकार ठीक-ठीक मेल खाने चाहिए; पैरामीटर के नाम आपकी मर्ज़ी के):
 
@@ -249,7 +260,9 @@ v1–v4 से माइग्रेट करने के लिए देख�
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
-// bloxdLiquid* / bloxdModel* वही प्रकार लेते हैं
+// bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ### रेंडर-लक्ष्य विभाजन
@@ -257,12 +270,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Terrain** — पानी और ब्लॉक मॉडल के अलावा हर ब्लॉक
 - **Liquid** — पानी
 - **Model** — ब्लॉक मॉडल (स्लैब, सीढ़ियाँ, क्रॉस्ड-प्लेन पौधे), हाथ में पकड़े/गिरे/फेंके गए आइटम, प्लेयर, मॉब, NPC, कवच, कॉस्मेटिक्स
+- **Sky** — अर्थ स्काई (वह आकाश जो अधिकांश गेम दिखाते हैं)। स्काईबॉक्स और सूर्य, चंद्रमा व तारे हुक नहीं होते
 
 **महत्वपूर्ण**: अगर पैक कोई Liquid हुक परिभाषित नहीं करता, तो **पानी पर कोई Terrain हुक भी नहीं चलता** (पानी केवल Liquid हुकों से ही संभाला जाता है)। यह pre-v4 व्यवहार से अलग है, जिसमें तरल terrain हुकों पर गिर जाता था।
 
 ### फ़ॉलबैक और कोड साझा करना
 
-- अपरिभाषित हुक का मतलब है कि वह चरण इंजन डिफ़ॉल्ट इस्तेमाल करता है (वही व्यवहार जो `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` का है)
+- अपरिभाषित हुक का मतलब है कि वह चरण इंजन डिफ़ॉल्ट इस्तेमाल करता है (वही व्यवहार जो `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` का है)
 - **हुकों के बीच कोड साझा करने के लिए** एक मॉड्यूल-स्तरीय फ़ंक्शन परिभाषित करें और दोनों ओर से उसे बुलाएँ:
 
 ```wgsl
@@ -281,9 +295,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### डिफ़ॉल्ट पैक (आधिकारिक 9-हुक टेम्पलेट)
+### डिफ़ॉल्ट पैक (आधिकारिक 10-हुक टेम्पलेट)
 
-शुरुआती टेम्पलेट में अब light हुक भी शामिल हैं। जैसा भेजा गया है वैसा ही 1,683 बाइट, शब्दशः:
+शुरुआती टेम्पलेट में light हुक और Sky हुक शामिल हैं, शब्दशः:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -336,16 +350,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-टेम्पलेट की टिप्पणियाँ ही डिज़ाइन-मार्गदर्शन हैं: बनाना शुरू करने के लिए रिटर्न वैल्यू बदलें; हुक मिटाने पर डिफ़ॉल्ट लौट आता है; strict गेम terrain को अपनी जगह पर रखते हैं; कोड फ़ंक्शनों के ज़रिए साझा करें।
+टेम्पलेट की टिप्पणियाँ ही डिज़ाइन-मार्गदर्शन हैं: बनाना शुरू करने के लिए रिटर्न वैल्यू बदलें; हुक मिटाने पर डिफ़ॉल्ट लौट आता है; strict गेम terrain को अपनी जगह पर रखते हैं; कोड फ़ंक्शनों के ज़रिए साझा करें; अर्थ स्काई स्काई हुक से बनती है, स्काईबॉक्स और सूर्य, चंद्रमा व तारे नहीं।
 
 ### लेखन प्रथाएँ
 
 - **आउटपुट स्ट्रक्चर कभी सीधे न बनाएँ** (`BloxdSurface(...)` सत्यापन में असफल होता है)। हमेशा `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` से शुरू करके फ़ील्ड बदलें। light हुक का पहला तर्क पहले से ही आउटपुट प्रकार का होता है, इसलिए `var out = s;` भी चलता है
 - ही `var x: BloxdSurface;` (सिर्फ़ टाइप एनोटेशन) भी एक सत्यापन त्रुटि है
 - हुक के पैरामीटर **रीड-ओनली** होते हैं। पहले कॉपी करें (`var sv = s;`)
-- `bloxd` से शुरू होने वाले पहचानकर्ता इस्तेमाल नहीं कर सकते (केस-असंवेदनशील), केवल 9 हुक फ़ंक्शन नामों को छोड़कर
+- `bloxd` से शुरू होने वाले पहचानकर्ता इस्तेमाल नहीं कर सकते (केस-असंवेदनशील), केवल हुक फ़ंक्शन नामों को छोड़कर (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - कॉन्स्टैंट `const` से लिखें (`#define` कोई वैल्यू नहीं लेता)
 
 हर हुक कौन-से फ़ील्ड पढ़ और लिख सकता है — इसके लिए [स्ट्रक्चर](api/structures.md) देखें।
@@ -354,21 +374,24 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## वेरिएंट और गार्ड
+> लक्ष्य API: 5 · स्थिति: Analyzed
 
-### 6 वेरिएंट
+### 8 वेरिएंट
 
-आप कोड की एक ही बॉडी लिखते हैं, पर उसे सभी **6 वेरिएंटों** में कंपाइल होना चाहिए: `{strict, allow} × {terrain, liquid, model}`। लोडर लोड के समय छहों का सत्यापन करता है।
+आप कोड की एक ही बॉडी लिखते हैं, पर उसे सभी **8 वेरिएंटों** में कंपाइल होना चाहिए: `{strict, allow} × {terrain, liquid, model, sky}`। लोडर लोड के समय आठों का सत्यापन करता है।
 
-v4 और उससे पहले का "लाइटिंग चालू/बंद" अक्ष जा चुका है (v4 में 8 वेरिएंट थे)। लाइटिंग की स्थिति अब [`bloxdLit()`](api/lighting.md) के लिए रनटाइम का सवाल है, कंपाइल-टाइम की शाखा नहीं।
+v4 और उससे पहले का "लाइटिंग चालू/बंद" अक्ष जा चुका है (v4 में अलग-अलग अक्षों पर 8 वेरिएंट थे)। लाइटिंग की स्थिति अब [`bloxdLit()`](api/lighting.md) के लिए रनटाइम का सवाल है, कंपाइल-टाइम की शाखा नहीं।
 
 | वेरिएंट | उदाहरण | परिभाषित मैक्रो |
 |---|---|---|
 | `allow.terrain` | allow गेम में terrain | `BLOXD_ALPHA` |
 | `allow.liquid` | allow गेम में पानी | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | allow गेम में मॉडल | `BLOXD_ALPHA` |
+| `allow.sky` | allow गेम में स्काई | `BLOXD_ALPHA` |
 | `strict.terrain` | strict गेम में terrain | — |
 | `strict.liquid` | strict गेम में पानी | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict गेम में मॉडल | — |
+| `strict.sky` | strict गेम में स्काई | — |
 
 ### सशर्त निर्देश
 
@@ -392,11 +415,12 @@ v4 और उससे पहले का "लाइटिंग चालू/�
 ---
 
 ## सत्यापन
+> लक्ष्य API: 5 · स्थिति: Verified
 
 ### 3-चरणीय लोड जाँच
 
 1. **लोडर सीमाएँ** — आकार, आकृति, मैनिफ़ेस्ट की वैधता (देखें [पैक संरचना](getting-started/pack-structure.md))
-2. **स्थैतिक सत्यापन (एनालाइज़र)** — वाक्यरचना, प्रकार, आरक्षित नाम, strict अनुबंध, सभी 6 वेरिएंटों में
+2. **स्थैतिक सत्यापन (एनालाइज़र)** — वाक्यरचना, प्रकार, आरक्षित नाम, strict अनुबंध, सभी 8 वेरिएंटों में
 3. **ब्राउज़र में असली WebGPU कंपाइल** — स्थैतिक सत्यापन की टाइप-जाँच अपूर्ण होती है, इसलिए कुछ ग़लतियाँ केवल यहीं सामने आती हैं
 
 हर त्रुटि को पढ़ने-समझने के लिए देखें [ट्रबलशूटिंग](troubleshooting/) (लक्षण के अनुसार क्रमबद्ध)।
@@ -424,20 +448,49 @@ v4 और उससे पहले का "लाइटिंग चालू/�
 
 1. `pack.json` रूट में रखकर zip बनाएँ, आकार सीमाओं के भीतर ([पैक संरचना](getting-started/pack-structure.md))
 2. जाँचें कि `pack.json` zip के रूट में ही है (एक ही साझा रूट फ़ोल्डर अपने आप हट जाता है)
-3. रिलीज़ के लिए `name` / `author` को निखारें
+3. रिलीज़ के लिए `name` / `author` / `description` को निखारें
+
+### इन-गेम Shader Packs लिस्टिंग
+
+प्रकाशित पैक ब्राउज़ करने और इस्तेमाल करने के लिए सेटिंग्स की Shader Pack स्क्रीन से **Shader Packs** खोलें।
+
+- **क्रम**: Popular / Updated / Newest
+- **फ़िल्टर**: Terrain / Water / Sky / Models / Shadows / All Games
+- **प्रीव्यू**: पहले/बाद की तुलना स्क्रीनशॉट (Forest / Desert / Water / Night / Cave दृश्य), लैग दर, आकार, फ़ाइल संख्या, अपडेट तिथि
+- **इस्तेमाल**: Use Pack बटन कोई पैक तुरंत आपका बना देता है (डाउनलोड गेम संभालता है)
+- **पसंदीदा**: जिन पैकों को आपने पसंदीदा चिह्नित किया है वे "My Packs" के नीचे दिखते हैं
+
+#### पैक प्रकाशित करना (Publish Pack)
+
+उसी स्क्रीन से आप अपना पैक प्रकाशित कर सकते हैं। मुख्य नियम:
+
+| मद | सीमा |
+|---|---|
+| अपलोड आकार | **512 KB** (हर फ़ाइल सहित JSON पेलोड) |
+| पैक का नाम | 3–32 अक्षर |
+| विवरण | 300 अक्षरों तक |
+
+- प्रकाशित पैक तुरंत लिस्टिंग में दिखने लगता है, और उसके **स्क्रीनशॉट अपने आप बनते हैं** (पूरा आकार 3840×2160, थंबनेल 640×360; बनने में कुछ मिनट लग सकते हैं, और दोबारा बनना हर 30 मिनट में ज़्यादा-से-ज़्यादा एक बार)
+- जिस संस्करण के स्क्रीनशॉट बनने में असफलता मिली है, वह तब तक केवल आपको दिखता है जब तक आप ठीक किया हुआ संस्करण अपलोड न कर दें
+- **Unlist** पैक को लिस्टिंग से हटा देता है (जो प्लेयर पहले से इस्तेमाल कर रहे हैं, उनके पास यह बना रहता है)
+- नया संस्करण अपलोड करना (Upload New Version) नाम बदलने और विवरण संपादन भी संभालता है — सब उसी स्क्रीन से
+- प्रकाशित करने के लिए लॉग-इन होना ज़रूरी है
+- गेम अपडेट से टूटे पैक (API बदलाव के बाद सत्यापन फेल करने वाले) तब तक लिस्टिंग से छिपा दिए जाते हैं जब तक लेखक सुधार अपलोड न करे
 
 ### रिलीज़-पूर्व चेकलिस्ट
 
 - [ ] `apiVersion: 5` (संख्या, स्ट्रिंग नहीं)
-- [ ] सभी 6 वेरिएंट सत्यापन पास करते हैं (लोडर स्क्रीन पर खाली त्रुटि सूची)
+- [ ] सभी 8 वेरिएंट सत्यापन पास करते हैं (लोडर स्क्रीन पर खाली त्रुटि सूची)
 - [ ] allow गेम और strict गेम दोनों में दृश्य सत्यापन पूरा
 - [ ] vertex-एनिमेशन / `discard` वाले पैक साफ़ तौर पर allow-only चिह्नित
 - [ ] टेस्ट किए गए गेम और तारीख़ रिलीज़ नोट्स में दर्ज (बिल्ड बदलते रहते हैं)
+- [ ] इन-गेम लिस्टिंग में प्रकाशित करना हो तो हर स्क्रीनशॉट दृश्य (Forest / Desert / Water / Night / Cave) में लुक जाँचा
 
 ### रिलीज़ के बाद
 
 - गेम अपडेट के साथ इंजन हेडर या टेक्सचर रजिस्ट्री बदलने पर प्लेयर के सेव किए पैक अपने आप दोबारा सत्यापित होते हैं
 - **v1–v4 के रूप में वितरित पैक v5 पर चुपचाप निष्क्रिय हो जाते हैं** (देखें [pack.json](getting-started/manifest.md)) — प्लेयर को केवल स्थिति-पंक्ति दिखती है, इसलिए अपडेट किया हुआ संस्करण प्रकाशित करके घोषित भी करें
+- इन-गेम लिस्टिंग में प्रकाशित वह पैक जिसे गेम अपडेट ने तोड़ दिया है, उसे एक स्थिति-पंक्ति मिलती है जो प्लेयरों को बताती है कि वह "stopped working after a Bloxd update — wait for the author to fix it or delete it" — सुधार अपलोड करें
 - API अपडेट होने पर [संस्करण इतिहास](history/) के माइग्रेशन चरण अपनाएँ, संस्करण बढ़ाएँ, और दोबारा रिलीज़ करें
 
 
@@ -451,7 +504,7 @@ v4 और उससे पहले का "लाइटिंग चालू/�
 | पेज | सामग्री |
 |---|---|
 | [पैक फ़ॉर्मैट](api/pack-format.md) | `pack.json` का हर फ़ील्ड, लोडर सीमाएँ, uniform लेआउट |
-| [शेडर हुक](api/hooks.md) | 9-हुक तुलना: हस्ताक्षर, लक्ष्य, चलने की शर्तें |
+| [शेडर हुक](api/hooks.md) | 10 हुक और क्लाउड टेक्सचर हुक: हस्ताक्षर, लक्ष्य, चलने की शर्तें |
 | [फ़्लैग](api/flags.md) | `BloxdFlags` के सभी 14 फ़ील्ड |
 | [स्ट्रक्चर](api/structures.md) | हर स्ट्रक्चर का हर फ़ील्ड (सशर्त फ़ील्ड सहित) |
 | [फ़ंक्शन्स](api/functions.md) | सभी frame/default/special फ़ंक्शन हस्ताक्षर |
@@ -461,7 +514,7 @@ v4 और उससे पहले का "लाइटिंग चालू/�
 | [प्रीप्रोसेसर](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [प्रतिबंध](api/restrictions.md) | भाषा की सीमाएँ, आरक्षित पहचानकर्ता |
 | [कम्पैटिबिलिटी](api/compatibility.md) | पुराने-संस्करण के पैक, सेव-पैक का पुनः-सत्यापन |
-| [टेक्सचर कैटलॉग](api/texture-catalog.md) | 1,017 उपलब्ध नामित कॉन्स्टेंट (खोजने योग्य) |
+| [टेक्सचर कैटलॉग](api/texture-catalog.md) | 1,018 उपलब्ध नामित कॉन्स्टेंट (खोजने योग्य) |
 
 > API: 5 · स्थिति: Analyzed (इंजन हेडर और वैलिडेटर से पुनर्निर्मित)
 
@@ -493,6 +546,7 @@ v4 से माइग्रेट कर रहे हैं? देखें [
 | `apiVersion` | number | हाँ | संख्यात्मक मान `5` सेट करें। String स्वीकार नहीं है |
 | `name` | string | हाँ | आगे-पीछे के whitespace हटाने के बाद non-empty नाम |
 | `author` | string | नहीं | लेखक का नाम |
+| `description` | string | नहीं | पैक का विवरण; मौजूद होने पर non-empty string |
 | `keepCircleShadows` | boolean | नहीं | Shadow API का उपयोग करते हुए पारंपरिक गोल छायाएँ बनाए रखने के लिए `true` करें |
 
 ### Loader सीमाएँ
@@ -520,7 +574,7 @@ Pack uniform 80 bytes का है और `@group(3) @binding(0)` पर bind �
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-Uniform का न्यूनतम binding size 80 bytes है। Group 3 के अन्य bindings Liquid variants के लिए scene-depth texture और `bloxdSpTextureLayers` storage buffer हैं।
+Uniform का न्यूनतम binding size 80 bytes है। Group 3 के अन्य bindings — Liquid variants के लिए scene-depth texture, नॉइज़ टेक्सचर (`bloxdNoiseSampler` के साथ `bloxdNoiseTexture`), क्लाउड टेक्सचर (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`) और `bloxdSpTextureLayers` storage buffer — हैं। ये सभी इंजन द्वारा bind किए जाते हैं; पैक इन्हें declare नहीं कर सकते।
 
 ### संबंधित
 
@@ -532,10 +586,11 @@ Uniform का न्यूनतम binding size 80 bytes है। Group 3 क
 ---
 
 ## शेडर हुक
+> लक्ष्य API: 5 · स्थिति: Verified
 
-पैक **9 हुक** परिभाषित कर सकते हैं — 3 रेंडर लक्ष्य (प्रोग्राम) × 3 पाइपलाइन चरण, सभी वैकल्पिक (अपरिभाषित का मतलब इंजन डिफ़ॉल्ट)।
+पैक **10 हुक** परिभाषित कर सकते हैं। चार रेंडर लक्ष्यों (प्रोग्राम) में से तीन — Terrain / Liquid / Model — 3 पाइपलाइन चरणों के साथ मिलते हैं, सभी वैकल्पिक (अपरिभाषित का मतलब इंजन डिफ़ॉल्ट); चौथा, Sky, एक अकेला हुक है। एक अलग `bloxdCloudTexture` हुक क्लाउड टेक्सचर को बेक करता है (वैकल्पिक)।
 
-### 9-हुक तुलना
+### 10 हुक + क्लाउड टेक्सचर हुक
 
 | हुक | प्रोग्राम | चरण | तर्क | रिटर्न | चलने की शर्त |
 |---|---|---|---|---|---|
@@ -548,6 +603,8 @@ Uniform का न्यूनतम binding size 80 bytes है। Group 3 क
 | `bloxdModelVertex` | Model | vertex | `BloxdVertexIn` | `BloxdVertex` | केवल allow |
 | `bloxdModelSurface` | Model | surface | `BloxdSurfaceIn` | `BloxdSurface` | हमेशा |
 | `bloxdModelLight` | Model | light | `BloxdSurface`, `BloxdLightIn` | `BloxdLight` | हमेशा |
+| `bloxdSkyLight` | Sky | sky | `BloxdSkyIn` | `BloxdSky` | हमेशा |
+| `bloxdCloudTexture` | (क्लाउड टेक्सचर बेक) | — | `vec2i` | `f32` | क्लाउड टेक्सचर फ़ंक्शनों के उपयोग के लिए आवश्यक |
 
 ### हर प्रोग्राम क्या ड्रॉ करता है
 
@@ -556,14 +613,20 @@ Uniform का न्यूनतम binding size 80 bytes है। Group 3 क
 | **Terrain** | पानी और ब्लॉक मॉडल के अलावा हर ब्लॉक | — |
 | **Liquid** | पानी | **पानी पर कोई Terrain हुक भी नहीं चलता** (पानी अपना डिफ़ॉल्ट रूप रखता है) |
 | **Model** | ब्लॉक मॉडल (स्लैब, सीढ़ियाँ, पौधे, फ़सलें, मकड़जाल), हाथ में पकड़े/गिरे/फेंके गए आइटम, प्लेयर, मॉब, NPC, कवच, कॉस्मेटिक्स | — |
+| **Sky** | अर्थ स्काई (वह आकाश जो अधिकांश गेम दिखाते हैं)। स्काईबॉक्स और सूर्य, चंद्रमा व तारे **हुक नहीं होते** | — |
+
+Liquid हुक न होने वाले पैक पानी पर **न तो Terrain और न ही Liquid हुक चलाते** (v4-युग का "terrain पानी को कवर कर लेता है" व्यवहार अब नहीं है)।
 
 ### चरणों की भूमिकाएँ
 
 - **Vertex** — vertex की जगहें हिलाना (घास का दुलना, लहरें)। vertex एनिमेशन strict गेम में पूरा पैक बंद कर देता है, इसलिए `#ifndef BLOXD_STRICT` अनिवार्य है
 - **Surface** — सामग्री का आउटपुट: `colour` / `alpha` (सशर्त) / `emission` / `enchantColour` / `overlayColour`
 - **Light** — अंतिम रंग; surface के आउटपुट के साथ `BloxdLightIn` लेता है। इसकी रिटर्न वैल्यू ही स्क्रीन पर दिखने वाला रंग है
+- **Sky** — `BloxdSkyIn` से गणना किया गया आकाश का रंग (नीचे देखें)
 
 ### हस्ताक्षर
+
+टाइप बिल्कुल मेल खाने चाहिए (आर्ग्युमेंट के नाम आज़ाद हैं):
 
 ```wgsl
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex {
@@ -577,8 +640,31 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
-// bloxdLiquid* / bloxdModel* वही तर्क व रिटर्न प्रकार लेते हैं
+// bloxdLiquid* / bloxdModel* take the same argument and return types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // bake the cloud texture one texel at a time (see below)
+    return 0.0;
+}
 ```
+
+### स्काई हुक (`bloxdSkyLight`)
+
+अर्थ स्काई (वह आकाश जो अधिकांश गेम दिखाते हैं) बनते समय यह चलता है। डिफ़ॉल्ट अर्थ स्काई बिल्कुल वही है जो `bloxdDefaultSkyLight(sky)` लौटाता है — गेम की स्काई सेटिंग्स (`luminance` / `turbidity` / `rayleigh` / `tint`, …) से गणना करके। अपना स्काई बनाने के लिए उसी रिटर्न वैल्यू से शुरू करें और रंग को ओवरराइट कर दें।
+
+- **हुक नहीं होते**: स्काईबॉक्स (`gloomy` / `interstellar` / `space_*`, …) और सूर्य, चंद्रमा व तारे। ये हुक के बाद बनाए जाते हैं और केवल `bloxdSetCloudCover` से ख़ाली छोड़े गए हिस्से से ही दिखते हैं
+- **ओवरले**: कोहरा, फिर दिन/रात चक्र के तारे, फिर उसके सूर्य और चंद्रमा — यह सब इस हुक के बाद आकाश पर चढ़ाया जाता है (उनकी ओपैसिटी `BloxdSkyIn` में होती है)
+- **रिफ़्लेक्शन के लिए स्काई**: surface / light हुक किसी भी दिशा में आकाश का रंग [`bloxdSky(direction)`](api/functions.md#bloxdsky) से पढ़ सकते हैं
+
+### क्लाउड टेक्सचर हुक (`bloxdCloudTexture`)
+
+`bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` के उपयोग के लिए आवश्यक। क्लाउड टेक्सचर 512×512 (`bloxdCloudTextureSize`) है, हर टेक्सेल के लिए एक बार, किसी भी ड्रॉ से बाहर बेक होता है (पैटर्न हिलाने के लिए जो टेक्सेल आप पढ़ते हैं उनमें ऑफ़सेट डालें; सीम न बने इसके लिए हुक को हर `bloxdCloudTextureSize` पर दोहराते बनाएँ)।
+
+इस हुक के भीतर आप **नॉइज़ फ़ंक्शन पढ़ सकते हैं**, पर एक्सेसर (`bloxdTexel`, …), डेरिवेटिव, `discard`, पूरे फ़्रेम के लिए एक ही मान लौटाने वाले फ़ंक्शन (`bloxdEyePosition`, …) और `bloxdWorldPosition` नहीं।
 
 ### स्पेशल-फ़ंक्शन कॉल प्रतिबंध
 
@@ -588,13 +674,16 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 |---|---|---|
 | `bloxdTexel` | केवल surface / light हुक | — |
 | `bloxdTextureSize` | केवल surface / light हुक | — |
+| `bloxdTexelNeighbourhood` | केवल surface / light हुक | — |
+| `bloxdSky` | केवल surface / light हुक (`bloxdSkyLight` को छोड़कर) | — |
 | `bloxdOpaqueBehind` | surface / light हुक (liquid वेरिएंट में अर्थपूर्ण) | `#ifdef BLOXD_SCENE_DEPTH` |
+| `bloxdSetCloudCover` | केवल स्काई हुक | — |
 
 > `bloxdFragmentBlockPosition` अब प्रलेखित हेडर में नहीं है, पर इंजन इसे अब भी इंजेक्ट करता और स्वीकार करता है — देखें [फ़ंक्शन्स: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--अनडॉक्यूमेंटेड-पर-अब-भी-इंजेक्ट-होती-है)। यह इकलौता स्पेशल फ़ंक्शन था जो vertex हुकों से बुलाया जा सकता था; नए कोड में "यह कौन-सा ब्लॉक है" के लिए `flags` को तरजीह दें।
 
 ### फ़ॉलबैक और साझा करना
 
-- अपरिभाषित हुक → वह चरण इंजन डिफ़ॉल्ट जैसा आचरण करता है (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- अपरिभाषित हुक → वह चरण इंजन डिफ़ॉल्ट जैसा आचरण करता है (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **हुकों के बीच प्रोसेसिंग साझा करें** एक मॉड्यूल-स्तरीय फ़ंक्शन के ज़रिए, जिसे दोनों ओर से बुलाया जाए:
 
 ```wgsl
@@ -615,14 +704,16 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### संबंधित
 
-- आधिकारिक 9-हुक टेम्पलेट → [शुरुआत करें: शेडर हुक](getting-started/hooks.md)
-- हर स्ट्रक्चर का हर फ़ील्ड → [स्ट्रक्चर](api/structures.md)
-- हुक बुलाने की आंतरिकी → [इंजन-आंतरिक](internals/hook-invocation.md)
+- सभी 10 हुकों वाला आधिकारिक डिफ़ॉल्ट टेम्पलेट → [शुरुआत करें: शेडर हुक](getting-started/hooks.md)
+- हर स्ट्रक्चर का हर फ़ील्ड → [इनपुट/आउटपुट स्ट्रक्चर](api/structures.md)
+- नॉइज़ फ़ंक्शन और क्लाउड टेक्सचर रीड → [फ़ंक्शन](api/functions.md)
+- हुक बुलाने की आंतरिकी → [इंजन इंटरनल्स: हुक इनवोकेशन](internals/hook-invocation.md)
 
 
 ---
 
 ## फ़्लैग (BloxdFlags)
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
 
 v5 फलकों की पहचान नाम वाले boolean स्ट्रक्चर से करता है। v4 का `blockFlags: u32` बिटमास्क और उसके 6 `bloxdBlockFlag*` कॉन्स्टैंट हटा दिए गए हैं।
 
@@ -657,12 +748,12 @@ struct BloxdFlags {
 
 | फ़ील्ड | वर्ग | अर्थ | सामान्य वस्तुएँ | हुक |
 |---|---|---|---|---|
-| `opaque` | material | बिना गैप या छेद का पूर्ण घन | पत्थर, मिट्टी, ठोस लकड़ी | सभी 9 |
-| `emissive` | material | प्रकाश उत्सर्जित करने वाले ब्लॉक | लावा, चमकते अयस्क | सभी 9 |
-| `vegetation` | material | पत्तियाँ, घास के ब्लॉक, पत्तेदार पौधे | पत्ते, लंबी घास | सभी 9 |
-| `dirt` | material | मिट्टी (घास के ब्लॉक सहित) | मिट्टी, घास ब्लॉक, Rocky Dirt (rock भी) | सभी 9 |
-| `sand` | material | रेत और बलुआ-पत्थर परिवार | रेत, लाल रेत, हर बलुआ-पत्थर (rock भी) | सभी 9 |
-| `rock` | material | पत्थर परिवार (+ बजरी, अयस्क, मैग्मा) | पत्थर के वेरिएंट, बजरी, अयस्क | सभी 9 |
+| `opaque` | material | बिना गैप या छेद का पूर्ण घन | पत्थर, मिट्टी, ठोस लकड़ी | सभी 9 Terrain / Liquid / Model हुक |
+| `emissive` | material | प्रकाश उत्सर्जित करने वाले ब्लॉक | लावा, चमकते अयस्क | सभी 9 Terrain / Liquid / Model हुक |
+| `vegetation` | material | पत्तियाँ, घास के ब्लॉक, पत्तेदार पौधे | पत्ते, लंबी घास | सभी 9 Terrain / Liquid / Model हुक |
+| `dirt` | material | मिट्टी (घास के ब्लॉक सहित) | मिट्टी, घास ब्लॉक, Rocky Dirt (rock भी) | सभी 9 Terrain / Liquid / Model हुक |
+| `sand` | material | रेत और बलुआ-पत्थर परिवार | रेत, लाल रेत, हर बलुआ-पत्थर (rock भी) | सभी 9 Terrain / Liquid / Model हुक |
+| `rock` | material | पत्थर परिवार (+ बजरी, अयस्क, मैग्मा) | पत्थर के वेरिएंट, बजरी, अयस्क | सभी 9 Terrain / Liquid / Model हुक |
 | `slab` | shape | आधे ब्लॉक | स्लैब | Model हुक |
 | `stairs` | shape | सीढ़ियाँ और कोने की सीढ़ियाँ | सीढ़ियाँ | Model हुक |
 | `flat` | shape | समतल फलक (क्रॉस्ड प्लेन सहित) | लंबी घास, फूल, फ़सलें, मकड़जाल | Model हुक |
@@ -707,10 +798,10 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05;   // विश्व की एंटिटीज़ उभारें, हाथ को छोड़ें
+        out.colour *= 1.05;   // lift world entities, exclude the hand
     }
     if (surface.flags.held) {
-        out.colour *= 1.15;   // स्थानीय प्लेयर के हाथ के आइटम रोशन करें
+        out.colour *= 1.15;   // brighten the local player's held items
     }
     return out;
 }
@@ -746,8 +837,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## इनपुट व आउटपुट स्ट्रक्चर
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
 
-सात स्ट्रक्चर पैक से पढ़े/लिखे जा सकते हैं। हर फ़ील्ड नीचे सूचीबद्ध है (`#ifdef` वाले फ़ील्ड सशर्त हैं)। पूरा हेडर [इंजन-आंतरिक](internals/engine-header.md) में है।
+नौ स्ट्रक्चर पैक से पढ़े/लिखे जा सकते हैं। हर फ़ील्ड नीचे सूचीबद्ध है (`#ifdef` वाले फ़ील्ड सशर्त हैं)। पूरा हेडर [इंजन-आंतरिक](internals/engine-header.md) में है।
 
 ### BloxdVertexIn (vertex हुक इनपुट)
 
@@ -771,7 +863,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -880,9 +972,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+### BloxdSkyIn (Sky हुक इनपुट)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| फ़ील्ड | टाइप | अर्थ |
+|---|---|---|
+| `position` | `vec3f` | अर्थ स्काई पर एक रेंडर स्थिति, बहुत दूर |
+| `direction` | `vec3f` | कैमरे से `position` की ओर इकाई वेक्टर |
+| `screenPosition` | `vec2f` | यह पिक्सेल, ऊपर-बाएँ से पिक्सेल में |
+| `luminance` | `f32` | एक्सपोज़र (0 से ऊपर); कम होने पर ज़्यादा चमक |
+| `turbidity` | `f32` | धुंध; ज़्यादा होने पर ज़्यादा धुंधलापन |
+| `rayleigh` | `f32` | वायु प्रकीर्णन; ज़्यादा होने पर ज़्यादा सैचुरेटेड रंग |
+| `yCameraOffset` | `f32` | कैमरे से कितने ब्लॉक नीचे से स्काई देखा जाता है |
+| `tint` | `vec3f` | वह RGB रंग जिससे स्काई गुणा होता है |
+| `fogColour` / `fogAlpha` | — | इस हुक के बाद स्काई पर चढ़ाया जाने वाला कोहरा |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | इस हुक के बाद बनने वाले सूर्य, चंद्रमा और तारों की ओपैसिटी (छिपने पर 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | गेम के लाइट के रंग, जैसे `BloxdLightIn` में होते हैं |
+
+### BloxdSky (Sky हुक आउटपुट)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| फ़ील्ड | टाइप | अर्थ |
+|---|---|---|
+| `colour` | `vec3f` | स्काई का RGB आउटपुट (कोहरे और डिथरिंग से पहले) |
 
 ### BloxdOpaqueBehind (स्पेशल-फ़ंक्शन रिटर्न)
 
@@ -921,11 +1068,11 @@ struct BloxdOpaqueBehind {
 ## फ़ंक्शन
 > लक्ष्य API: 5 · प्रकार: तकनीकी संदर्भ
 
-हेडर का हर फ़ंक्शन। टेक्सचर API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) `bloxdOpaqueBehind` के साथ [टेक्सचर API](api/texture-api.md) में कवर किया गया है।
+हेडर जो भी फ़ंक्शन देता है। टेक्सचर API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) — विशेष फ़ंक्शन `bloxdOpaqueBehind` सहित — [टेक्सचर API](api/texture-api.md) में कवर किया गया है।
 
 ### फ़्रेम फ़ंक्शन (पूरे फ़्रेम के लिए एक ही मान)
 
-हेडर टिप्पणी: *"These functions return the same value for the entire frame."* ये `bloxdPackInputs` यूनिफ़ॉर्म पढ़ते हैं, इसलिए इन्हें वर्टेक्स हुकों और मॉड्यूल-स्कोप फ़ंक्शनों से भी कॉल किया जा सकता है।
+हेडर की अपनी टिप्पणी: *"These functions return the same value for the entire frame."* ये `bloxdPackInputs` यूनिफ़ॉर्म पढ़ते हैं, इसलिए इन्हें वर्टेक्स हुकों और मॉड्यूल-स्कोप फ़ंक्शनों से भी कॉल किया जा सकता है।
 
 #### bloxdEyePosition
 
@@ -934,8 +1081,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **रिटर्न वैल्यू**: कैमरे की रेंडर स्थिति
-- **कहाँ से कॉल किया जा सकता है**: सभी 9 हुक + मॉड्यूल स्कोप
-- **उपयोग**: व्यू वेक्टर (`normalize(l.position - bloxdEyePosition())`), रिम लाइट, दूरियाँ
+- **कहाँ से कॉल किया जा सकता है**: सभी हुक + मॉड्यूल-स्कोप फ़ंक्शन
+- **उपयोग**: व्यू वेक्टर (`normalize(l.position - bloxdEyePosition())`), रिम लाइट, दूरी की गणना
 
 #### bloxdRenderOffset
 
@@ -943,9 +1090,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **रिटर्न वैल्यू**: पूर्णांक ब्लॉक ऑफ़सेट; **रेंडर स्थिति + यह ऑफ़सेट = वर्ल्ड स्थिति**
-- खिलाड़ी के आगे बढ़ने पर बदलता रहता है (रेंडर स्थितियों को 0,0,0 के पास रखता है)
-- `bloxdWorldPosition()` इसे आंतरिक रूप से उपयोग करता है
+- **रिटर्न वैल्यू**: पूरे ब्लॉकों में एक ऑफ़सेट। **रेंडर स्थिति + यह ऑफ़सेट = वर्ल्ड स्थिति**
+- **अर्थ**: खिलाड़ी के आगे बढ़ने पर बदलता रहता है; यही तंत्र रेंडर स्थितियों को 0,0,0 के पास रखता है
+- **उपयोग**: `bloxdWorldPosition()` इसे आंतरिक रूप से पढ़ता है
 
 #### bloxdSunDirection
 
@@ -955,10 +1102,19 @@ fn bloxdSunDirection() -> vec3f
 
 - **रिटर्न वैल्यू**: वर्ल्ड अभिविन्यास में सूर्य की ओर इकाई वेक्टर; **सूर्य न होने पर शून्य वेक्टर**
 - **तथ्य**:
-  - **चंद्रमा हमेशा `-bloxdSunDirection()` पर होता है** (इंजन उसे सूर्य के ठीक विपरीत रखता है)
-  - **शून्य वेक्टर को कभी `normalize` में न भेजें** — `dot(d, d) < 1e-8` से गार्ड करें और एक स्थिर दिशा पर फ़ॉलबैक करें
-  - मौजूदा बिल्ड में कोई दिन-रात चक्र नहीं है; एक सत्र के दौरान सूर्य, चंद्रमा और तारे हिलते नहीं हैं (केवल ओपैसिटी टॉगल होती है)। डिफ़ॉल्ट अर्थ स्काई में सूर्य `(−0.56, 0.81, −0.18)` के पास बैठता है (उन्नतांश ≈ 54°)
-- **उपयोग**: रंग-तापमान, प्रकाश की दिशा, सन गेटिंग, छद्म चंद्र-प्रकाश
+  - **चंद्रमा हमेशा `-bloxdSunDirection()` की दिशा में होता है** (इंजन चंद्रमा को सूर्य के ठीक विपरीत रखता है)
+  - **शून्य वेक्टर को कभी `normalize` में न भेजें** — सूर्य के अनुपस्थित होने की जाँच `dot(d, d) < 1e-8` से करें और एक स्थिर दिशा पर फ़ॉलबैक करें
+  - गेम में कोई अंतर्निहित दिन/रात चक्र नहीं है; खेलते समय सूर्य, चंद्रमा और तारे कभी नहीं हिलते (दृश्यता केवल ओपैसिटी की सेटिंग है)। डिफ़ॉल्ट अर्थ स्काई के नीचे सूर्य लगभग `(−0.56, 0.81, −0.18)` पर स्थिर बैठता है (उन्नतांश ≈ 54°)
+- **उपयोग**: रंग-तापमान, प्रकाश की दिशा, सूर्य की पहुँच की जाँच, छद्म चंद्र-प्रकाश
+
+#### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **रिटर्न वैल्यू**: वह इकाई वेक्टर (वर्ल्ड अभिविन्यास) जिसके अनुदिश `bloxdShadow` की छायाएँ डालने वाला प्रकाश चलता है। दिन में सूर्य (या स्काईबॉक्स) से, रात में चंद्रमा से। **कभी ऊपर की ओर इशारा नहीं करता** (सूर्य क्षितिज पर होने पर 0)
+- **उपयोग**: ऐसी लाइटिंग जिसमें छाया और प्रकाश एकरेख रहें — [छायाएँ](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -966,9 +1122,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **रिटर्न वैल्यू**: पेज लोड होने के बाद से बीते हुए सेकंड (कोई wrap नहीं — f32 पहले 4.5 घंटों तक सब-मिलीसेकंड परिशुद्धता बनाए रखता है)
+- **रिटर्न वैल्यू**: पेज लोड होने के बाद से बीते हुए सेकंड
+- **परिशुद्धता**: f32 होने के नाते पहले 4.5 घंटों तक सब-मिलीसेकंड
 - **उपयोग**: एनीमेशन; `bloxdSeconds() % period` से आवर्ती टाइमर
-- **टिप्पणी**: v2 के `bloxdTime()` (जो 3600s पर wrap हो जाता था) के विपरीत, यह wrap नहीं होता
+- **टिप्पणी**: v2 के `bloxdTime()` (3600 s पर wrap होता है) के विपरीत, यह कभी wrap नहीं होता
 
 #### bloxdLit
 
@@ -979,15 +1136,15 @@ fn bloxdLit() -> bool
 ```
 
 - **रिटर्न वैल्यू**: क्या ब्लॉक और स्काई लाइटिंग सक्रिय है
-- **v5 में नया**: v4 की `#ifdef BLOXD_LIGHTING` कंपाइल-टाइम ब्रांच की जगह रनटाइम जाँच
-- **बंद होने पर गारंटी** (हेडर टिप्पणी): `blockLight` और `heldLight` 0 हो जाते हैं; `skyLight` और लाइट के रंग (`ambientLightColour` / `skyLightColour`) 1 हो जाते हैं
-- **उपयोग**: लाइटिंग-निर्भर कोड को गेट करें:
+- **v5 में नया**: वह रनटाइम जाँच जो v4 की `#ifdef BLOXD_LIGHTING` कंपाइल-टाइम ब्रांच की जगह लेती है
+- **बंद होने पर गारंटी** (हेडर टिप्पणी): `blockLight` और `heldLight` 0 होते हैं, `skyLight` और लाइट के रंग (`ambientLightColour` / `skyLightColour`) 1 होते हैं
+- **उपयोग**: लाइटिंग कोड को गेट करें:
 
 ```wgsl
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
     var out = bloxdDefaultLight(surface, light);
-    // ... लाइटिंग-सक्रिय प्रोसेसिंग
+    // ... lighting-enabled processing
     return out;
 }
 ```
@@ -1003,8 +1160,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **रिटर्न वैल्यू**: `position + vec3f(bloxdRenderOffset())`
-- **टिप्पणी**: f32 परिशुद्धता की सीमाओं के कारण दूर की कोऑर्डिनेट अशुद्ध हो सकती हैं (हेडर: *"with possible f32 inaccuracy"*)
+- **आर्ग्युमेंट**: एक रेंडर स्थिति
+- **रिटर्न वैल्यू**: वर्ल्ड स्थिति (`position + vec3f(bloxdRenderOffset())`)
+- **टिप्पणी**: f32 की परिशुद्धता सीमित है, इसलिए दूर की कोऑर्डिनेटों में त्रुटि आ सकती है (हेडर टिप्पणी: *"with possible f32 inaccuracy"*)
 
 #### bloxdFragmentBlockPosition — अनडॉक्यूमेंटेड, पर अब भी इंजेक्ट होती है
 
@@ -1014,19 +1172,19 @@ fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 
 यह फ़ंक्शन **अब डॉक्यूमेंटेड हेडर का हिस्सा नहीं है** (v4 के हेडर में यह थी), लेकिन इंजन इसे अब भी स्वीकार करता और परिभाषित करता है:
 
-- **वैलिडेटर**: लाइव सिग्नेचर टेबल में अब भी सूचीबद्ध है, इसलिए कॉल हर हुक में नाम सत्यापन पास कर लेते हैं (वर्टेक्स हुकों सहित)
-- **रनटाइम**: कोड जेनरेटर टेरेन/लिक्विड मॉड्यूल और दोनों मॉडल प्रोग्रामों में इसकी परिभाषा अब भी इंजेक्ट करता है — टेरेन/लिक्विड `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()` उपयोग करते हैं; मॉडल पाइपलाइन 1/64-ब्लॉक ऑफ़सेट उपयोग करती हैं और रखे हुए ब्लॉक मॉडलों के लिए मॉडल की सेल पर स्नैप करती हैं
-- **सावधानी**: अनडॉक्यूमेंटेड इंटरनल होने के नाते यह आने वाले किसी वर्शन में बिना सूचना गायब हो सकती है — सतत स्थितियों के लिए `bloxdWorldPosition()` और "यह कौन सा ब्लॉक है" के लिए `flags` पसंद करें (हेडर से इसके हटाए जाने के लिए [वर्शन हिस्ट्री: v5](history/v5.md) देखें)
+- **वैलिडेटर**: यह अब भी लाइव सिग्नेचर टेबल पर है, इसलिए हर हुक में नाम सत्यापन पास हो जाता है (वर्टेक्स हुकों सहित)
+- **रनटाइम**: कोड जेनरेटर टेरेन/लिक्विड मॉड्यूलों और दोनों मॉडल प्रोग्रामों में इसकी परिभाषा अब भी इंजेक्ट करता है — टेरेन/लिक्विड को `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()` मिलता है, मॉडलों को 1/64-ब्लॉक ऑफ़सेट वाला रूप जो रखे हुए ब्लॉक मॉडलों को उनकी सेल पर स्नैप करता है
+- **सावधानी**: यह एक निजी इंटरनल फ़ंक्शन है और आने वाले किसी वर्शन में बिना सूचना गायब हो सकता है — सतत मानों के लिए `bloxdWorldPosition()` और "कौन सा ब्लॉक" के लिए `flags` उपयोग करें (हेडर से इसके बाहर होने के लिए [वर्शन हिस्ट्री: v5](history/v5.md) देखें)
 
-v4 के लिए लिखे गए पैक जो इसे कॉल करते हैं वे चलते रहेंगे; नए पैक इसे अपनाने की कोशिश न करें।
+v4 के लिए लिखे गए पैक जो इसे कॉल करते हैं वे चलते रहेंगे। नए कोड में इसे अपनाना न करें।
 
-### डिफ़ॉल्ट फ़ंक्शन (इंजन का व्यवहार)
+### डिफ़ॉल्ट फ़ंक्शन (इंजन का अपना व्यवहार)
 
 #### bloxdDefaultVertex
 
 ```wgsl
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
-// क्रियान्वयन: return BloxdVertex(vertex.position);
+// impl: return BloxdVertex(vertex.position);
 ```
 
 #### bloxdDefaultSurface
@@ -1041,12 +1199,20 @@ fn bloxdDefaultSurface(surface: BloxdSurfaceIn) -> BloxdSurface
 
 ```wgsl
 fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
-// क्रियान्वयन:
+// impl:
 //   let lit = bloxdLitColour(surface, light);
 //   return BloxdLight(bloxdApplyFog(lit + surface.emission, light));
 ```
 
 शाब्दिक अर्थ: "इंजन की रेसिपी लगाओ, फिर उत्सर्जन-जोड़े गए परिणाम पर कोहरा चढ़ाओ"।
+
+#### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+`sky.position` पर अर्थ स्काई का रंग लौटाता है — गेम की स्काई सेटिंग्स (`luminance` से `tint` तक) से बिल्कुल वैसे ही गणना करके जैसे इंजन उसे बनाता है। अपना स्काई बनाने के लिए इसी रिटर्न वैल्यू से शुरू करें और रंग को ओवरराइट कर दें ([शेडर हुक: स्काई हुक](api/hooks.md#स्काई-हुक-bloxdskylight))।
 
 ### लाइटिंग रेसिपी फ़ंक्शन
 
@@ -1061,7 +1227,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 ### छाया फ़ंक्शन
 
-API v5 बिल्ड ने पैक API में इंजन की असली सूर्य/चंद्र छाया प्रणाली जोड़ी — ब्लॉकों, खिलाड़ियों, मॉब और आइटम द्वारा डाली गई, सूर्य का अनुसरण करने वाली प्रक्षेपित छायाएँ। ये दो फ़ंक्शन हर पैक के संकलित मॉड्यूल में **इंजेक्ट किए जाते हैं** (`bloxdFragmentBlockPosition` की तरह) और वैलिडेटर के फ़ंक्शन तालिका में दर्ज हैं, पर पठनीय हेडर पाठ में नहीं।
+API v5 ने पैक API में इंजन की असली सूर्य/चंद्र छाया प्रणाली जोड़ी — ब्लॉकों, खिलाड़ियों, मॉब और आइटम द्वारा डाली गई, सूर्य का अनुसरण करने वाली प्रक्षेपित छायाएँ। `bloxdShadow`, `bloxdAirShadow` और `bloxdAirShadowSteps` हर पैक के संकलित मॉड्यूल में **इंजेक्ट किए जाते हैं** (`bloxdFragmentBlockPosition` की तरह) और वैलिडेटर के फ़ंक्शन तालिका में दर्ज हैं, पर पठनीय हेडर पाठ में नहीं।
 
 #### bloxdShadow
 
@@ -1085,10 +1251,62 @@ fn bloxdAirShadow(t: f32) -> f32
 - केवल ब्लॉक डालते हैं (खिलाड़ी/मॉब नहीं), पूरे ब्लॉक तक धुँधली; `t` 0–1 पर क्लैम्प
 - रेसिपी: दृष्टि-किरण के अनुदिश कई `t` सैंपल कर संचित करें — [छायाएँ](guides/shadows.md)
 
-#### bloxdShadowDirection
+#### bloxdAirShadowSteps
 
-अवधारणा में छाया फ़ंक्शनों के साथ है, पर पठनीय हेडर में रहता है — [फ़्रेम फ़ंक्शन](#bloxdshadowdirection) देखें।
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **रिटर्न वैल्यू**: `bloxdAirShadow((i + offset) / count)` का औसत, `i = 0` से `count - 1` तक — **एक ही कॉल में** — प्रकाश-स्तंभों का शॉर्टहैंड
+- आर्ग्युमेंट क्लैंपिंग (वैलिडेटर के विवरण से शब्दशः): `offset` 0–1 पर क्लैम्प होता है, `count` 1 से 2²⁴ तक
+- **कहाँ से कॉल किया जा सकता है**: surface / light हुक
+- रेसिपी: दृष्टि-किरण को `count` चरणों में बाँटें और सैंपलिंग एक ही `bloxdAirShadowSteps` कॉल से कराएँ — कई `bloxdAirShadow` कॉलों से सरल
+
+### स्काई, क्लाउड और नॉइज़
+
+#### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **रिटर्न वैल्यू**: किसी दिशा में आकाश का रंग — जैसे रिफ़्लेक्शन के लिए। अर्थ स्काई के नीचे वही जो `bloxdSkyLight` लौटाता है, या स्काईबॉक्स वाले गेमों में स्काईबॉक्स का रंग। इसमें अर्थ स्काई की छोटी सूर्य-डिस्क शामिल है, पर आकाश पर बनाए गए सूर्य, चंद्रमा, तारे या कोहरा नहीं (UI प्रीव्यू में एक दिन का रंग)
+- **टिप्पणी**: जहाँ `bloxdSkyLight` discard करता है, वहाँ कॉल करने वाला भी discard करता है
+- **कहाँ से कॉल किया जा सकता है**: surface / light हुक (**`bloxdSkyLight` को छोड़कर**) और वे फ़ंक्शन जो उन हुकों से कॉल होते हैं
+
+#### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **अर्थ**: इस स्काई पिक्सेल का कितना हिस्सा ढका हुआ है, यह सेट करता है — 0 (साफ़, डिफ़ॉल्ट) से 1 तक; अंतिम कॉल मान्य है। तारे, सूर्य और चंद्रमा केवल बचे हुए साफ़ हिस्से से ही दिखते हैं
+- **कहाँ से कॉल किया जा सकता है**: केवल स्काई हुक (`bloxdSky` के ज़रिए कुछ नहीं करता)
+
+#### नॉइज़ फ़ंक्शन (8)
+
+हेडर नॉइज़ टेक्सचर (`bloxdNoiseTexture` / `bloxdNoiseSampler` — इंजन द्वारा bind) पढ़ने वाले नॉइज़ फ़ंक्शन देता है। हर हुक और मॉड्यूल-स्कोप फ़ंक्शनों से कॉल किया जा सकता है:
+
+| फ़ंक्शन | सिग्नेचर | विशेषताएँ |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | स्मूद वैल्यू नॉइज़; 4 स्वतंत्र चैनल (हर एक 0–1); x और y में हर 256 पर दोहराव |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | पूर्णांक कोऑर्डिनेटों पर यादृच्छिक मान (256 स्तर); एक सस्ता हैश; हर 256 पर दोहराव |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D वैल्यू नॉइज़; x, y और z के अनुदिश हर 256 पर दोहराव |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` और उसकी ढाल (d/dx, d/dy) एक ही रीड में |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | सिम्प्लेक्स (ग्रेडिएंट) नॉइज़, 0.5 पर केंद्रित, 0–1; तिरछी दिशाओं में लगभग हर 209 पर दोहराव |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | हर period पर टाइल होने वाला 2D सिम्प्लेक्स (दोनों > 0); 2 स्वतंत्र चैनल; सीमलेस लूप |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D सिम्प्लेक्स; तिरछी दिशाओं में सबसे छोटा दोहराव लगभग 34 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D सिम्प्लेक्स; z और w में एक वृत्त पर समय के साथ सीमलेस 2D लूप |
+
+#### क्लाउड टेक्सचर रीड (3)
+
+`bloxdCloudTexture` हुक द्वारा परिभाषित क्लाउड टेक्सचर को पढ़ते हैं (उसके बिना उपयोग नहीं हो सकते):
+
+| फ़ंक्शन | सिग्नेचर | भूमिका |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | उस टेक्सेल पर क्लाउड टेक्सचर का मान (wrapping) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | दूसरे प्रकार के निकटतम टेक्सेल तक, टेक्सेल में, साइन्ड दूरी (±16 पर सीमित) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` केवल आगे के टेक्सेल गिनते हुए — उस ओर कूच करता कोड अपने अगले `|r| - 1` चरण छोड़ सकता है |
 
 ### विशेष फ़ंक्शन
 
@@ -1100,14 +1318,16 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **रिटर्न वैल्यू**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **कहाँ से कॉल किया जा सकता है**: केवल सरफ़ेस / लाइट हुक (डेप्थ टेक्सचर केवल FRAGMENT चरण का है)
-- **गार्ड**: `#ifdef BLOXD_SCENE_DEPTH` (लिक्विड वेरिएंट में परिभाषित)
-- **अर्थ**: इस फ़्रैगमेंट के पीछे का ओपेक फ़ेस (पानी के भीतर से दिखता टेरेन); स्काई के लिए `hit == false`
+- **गार्ड**: `#ifdef BLOXD_SCENE_DEPTH` (लिक्विड वेरिएंट में परिभाषित) में रैप करें
+- **अर्थ**: इस फ़्रैगमेंट के पीछे की ओपेक सतह (पानी के भीतर से दिखता टेरेन); स्काई पर `hit == false`
 - **v2 से नाम बदला गया**: `found` → `hit`
-- **गहरा विवेचन**: [वर्शन हिस्ट्री: v3](history/v3.md) और [इंजन इंटरनल्स](internals/rendering-pipeline.md)
+- **गहराई में**: [वर्शन हिस्ट्री: v3](history/v3.md), "bloxdOpaqueBehind: the exact implementation", और [इंजन इंटरनल्स](internals/rendering-pipeline.md)
 
 ### संबंधित
 
-- [लाइटिंग](api/lighting.md) · [टेक्सचर API](api/texture-api.md) · [पैक फ़ॉर्मैट](api/pack-format.md)
+- लाइटिंग फ़ंक्शन और उनका क्रम → [लाइटिंग](api/lighting.md)
+- टेक्सचर फ़ंक्शन → [टेक्सचर API](api/texture-api.md)
+- `bloxdPackInputs` यूनिफ़ॉर्म का लेआउट → [पैक फ़ॉर्मैट](api/pack-format.md)
 
 
 ---
@@ -1299,7 +1519,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## टेक्सचर API
 > लक्ष्य API: 5 · प्रकार: तकनीकी संदर्भ
 
-गेम के अपने टेक्सचर पढ़ने का API: दो फ़ंक्शन, एक नामित-स्थिरांक परिवार, और चार इनपुट फ़ील्ड। हेडर की अपनी एक-पंक्ति: *"This face's texture. Compare with `bloxdTextureId*`."*
+गेम के अपने टेक्सचर पढ़ने का API: तीन फ़ंक्शन, एक नामित-स्थिरांक परिवार, और चार इनपुट फ़ील्ड। हेडर की अपनी एक-पंक्ति: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ### bloxdTexel
 
@@ -1333,8 +1553,8 @@ fn bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f
 #### सार्वभौमिक कॉल पैटर्न
 
 ```wgsl
-// हर पाइपलाइन में काम करता है: एटलस फ़ेसों पर यह एटलस प्रविष्टि सैंपल करता है;
-// ओन-टेक्सचर मॉडलों पर textureId 0 होता है और यह मॉडल का अपना टेक्सचर सैंपल करता है।
+// Works in every pipeline: on atlas faces it samples the atlas entry;
+// on own-texture models textureId is 0 and it samples the model's own texture.
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 
@@ -1351,11 +1571,25 @@ fn bloxdTextureSize(mipLevel: f32) -> vec2u
 `textureDimensions(textureAtlas0, <clamped mip>)`। हर टेक्सचर एक ऐरे लेयर घेरता है, इसलिए यह *उस मिप पर किसी भी एक टेक्सचर का टेक्सल आकार* भी है (एटलस टियर के सभी ब्लॉक टेक्सचर एक ही वर्गाकार आकार के होते हैं)।
 
 ```wgsl
-// "पिक्सल-आर्ट" लुक के लिए टेक्सल-अलाइंड रीसैंपलिंग
+// texel-aligned resampling for a "pixel-art" look
 let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+### bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **आर्ग्युमेंट**: वही जो `bloxdTexel` के (texture id, UV, mip level)
+- **रिटर्न वैल्यू**: वह टेक्सल जो `bloxdTexel` पढ़ता है, साथ में उसके चारों ओर का 3×3 — कुल 9 सैंपल
+- **कहाँ से कॉल किया जा सकता है**: केवल सरफ़ेस / लाइट हुक
+
+`[(dy + 1) * 3 + dx + 1]` वह टेक्सल है जो `uv` से `dx`/`dy` टेक्सल दूर है (`dx` / `dy` −1, 0 या 1); `[4]` `uv` ख़ुद है। पड़ोसी टेक्सलों को एक-एक `bloxdTexel` कॉल से पढ़ने की बजाय आप उन सबको एक ही कॉल में ले आते हैं।
+
+इसका उपयोग ऐसे लुक के लिए करें जो पड़ोसी टेक्सलों के अंतर से बनते हैं (टेक्सल-स्तरीय किनारा-ज़ोर, ल्यूमिनेंस-कंट्रास्ट डिटेल वग़ैरह)।
 
 ### मॉडल-स्वामित्व टेक्सचर (textureId: 0)
 
@@ -1372,7 +1606,7 @@ let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.textureId != 0u) {
-        // केवल वे फ़ेस जिनका टेक्सचर ब्लॉक एटलस में रहता है (ब्लॉक मॉडल)
+        // only faces whose texture lives in the block atlas (block models)
         let t = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
         out.colour = mix(out.colour, t.rgb, 0.2);
     }
@@ -1436,8 +1670,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 इंजन प्रति-टेक्सचर रोटेशन नहीं देख सकता (रोटेशन फ़ेस का ज्यामिति डेटा है) और हमेशा फ़्रैगमेंट का मान उपयोग करता है। किसी दूसरे टेक्सचर को रोटेशन-न्यूट्रल ढंग से सैंपल करने के लिए, uv को उसी चौथाई घुमाव से पहले ही घुमा दें ताकि वह कैंसल हो जाए:
 
 ```wgsl
-// रोटेशन-न्यूट्रल टेक्सल सैंपलिंग: uv को पहले से घुमाएँ ताकि bloxdTexel का उलट-रोटेशन
-// (इस फ़ेस के textureRotation द्वारा) कैंसल हो जाए। surface.textureRotation को r के रूप में पास करें।
+// Rotation-neutral texel sampling: pre-rotate uv so bloxdTexel's counter-rotation
+// (by this face's textureRotation) cancels out. Pass surface.textureRotation as r.
 fn texelNeutral(id: u32, uv: vec2f, mip: f32, r: u32) -> vec4f {
     var turned = uv;
     if (r == 1u) {
@@ -1495,7 +1729,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     let d = distance(surface.position, bloxdEyePosition());
     if (d > 40.0 && surface.textureId != 0u) {
         let own = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel);
-        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // डिवीज़न गार्ड
+        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // division guard
             let blur = clamp((d - 40.0) / 60.0, 0.0, 3.0);
             let t = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel + blur);
             out.colour = t.rgb / own.rgb * out.colour;
@@ -1522,8 +1756,9 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## स्थिरांक
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से अक्षरशः पुनर्स्थापित)
 
-हेडर तीन स्थिरांक देता है (टेक्सचर-नाम स्थिरांक `bloxdTextureId*` [टेक्सचर API](api/texture-api.md) में कवर किए गए हैं)।
+हेडर चार स्थिरांक देता है (टेक्सचर-नाम स्थिरांक `bloxdTextureId*` [टेक्सचर API](api/texture-api.md) में कवर किए गए हैं)।
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -1531,6 +1766,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | स्थिरांक | टाइप | मान | विवरण |
@@ -1538,6 +1776,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | pi |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (आवर्तों के लिए सुविधाजनक) |
 | `bloxdChunkSize` | `i32` | 32 | चंक की हर भुजा के अनुदिश ब्लॉकों की संख्या |
+| `bloxdCloudTextureSize` | `i32` | 512 | क्लाउड टेक्सचर की हर भुजा के अनुदिश टेक्सेलों की संख्या ([फ़ंक्शन: क्लाउड टेक्सचर रीड](api/functions.md#क्लाउड-टेक्सचर-रीड-3)) |
 
 ### उपयोग
 
@@ -1567,7 +1806,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-टिप्पणी: `bloxdChunkSize` `i32` है — फ़्लोट के साथ मिलाते समय `f32(bloxdChunkSize)` से कास्ट करें।
+टिप्पणी: `bloxdChunkSize` / `bloxdCloudTextureSize` `i32` हैं — फ़्लोट के साथ मिलाते समय `f32(bloxdChunkSize)` से कास्ट करें।
 
 ### संबंधित
 
@@ -1577,6 +1816,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## प्रीप्रोसेसर
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव वैलिडेटर से पुनर्स्थापित)
 
 कंडीशनल कंपाइलेशन केवल `#define NAME` (बिना मान) / `#ifdef` / `#ifndef` / `#else` / `#endif` को समर्थन देता है। `#` पंक्ति की शुरुआत में लगता है (फ़ंक्शन के भीतर होना भी ठीक है)। फ़्लैग-नाम मिलान केस-असंवेदनशील है; ग़लत `#ifdef` नाम लिखने पर त्रुटि संदेश आधिकारिक सेट की सूची दिखाता है।
 
@@ -1595,11 +1835,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-टेरेन / लिक्विड / मॉडल के अंतर **अलग प्रोग्राम हैं, मैक्रो नहीं** — `#ifdef BLOXD_TERRAIN` मौजूद नहीं है।
+टेरेन / लिक्विड / मॉडल / स्काई के अंतर **अलग प्रोग्राम हैं, मैक्रो नहीं** — `#ifdef BLOXD_TERRAIN` मौजूद नहीं है।
 
 ### हटाए गए मैक्रो
 
@@ -1610,15 +1852,15 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 v4 माइग्रेशन पैटर्न:
 
 ```wgsl
-// v4 (v5 पर सत्यापन में विफल)
+// v4 (fails validation on v5)
 #ifdef BLOXD_LIGHTING
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight { ... }
 #endif
 
-// v5 (माइग्रेट किया हुआ)
+// v5 (migrated)
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
-    // ... लाइटिंग-सक्रिय प्रोसेसिंग
+    // ... lighting-enabled processing
 }
 ```
 
@@ -1628,13 +1870,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(s);
     out.colour = out.colour * vec3f(1.0, 0.9, 0.8);
-    #ifdef BLOXD_ALPHA                          // टेरेन में alpha केवल allow में होता है
+    #ifdef BLOXD_ALPHA                          // terrain has alpha only in allow
     out.alpha = s.alpha;
     #endif
     return out;
 }
 
-#ifndef BLOXD_STRICT                            // वर्टेक्स हुकों को हमेशा यह गार्ड चाहिए
+#ifndef BLOXD_STRICT                            // vertex hooks always need this guard
 fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
     var out = bloxdDefaultVertex(v);
     out.position.y += sin(bloxdSeconds()) * 0.05;
@@ -1658,6 +1900,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## प्रतिबंध और आरक्षित नाम
+> लक्ष्य API: 5 · स्थिति: Verified
 
 पैक क्या लिख सकते हैं, और नाम-आरक्षण के पूरे नियम।
 
@@ -1671,7 +1914,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### मना / सावधानियाँ
 
-- **सीधे टेक्सचर नहीं**: आप `texture_*` / `sampler` टाइप घोषित नहीं कर सकते; एटलस रीड केवल [`bloxdTexel`](api/texture-api.md) से होती है। *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **सीधे टेक्सचर नहीं**: आप `texture_*` / `sampler` टाइप घोषित नहीं कर सकते; एटलस रीड केवल [`bloxdTexel`](api/texture-api.md) से, नॉइज़ केवल नॉइज़ फ़ंक्शनों से और क्लाउड केवल क्लाउड टेक्सचर हुक से होते हैं। *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **`discard` strict में मना है** — `#ifndef BLOXD_STRICT` में रैप करें
 - `@attributes` / `enable` / `requires` / `override` मना हैं — `enable f16;` नहीं हो सकता, इसलिए **f16 टाइप नहीं**
 - कोई `@builtin` नहीं है, इसलिए `fragCoord` / `vertex_index` अप्राप्य हैं
@@ -1686,11 +1929,11 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### bloxd प्रीफ़िक्स (सामान्य नियम)
 
-**`/^bloxd/i` (केस-असंवेदनशील) से मेल खाने वाला हर आइडेंटिफ़ायर आरक्षित है।** एकमात्र अपवाद 9 हुक फ़ंक्शन नाम हैं।
+**`/^bloxd/i` (केस-असंवेदनशील) से मेल खाने वाला हर आइडेंटिफ़ायर आरक्षित है।** एकमात्र अपवाद हुक फ़ंक्शन नाम `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight` और `bloxdCloudTexture` हैं।
 
 वैलिडेटर का शब्दशः अभिव्यक्ति:
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 #### bloxdSp* नेमस्पेस (46 प्रतीक)
 
@@ -1710,7 +1953,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### डायग्नोस्टिक जो आप वास्तव में देखेंगे
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (स्काई हुक के बाहर से क्लाउड कवर सेट करना)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."*
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*
@@ -2191,6 +2435,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
@@ -2896,10 +3141,13 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [टेक्सचर पैकों के साथ संयोजन](guides/combinations.md) | टेक्सचर पैकों के साथ जोड़ी |
 | [दोषमार्जन युक्तियाँ](guides/debugging.md) | लक्षण → कारण निदान |
 
+> लक्ष्य API: 5
+
 
 ---
 
 ## प्रकाश कैसे काम करता है
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 इंजन का डिफ़ॉल्ट प्रकाश "केवल गुणन" है — कोई स्पेक्युलर, फ्रेनेल, उष्ण/शीत पृथक्करण या अर्धगोल परिवेश मौजूद नहीं है। निम्नलिखित चीज़ें दोबारा बनाई जा सकती हैं:
 
 | सुविधा | डिफ़ॉल्ट | पैक में बनाई जा सकती है? |
@@ -2922,23 +3170,58 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ## छायाएँ
 > लक्ष्य API: 5 · प्रकार: तकनीकी संदर्भ
-> **API v5 से**: असली सूर्य-छाया API जोड़ा गया — `bloxdShadow()` (0–1 छाया गुणांक; ब्लॉक, खिलाड़ी, मॉब और आइटम छाया डालते हैं और सूर्य का अनुसरण करते हैं), `bloxdAirShadow(t)` (प्रकाश-स्तंभों के लिए) और `bloxdShadowDirection()` (रोशनी की दिशा)। pack.json का `keepCircleShadows` पुरानी गोल छायाएँ भी रख सकता है। विवरण [फ़ंक्शन](api/functions.md) में।
 
+छाया बनाने के दो दौर हैं: क्लासिक `skyLight` रेसिपी (v4 से हर बिल्ड पर चलती है), और API v5 के साथ API में जोड़ी गई **असली सूर्य/चंद्रमा छायाएँ** (`bloxdShadow()`)। मौजूदा बिल्ड पर बनने वाले नए पैक के लिए असली चीज़ को चुनें।
 
-शेडर पैक में "छाया" बनाने के तीन तरीके, और उनकी सीमाएँ।
-
-### संभव / असंभव
+### संभव / असंभव (API v5 पर)
 
 | प्रभाव | संभव? | कैसे |
 |---|---|---|
-| पेड़ों/छतों के नीचे साफ़ गहराई (प्रक्षेपण-शैली) | ◎ | `skyLight` लिफ्ट व्युत्क्रम + देहली कट (नीचे) |
-| छायाएँ ब्लॉक संपादनों का पालन वास्तविक समय में करें | ◎ | LightEngine तुरंत पुनर्गणना करता है — स्वतः |
-| छायाओं को ठंडा / धूप वाली जगहों को गर्म रंग देना | ◎ | दो-रंग स्थानांतरण |
-| सूर्य और चंद्रमा के साथ चलने वाली छायाएँ | ◎ | `bloxdShadow()` |
-| भौतिक पेनम्ब्रा | ✕ | वॉक्सेल-विभेदन BFS प्रसार की ऊपरी सीमा |
-| वास्तविक-समय AO (SSAO) | ✕ | केवल शीर्ष रंगों में बेक हुआ AO |
+| असली सूर्य का अनुसरण करने वाली छायाएँ (ब्लॉक, खिलाड़ी, मॉब, आइटम) | ◎ | `bloxdShadow()` — [असली शैडो API](#असली-शैडो-api-api-v5) |
+| हवा में से गुज़रती प्रकाश-किरणें / गॉड रे | ◎ | व्यू रे के अनुदिश सैंपल किया गया `bloxdAirShadow(t)`, या एक ही कॉल में कई सैंपलों का औसत लेने वाला `bloxdAirShadowSteps(offset, count)` (offset 0–1 पर क्लैंप, count 1–2²⁴) |
+| अपने गणित के लिए सूर्य-सटीक शेडिंग दिशा | ◎ | `bloxdShadowDirection()` |
+| असली छायाओं के साथ प्लेयरों के नीचे की पुरानी गोल छायाएँ भी रखना | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| शैडो API के बिना पेड़ों/छतों के नीचे गहराई (पुराने बिल्ड) | ◎ | `skyLight` लिफ्ट व्युत्क्रम + देहली कट (नीचे) |
+| छायाएँ ब्लॉक संपादनों का पालन वास्तविक समय में करें | ◎ | दोनों सिस्टम तुरंत पुनर्गणना करते हैं — स्वतः |
+| ठंडी छायाएँ / धूप वाली जगहें गर्म रंग | ◎ | `bloxdShadow()` से मिश्रित दो-रंग स्थानांतरण |
+| शैडो-मैप गहराई तक पहुँच / कस्टम शैडो कास्टिंग | ✕ | इंजन का शैडो वॉल्यूम पैक इनपुट नहीं है; केवल अंतिम 0-1 गुणांक मिलता है |
+| भौतिक पेनम्ब्रा | △ | ब्लॉक-छाया ब्लर पूरे-ब्लॉक तक होता है; स्काई-वॉक्सेल मार्ग BFS-सीमित है |
 
-### skyLight एक वॉक्सेल शैडो मैप है
+### असली शैडो API (API v5)
+
+तीन जोड़ों ने "छाया" को एक लाइटिंग ट्रिक से प्रथम-श्रेणी इनपुट में बदल दिया:
+
+- **`bloxdShadow() -> f32`** — इस फ़्रैगमेंट तक पहुँचता सूर्य- या चंद्र-प्रकाश: छाया में 0, रोशनी में 1। ब्लॉक, खिलाड़ी, मॉब और आइटम ये छायाएँ डालते हैं (फ़र्स्ट-पर्सन हेल्ड आइटम जानबूझकर अपवर्जित है)। सूर्य/चंद्रमा के डूबने पर या फलक के मुड़ने पर 0 की ओर फ़ेड होता है; `flags.emissive` फलकों पर 1।
+- **`bloxdAirShadow(t: f32) -> f32`** — वही प्रकाश, कैमरे (t = 0) और इस फ़्रैगमेंट (t = 1) के बीच किसी बिंदु पर सैंपल किया गया। केवल ब्लॉक छाया डालते हैं (पूरे-ब्लॉक तक धुँधला) — प्रकाश-स्तंभों के लिए बना है।
+- **`bloxdShadowDirection() -> vec3f`** — ये छायाएँ डालने वाले प्रकाश की गमन-दिशा (दिन में सूर्य, रात में चंद्रमा, अन्यथा डिफ़ॉल्ट आकाश का सूर्य; `y` कभी 0 से ऊपर नहीं)। इसी के लिए uniform 80 bytes तक बढ़ाई गई ([Pack format](api/pack-format.md))।
+
+न्यूनतम डे-लाइट रेसिपी:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+प्रकाश-स्तंभ: व्यू रे के अनुदिश कुछ बिंदुओं पर `bloxdAirShadow` सैंपल करके रोशन अंश जमा करें, फिर उसे फ़ॉग में बिखेर दें:
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**: जब कोई गेम एंटिटी सन-शैडो डालता हो और आपके पैक के शेडर `bloxdShadow()` तक पहुँचते हों, तो इंजन डिफ़ॉल्ट रूप से प्लेयरों और मॉब के नीचे पुरानी गोल ब्लॉब छायाएँ हटा देता है (वे असली छायाओं के साथ दोहरी हो जाती)। दोनों रखने के लिए `pack.json` में `"keepCircleShadows": true` सेट करें।
+
+### skyLight एक वॉक्सेल शैडो मैप है (क्लासिक रेसिपी)
 
 `l.skyLight` केवल एक चमक पैरामीटर नहीं है। मेशर का LightEngine Minecraft-शैली में **"क्या यह स्थान आकाश देख सकता है" — इस तरह का वॉक्सेल अवरोध डेटा, यानी एक शैडो मैप** गणना करता है:
 
@@ -2968,30 +3251,33 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 पूरा कार्यान्वयन (सूर्य गेटिंग + उष्ण/शीत विभाजन + blockLight पासथ्रू) [यथार्थवाद रेसिपियाँ](recipes/realism.md) में है। मुख्य चरण:
 
 ```wgsl
-// 1. कच्चा मान बहाल करें (इसे छोड़ने का अर्थ है — छायाएँ कभी दिखेंगी ही नहीं)
+// 1. restore the raw value (skipping this means shadows never appear)
 let skyRaw = sh_unlift(l.skyLight);
-// 2. देहली कट — धूप 1 / छाया 0
+// 2. threshold-cut — sunlit 1 / shadow 0
 let sky = smoothstep(shTh - shSoft, shTh + shSoft, skyRaw);
-// प्रक्षेपण का सार: सीधी धूप केवल उन्हीं स्थानों तक पहुँचती है जो आकाश देखते हैं
+// the essence of projection: direct sun only reaches places that see the sky
 let lit = sunL * sky;
 ```
 
 डायल: **क्षेत्रफल** = `shTh` (0.93→त्रिज्या 1.5 / 0.87→2 / 0.80→3 / 0.67→5); **किनारे की नरमी** = `shSoft`; **क्रोड की गहराई** = न्यूनतम परिवेश और आकाश-प्रकीर्णन का दो-बिंदु स्थानांतरण; लंबी शाम की छायाएँ ≈ `thEff = shTh + 0.10 * (1 - clamp(sunDir.y, 0.0, 1.0))`।
 
-### `skyLight` तरीके की सीमाएँ
+**मौजूदा बिल्डों पर आप इस पूरी रेसिपी को देहली कट की जगह `bloxdShadow()` से गेट कर सकते हैं** — स्टाइलाइज़्ड हाफ़-टोन छायाओं के लिए, या जब आप हर बिल्ड के लिए एक ही कोड-पथ चाहते हैं तो फ़ॉलबैक के रूप में, स्काई-वॉक्सेल मार्ग उपयोगी बना रहता है।
 
-- यह सीमा केवल पुराने `skyLight` तरीके पर लागू होती है: यह **ऊपरी आकाश** पर आधारित है और **सूर्य के साथ नहीं घूमता**। मौजूदा API का `bloxdShadow()` सूर्य या चंद्रमा का अनुसरण करता है।
+### ईमानदार सीमाएँ
 
-- पिक्सेल-सटीक घूमती छायाएँ वर्तमान API के दायरे से बाहर हैं ([अप्राप्य प्रभाव](guides/constraints.md))
+- स्काई-वॉक्सेल मार्ग **ऊपरी आकाश** को देखता है, इसलिए **सूर्य के साथ नहीं घूमता** (नरम किनारे BFS प्रसार से आते हैं) — यह काम करने वाला API `bloxdShadow()` है
+- इंजन का शैडो वॉल्यूम खोला नहीं जाता — पैक अंतिम 0-1 गुणांक का उपभोग करते हैं, शैडो मैप खुद कभी नहीं
+- पिक्सेल-सटीक पेनम्ब्रा पहुँच से बाहर रहता है: `bloxdAirShadow` पूरे-ब्लॉक तक धुँधला है, और स्काई-वॉक्सेल मार्ग BFS प्रसार से सीमित है
 
 ### संबंधित
 
-- [यथार्थवाद रेसिपियाँ](recipes/realism.md) (पूरी प्रक्षेपित-छाया रेसिपी) · [प्रकाश इंटर्नल्स](internals/lighting-internals.md) · [दोषमार्जन युक्तियाँ](guides/debugging.md)
+- [फ़ंक्शन: छाया फ़ंक्शन](api/functions.md) · [यथार्थवाद रेसिपियाँ](recipes/realism.md) (क्लासिक प्रक्षेपित-छाया रेसिपी) · [प्रकाश इंटरनल्स](internals/lighting-internals.md) · [दोषमार्जन युक्तियाँ](guides/debugging.md)
 
 
 ---
 
 ## पानी को प्राकृतिक दिखाना
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 यह API सीन का रंग सैंपल नहीं कर सकता, इसलिए यह **फ्रेनेल-शैली रंग मिश्रण और सूर्य हाइलाइट वाली छद्म स्टाइलिंग है, वास्तविक परावर्तन/अपवर्तन नहीं** (गहराई का गणित केवल-तरल `bloxdOpaqueBehind()` से करता है — मोटाई-अवशोषण रेसिपी इसी पृष्ठ पर आगे दी है)। नीचे का नमूना आधार रंग रखता है, छिछले देखने के कोणों पर थोड़ा आकाश-जैसे रंग की ओर मिलाता है, और केवल तभी एक छोटी चमक जोड़ता है जब सूर्य मौजूद हो।
 
 ```wgsl
@@ -3056,6 +3342,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## रात के रूप डिज़ाइन करना
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 केवल छायाएँ गहरी करने से सूर्य के न रहने पर इंजन का पूर्ण रंग (`engineColour`) उजला बना रहता है, जिससे फलक/छाया का अंतर अप्राकृतिक दिखता है। इसके बजाय पूरे पूर्ण रंग को क्षय करें।
 
 नीचे का उदाहरण शून्य `bloxdSunDirection()` को रात और दिशात्मक सूर्य को दिन मानता है, और अंधेरे समय में टेरेन के पूर्ण रंगों को क्षय करता है। जहाँ `blockLight` और `heldLight` प्रबल होते हैं, वहाँ क्षय कमज़ोर पड़ जाता है ताकि मशाल जैसे निकट के दीये बने रहें। `0.52` एक समायोजन मान है — ज़्यादा अंधेरी रातों के लिए इसे घटाएँ।
@@ -3085,6 +3372,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## मॉडल और टेक्सचर
+> लक्ष्य API: 5 · स्थिति: Analyzed (हेडर और सत्यापक से पुनर्प्राप्त)
 
 नए v5 मॉडल हुक क्या बनाते और पढ़ते हैं।
 
@@ -3173,6 +3461,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## शेडर पैक क्या कर सकते हैं और क्या नहीं
+> लक्ष्य API: 5 · स्थिति: Verified
 
 शेडर पैकों की यथार्थवाद की छत एक ही पेज में: मौजूदा API कहाँ तक पहुँचता है, वह मूल रूप से क्या नहीं कर सकता, क्या सशर्त है, ये सीमाएँ क्यों मौजूद हैं, और सबसे नज़दीकी विकल्प क्या हैं। कुछ बनाने से पहले यहाँ एक नज़र डालकर उसका दायरा तय कर लें।
 
@@ -3181,7 +3470,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **रंग, पारदर्शिता और उत्सर्जन, प्रति-फ़ेस** — तीनों `Surface` हुक टेरेन, लिक्विड और मॉडल के लिए रंग (साथ में सशर्त alpha और उत्सर्जन) लौटाते हैं
 - **पूरी लाइटिंग की दोबारा बनावट** — तीनों `Light` हुक और लाइटिंग API (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) इंजन की अपनी रेसिपी को जोड़ने-योग्य फ़ंक्शनों के रूप में खोलकर रखते हैं ([लाइटिंग](api/lighting.md))
 - **सूर्य और चंद्रमा के साथ चलने वाली छायाएँ** — `bloxdShadow()` इंजन द्वारा गणना किया गया अंतिम छाया गुणांक लौटाता है। `bloxdAirShadow(t)` से कैमरे और फ़्रैगमेंट के बीच छाया सैंपल की जा सकती है, और `bloxdShadowDirection()` प्रकाश की दिशा देता है ([छायाएँ](guides/shadows.md))
-- **गेम के अपने टेक्सचर पढ़ना** — `bloxdTexel()` ब्लॉक-टेक्सचर एटलस और मॉडल-स्वामित्व टेक्सचरों को ठीक वैसे ही सैंपल करता है जैसे इंजन का सैंपलर करता है ([टेक्सचर API](api/texture-api.md))
+- **गेम के अपने टेक्सचर पढ़ना** — `bloxdTexel()` ब्लॉक-टेक्सचर एटलस और मॉडल-स्वामित्व टेक्सचरों को ठीक वैसे ही सैंपल करता है जैसे इंजन का सैंपलर करता है ([टेक्सचर API](api/texture-api.md)); `bloxdTexelNeighbourhood()` आस-पास का 3×3 क्षेत्र एक ही कॉल में पढ़ता है
+- **आकाश का रंग और बादल** — Sky हुक `bloxdSkyLight` पृथ्वी के आकाश को रंगता है, और `bloxdCloudTexture` क्लाउड-टेक्सचर फ़ंक्शनों के साथ बादल बनाता है ([शेडर हुक](api/hooks.md)); परावर्तन के लिए surface / light हुक `bloxdSky(direction)` कॉल कर सकते हैं
+- **प्रोसीज़रल विवरण** — 8 नॉइज़ फ़ंक्शन (`bloxdValueNoise*` / `bloxdGradientNoise*`) आपके इस्तेमाल के लिए उपलब्ध हैं ([फ़ंक्शन](api/functions.md#स्काई-क्लाउड-और-नॉइज़))
 - **प्रति-मॉडल प्रभाव** — `flags` बताता है "यह हाथ में पकड़ा हुआ आइटम है", "यह गिराया हुआ आइटम है", "यह प्लेयर है", "यह स्लैब है" ([फ़्लैग](api/flags.md)); `localPosition` मॉडल-लोकल कोऑर्डिनेट देता है ([स्ट्रक्चर](api/structures.md))
 - **एनचैंट झिलमिलाहट और चोट-फ़्लैश ओवरले** — `enchantTier` / `enchantColour` / `enchantSpeed` और `overlayColour` पढ़ने और ओवरराइड करने योग्य हैं ([एनचैंट प्रभाव](recipes/enchant-effects.md))
 - **समय और एनीमेशन** — `bloxdSeconds()`, वर्ल्ड स्थिति और सूर्य की दिशा गति को चलाते हैं ([समय और एनीमेशन](recipes/animation.md))
@@ -3192,15 +3483,15 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 |---|---|
 | पिक्सेल-सटीक शैडो मानचित्र (सूर्य के साथ घूमती छाया, पेनम्ब्रा) | गहराई टेक्सचर संदर्भित नहीं किए जा सकते (केवल-लिक्विड `bloxdOpaqueBehind()` केवल ज्यामिति-सूचना है और शैडो मानचित्र के रूप में अप्रयोगी)। प्रकाश-किरण का अवरोध हुकों में नहीं डाला जाता |
 | SSAO | कोई सीन-डेप्थ पहुँच नहीं (केवल मेशर-बेक्ड वर्टेक्स AO; केवल-लिक्विड गहराई SSAO के लिए अप्रयोगी है) |
-| SSR (परावर्तन) | कोई सीन कलर नहीं। केवल फ़्रेनेल से स्काई रंग मिलाकर बने छद्म रूप |
+| SSR (परावर्तन) | कोई सीन कलर नहीं। `bloxdSky()` किसी भी दिशा में आकाश का रंग पढ़ लेता है, इसलिए आकाश-व्युत्पन्न परावर्तन असली के करीब हैं; टेरेन-पर-टेरेन परावर्तन छद्म बने रहते हैं |
 | ब्लूम / चमक (glare) | पोस्ट-प्रोसेसिंग में कोई हुक नहीं |
 | डेप्थ ऑफ़ फ़ील्ड, क्रोमैटिक एबरेशन, ग्रेन | पूरी-स्क्रीन पोस्ट-प्रोसेसिंग चाहिए |
-| वॉल्यूमेट्रिक प्रकाश (गॉड रे) | वही |
+| असली वॉल्यूमेट्रिक प्रकाश (गॉड रे) | हवा में प्रकीर्णन को रेंडर करने के लिए पूरी-स्क्रीन पोस्ट-प्रोसेसिंग चाहिए। टेरेन और पानी पर प्रकाश-किरणों (light shafts) का अनुमान व्यू रे के अनुदिश `bloxdAirShadow()` / `bloxdAirShadowSteps()` सैंपल करके लगाएँ ([छायाएँ](guides/shadows.md)) |
 | कस्टम PBR मैप (normal / roughness / metalness टेक्सचर) | पैक अपने टेक्सचर नहीं जोड़ सकते — API केवल गेम के मौजूदा टेक्सचरों को `bloxdTexel()` से *पढ़ता* है, और वे बिना PBR चैनलों वाले सादे रंग-टेक्सचर हैं। छद्म-PBR प्रतिक्रिया केवल रंग के ल्यूमिनेंस और `flags` से अनुमानित हो सकती है ([टेक्सचर API](api/texture-api.md)) |
 | पानी के अंदर अपवर्तन | कोई सीन कलर नहीं। केवल-लिक्विड गहराई (`bloxdOpaqueBehind()`) मोटाई सोखने और तल-प्रोजेक्शन को सक्षम करती है ([पानी को प्राकृतिक दिखाना](guides/water.md)) |
 | अंडरवाटर परदे (नीली टिंट) को हटाना / बदलना | परदा उस लिक्विड ब्लॉक-परिभाषा के रंग/अल्फ़ा से बना एक उत्सर्जक फुलस्क्रीन क्वाड है जिसमें कैमरा स्थित है, जो हुक पाइपलाइनों के बाहर (सबसे आगे) अंकित होता है, इसलिए पैक न उसका रंग बदल सकते हैं न घनत्व |
 | पानी के अंदर होने की सीधी पहचान | कोई इनपुट कैमरे के डूबने का संकेत नहीं देता, और fogStart / fogEnd / fogColour पानी के नीचे नहीं बदलते, इसलिए fogAlpha आदि से पानी के अंदर होने का कोई भरोसेमंद अनुमान नहीं बैठता |
-| आसमान, बादल या सूर्य-चकती को खुद बदलना | हुक टेरेन / लिक्विड / मॉडल ज्यामिति पर प्रति-फ़ेस चलते हैं; स्काईबॉक्स किसी भी हुक पाइपलाइन का हिस्सा नहीं है |
+| स्काईबॉक्स, सूर्य, चंद्रमा और तारों को खुद बदलना | पृथ्वी के आकाश का रंग और बादल-ढकाव Sky हुक से बदले जा सकते हैं, पर स्काईबॉक्स (`gloomy` / `interstellar`, …) और उनके ऊपर अंकित सूर्य, चंद्रमा, तारे किसी भी हुक पाइपलाइन का हिस्सा नहीं हैं |
 
 ### सशर्त क्षमताएँ
 
@@ -3216,7 +3507,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 1. **कोई सीन कलर नहीं** — हुक हर फ़ेस के अंकित होने के दौरान चलते हैं; पढ़ने के लिए कोई फ़्रेमबफ़र टेक्सचर नहीं है, इसलिए SSR, अपवर्तन और "मेरे पीछे क्या है" से व्युत्पन्न कुछ भी गणना नहीं हो सकता
 2. **कोई सीन डेप्थ नहीं** — केवल-लिक्विड `bloxdOpaqueBehind()` ज्यामिति-प्रोब को छोड़कर; SSAO और शैडो मानचित्रों को पूरा डेप्थ बफ़र चाहिए
 3. **कोई पोस्ट-प्रोसेसिंग स्टेज नहीं** — फ़्रेम बन जाने के बाद कोई हुक नहीं चलता, इसलिए ब्लूम, DOF, एबरेशन, ग्रेन और गॉड रे का कोई प्रवेश-द्वार नहीं है
-4. **आसमान तक कोई पहुँच नहीं** — स्काईबॉक्स, बादल और सूर्य-चकती हुक पाइपलाइनों के बाहर अंकित होते हैं, और `bloxdSunDirection()` के अलावा कोई इनपुट उनका वर्णन नहीं करता
+4. **स्काईबॉक्स या सूर्य/चंद्रमा/तारों तक कोई पहुँच नहीं** — पृथ्वी के आकाश का रंग Sky हुक से और किसी भी दिशा का आकाश-रंग `bloxdSky()` से आता है, पर स्काईबॉक्स और उनके ऊपर अंकित सूर्य, चंद्रमा, तारे हुक पाइपलाइनों के बाहर रहते हैं
 
 अंडरवाटर परदा इसी संरचना का एक विशेष मामला है: वह एक उत्सर्जक फुलस्क्रीन क्वाड है जो सबसे आगे अंकित होता है, उस लिक्विड ब्लॉक-परिभाषा से बनाया गया जिसके भीतर कैमरा है — हर हुक पाइपलाइन के बाहर।
 
@@ -3224,7 +3515,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 | चाहिए | पैक-पक्ष से सबसे नज़दीकी तरीका |
 |---|---|
-| परावर्तन | स्काई-जैसे रंग की ओर फ़्रेनेल-भारित ब्लेंड + सन ग्लिंट ([पानी को प्राकृतिक दिखाना](guides/water.md)) |
+| परावर्तन | `bloxdSky()` के आकाश-रंग की ओर फ़्रेनेल-भारित ब्लेंड + सन ग्लिंट ([पानी को प्राकृतिक दिखाना](guides/water.md)) |
 | PBR सामग्री | ल्यूमिनेंस-आधारित स्पेक्युलर/रफ़नेस अनुमान + `flags`-आधारित सामग्री वर्ग ([रंग](recipes/colors.md), [रियलिज़्म](recipes/realism.md)) |
 | ब्लूम / चमक | उत्सर्जन आउटपुट — सचमुच योगात्मक चमक, पर प्रति-फ़ेस, पोस्ट-प्रोसेस ब्लर नहीं ([उत्सर्जन](recipes/emission.md)) |
 | एम्बिएंट ऑक्लूज़न | `surface.colour` में पहले से मौजूद मेशर-बेक्ड वर्टेक्स AO; skyLight का अंधेरा बड़े पैमाने के AO का दोहरा काम करता है ([छाया](guides/shadows.md)) |
@@ -3256,6 +3547,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## प्रदर्शन
+> लक्ष्य API: 5 · स्थिति: Verified (माप-आधारित अभ्यास)
 
 पैक हुक हर फ्रैगमेंट (टेरेन/तरल/मॉडल के सभी पिक्सेल) पर चलते हैं, इसलिए स्टाइल चुनाव फ़्रेम दर को काफ़ी हिलाते हैं।
 
@@ -3286,7 +3578,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **mips प्रयोग करें** — `bloxdTexel(id, uv, mipLevel + 1.0)` एक ¼-विभेदन औसत है ([कार्य उदाहरण](api/texture-api.md#हल-सहित-उदाहरण))
 4. **रंग बारीकियों के लिए surface हुक प्राथमिकता दें** — लाइट हुक सभी-पिक्सेल वाला अंतिम चरण है
 5. **विवरण बढ़ते-बढ़ते जोड़ें और FPS की तुलना करें** ([परीक्षण](guides/testing.md))
-6. **`#ifdef` गार्ड रनटाइम नहीं बचाते** — वेरिएंट संकलन इकाइयाँ हैं; रनटाइम की बचत फ़्लैग और दूरी से आती है
+6. **`#ifdef` गार्ड रनटाइम नहीं बचाते** — 8 वेरिएंट संकलन इकाइयाँ हैं; रनटाइम की बचत फ़्लैग और दूरी से आती है
 
 ### मापन
 
@@ -3302,10 +3594,11 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## खेल-भीतर परीक्षण जाँच-सूची
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 कंपाइल की सफलता और "अच्छा दिखना" अलग-अलग बातें हैं। इस क्रम में जाँचें:
 
 1. **लोडिंग:** `pack.json` ZIP के मूल में स्थित हो। चयन के तुरंत बाद `Ready. Reload the page to use it.` दिखता है और पैक **पेज पुनः लोड होने पर** सक्रिय हो जाता है; बाद में `Ready to use` की पुष्टि करें। सहेजे गए पैक अगली पेज लोड पर स्वतः पुनः सत्यापित होते हैं: जब भी इंजन-पक्ष का spec हेडर अपडेट होता है, हेडर सामग्री की फ़िंगरप्रिंट-जाँच होती है (पास = वैसे ही रहता है / फेल = blocked दिखता है), इसलिए टूटा हुआ पुराना पैक चुपचाप सक्रिय नहीं रहता।
-2. **6 वेरिएंट:** strict/allow, प्रकाश चालू/बंद, टेरेन/तरल — हर शर्त में टाइप-गार्ड की कोई चूक न हो। खेल कुछ ही शर्तें प्रयोग करता हो, फिर भी वितरण पैक सभी 8 मानकर चले।
+2. **8 वेरिएंट:** strict / allow × टेरेन / तरल / मॉडल / स्काई — हर शर्त में टाइप-गार्ड की कोई चूक न हो। खेल कुछ ही शर्तें प्रयोग करता हो, फिर भी वितरण पैक सभी 8 मानकर चले।
 3. **दिन:** प्रत्येक सामग्री (घास, पत्थर, रेत, लकड़ी) के रंग न फटें; ऊपरी और पार्श्व फलकों का उजला/गहरा विभाजन प्राकृतिक हो।
 4. **रात:** वही सामग्री पूर्व-दिवसीय प्रकाश, छाया और मशाल के पास तुलना करें। यदि केवल प्रकाशित फलक बचते हैं, तो एक्सपोज़र क्षय समायोजित करें; यदि सब कुछ अंधेरा है, तो स्थानीय-प्रकाश रक्षा समायोजित करें।
 5. **पानी:** ऊपर से, छिछले कोणों से, किनारों से, पानी के नीचे से और रात में अलग-अलग देखें। अल्फा व्यवहार और जलमग्न दृश्य खेल की कंपोज़िटिंग पर निर्भर करते हैं — एक ही दृष्टिकोण से निर्णय न करें। पानी के नीचे तरल-परिभाषा आवरण सबसे आगे ढक देता है ([शेडर पैक क्या कर सकते हैं और क्या नहीं](guides/constraints.md#पानी-के-नीचे-की-वास्तविकता) देखें), इसलिए पैकों के अंतर मुख्यतः सतह पर और आवरण के पार टेरेन में दिखते हैं।
@@ -3324,6 +3617,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## टेक्सचर पैकों के साथ संयोजन
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 चूँकि शेडर पैक टेक्सचर जोड़ या सैंपल नहीं सकते, इसलिए सामग्री की बारीक खुरदराहट या आकाश की छवि बदलने जैसी समस्याएँ केवल शेडर से हल करने की कोशिश न करें। Bloxd.io के लिए सार्वजनिक टेक्सचर-पैक रिपॉज़िटरी [Bloxdy/texture-packs](https://github.com/Bloxdy/texture-packs) टेक्सचर, skybox, मॉडल आदि को एक अलग सिस्टम से संभालती है।
 
 संदर्भ के लिए: एक मामले में विश्लेषित समुदाय के "cinematic shader" वितरण वास्तव में टेक्सचर पैक निकले (128x128 टेक्सचर, बिना `pack.json` / `.wgsl`)।
@@ -3336,6 +3630,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## दोषमार्जन युक्तियाँ
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 - गुफ़ाएँ बहुत उजली → `skyLight` का अरैखिक वक्र छूटा हुआ (R2 गुफ़ा रेसिपी / R9.9)
 - फटे हुए दिन → ACES-पूर्व एक्सपोज़र घटाएँ
 - रातें देखे न जाने जितनी अंधेरी → न्यूनतम परिवेश सुनिश्चित करें (रात का `skyLightColour` प्राकल्पना से ही लगभग काला है)
@@ -3352,7 +3647,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## रेसिपी
-लक्ष्य-उन्मुख कोड उदाहरण। "यह कैसे काम करता है" वाला पक्ष [गाइड](guides/) में है। यहाँ की हर चीज़ v5 शब्दावली (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) पर पोर्ट की गई है और 6 वेरिएंट (strict × terrain / liquid / model) पास करने के लिए गार्ड की गई है।
+लक्ष्य-उन्मुख कोड उदाहरण। "यह कैसे काम करता है" वाला पक्ष [गाइड](guides/) में है। यहाँ की हर चीज़ v5 शब्दावली (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) पर पोर्ट की गई है और 8 वेरिएंट (strict / allow × terrain / liquid / model / sky) पास करने के लिए गार्ड की गई है।
 
 ### नक्शा
 
@@ -3370,10 +3665,13 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [मॉडल शेडर](recipes/model-shaders.md) | v5 — पकड़े हुए आइटम, स्किन, पौधों का दोलन |
 | [एनचैंट प्रभाव](recipes/enchant-effects.md) | v5 — चमक हटाना, बढ़ाना, रंगना |
 
+> लक्ष्य API: 5 · स्थिति: Verified (मूल रेसिपियों के v5 पोर्ट — वितरण से पहले खेल-भीतर संकलन से अभी भी सत्यापित करें)
+
 
 ---
 
 ## रंग
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 ### एकल रंजन (सबसे बुनियादी)
 
 ```wgsl
@@ -3453,6 +3751,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## प्रकाश
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 ### कंट्रास्ट S-वक्र
 
 ```wgsl
@@ -3565,6 +3864,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## उत्सर्जन
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 > `emission` प्रकाश गणना के बाद जोड़ा जाता है, पर डिफ़ॉल्ट प्रक्रिया **इसे फ़ॉग मात्रा (`fogAlpha`) से क्षीण कर देती है। पूरी तरह फ़ॉग-युक्त दूरी में उत्सर्जन भी गायब हो जाता है। दूर तक चमकते रहना हो तो emission में न जोड़ें — लाइट हुक के भीतर सीधे `out.colour += ...` करें** (डिफ़ॉल्ट निर्गम पहले से फ़ॉग-युक्त है, इसलिए दूरी पर प्रकाश फ़ॉग रंग के ऊपर बैठता है)
 
 ### स्पंदित दीये (साँस लेती मशालें)
@@ -3615,6 +3915,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## निर्देशांक
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 ### विश्व निर्देशांक
 
 ```wgsl
@@ -3668,6 +3969,7 @@ let fresnel = pow(1.0 - facing, 3.0);
 ---
 
 ## समय और एनिमेशन
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 > `bloxdSeconds()` हर 3600 सेकंड (1 घंटा) पर लपेट जाता है। ध्यान दें कि यह शेडर का बीता समय है और खेल के सूर्य/दिन-रात से मेल खाने की गारंटी नहीं है। इसे दृश्य-आवर्ती एनिमेशन के लिए प्रयोग करें, पर वास्तविक रात की पहचान के लिए `bloxdSunDirection()` और प्रकाश इनपुट को प्राथमिकता दें।
 
 ### दिन-रात चक्र (1 घंटे में 1 दिन)
@@ -3706,6 +4008,7 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## तरल
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 ### लहराती सतह (रंग झिलमिल)
 
 ```wgsl
@@ -3766,6 +4069,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## शीर्ष (केवल allow)
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 > सब कुछ `#ifndef BLOXD_STRICT` में लपेटें।
 > सटीक शर्तों (allow शीर्षक सूची; Custom Games का strict होना) के लिए देखें [गेम-अनुसार शेडर-पैक नीति](internals/policy.md)
 
@@ -3830,6 +4134,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## गणित टूलबॉक्स
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 ```wgsl
 // 0..1 का चिकना श्रेणीकरण (n श्रेणियाँ)
 fn pack_bands(x: f32, n: f32) -> f32 { return floor(x * n) / n; }
@@ -3859,6 +4164,7 @@ let phase = t * 0.15;
 ---
 
 ## यथार्थवाद
+> लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 > "वैनिला के रूप को सामग्री से दोबारा बनाने" की भौतिक रेसिपियाँ। पहले ये प्राकल्पनाएँ पढ़ें:
 > 1. **लाइट हुक अंतिम फ्रैगमेंट चरण पर बुलाया जाता है**। इसका लौटाया colour वैसा ही अंतिम रंग बन जाता है। **फ़ॉग आपको स्वयं दोबारा लगाना ही होगा** (R9.10)  
 > 2. **इंजन का डिफ़ॉल्ट प्रकाश केवल गुणन है**। स्पेक्युलर / फ्रेनेल / उष्ण-शीत पृथक्करण / अर्धगोल परिवेश सभी शून्य से बनाए जा सकते हैं  
@@ -4158,6 +4464,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## मॉडल शेडर
+> लक्ष्य API: 5 · स्थिति: Analyzed (v5 हेडर विनिर्देश के अनुसार लिखा गया)
 
 v5 के मॉडल हुक और नए फ़्लैग से बनी रेसिपियाँ — **v5 से पहले असंभव रहे "मैं किस चीज़ को देख रहा हूँ" वाले चयनों** के लिए। बुनियादी बातें: [मॉडल और टेक्सचर](guides/models.md)।
 
@@ -4309,6 +4616,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## एनचैंट प्रभाव
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से पुनर्प्राप्त)
 
 v5 ने एनचैंट पाइपलाइन को इनपुट और आउटपुट दोनों ओर खोल दिया है। इंजन का गणित बनाए रखते हुए एनचैंटेड आइटम और कवच की चमक नियंत्रित करने की रेसिपियाँ।
 
@@ -4453,6 +4761,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | धीमा / ऑन-डिवाइस जाँच में ड्रॉप हो जाता है | [प्रदर्शन](troubleshooting/performance.md) |
 | कानूनी, सुरक्षा, सामान्य प्रश्न | [FAQ](troubleshooting/faq.md) |
 
+> लक्ष्य API: 5 · स्थिति: Verified (संदेश लाइव वैलिडेटर और लोडर से अक्षरशः दर्ज किए गए)
 
 ### त्रुटियाँ कहाँ दिखती हैं
 
@@ -4529,6 +4838,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## API संस्करण त्रुटियाँ
+> लक्ष्य API: 5 · स्थिति: Verified (लाइव i18n डिक्शनरी से अक्षरशः)
 
 `apiVersion` के आसपास की त्रुटियाँ। मौजूदा गेम **केवल `5`** स्वीकार करता है।
 
@@ -4620,6 +4930,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### गेम जॉइन पर पैक ड्रॉप हो जाता है / ऑन-डिवाइस जाँच कभी पूरी नहीं होती
 
 - **कारण**: ऑन-डिवाइस जाँच विफल हुई, या 60-सेकंड के ज़बरदस्ती टाइमआउट (`skipped`) में पकड़ी गई — कम-स्पेक डिवाइसों और भारी दुनियाओं पर आम
+- **जाँच**: 8 वेरिएंटों में टाइप-गार्ड लीक की समीक्षा करें ([वेरिएंट-विशिष्ट समस्याएँ](troubleshooting/variants.md))
 - **समाधान**: भारी vertex काम और जटिल लूप घटाएँ; देखें [प्रदर्शन](troubleshooting/performance.md)
 
 ### संबंधित
@@ -4642,13 +4953,13 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **कारण**: `bloxd` से शुरू होने वाला पहचानकर्ता (केस-असंवेदनशील)
-- **समाधान**: नाम बदलें (जैसे `packTint`)। केवल 9 हुक नाम अनुमत हैं
+- **समाधान**: नाम बदलें (जैसे `packTint`)। केवल हुक नाम (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) अनुमत हैं
 - **रोकथाम**: अपने नामों में `pack` / `my` आदि उपसर्ग लगाएँ
 
 ### "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **कारण**: uniform को सीधे संदर्भित करना
-- **समाधान**: हेडर फ़ंक्शनों के ज़रिए उसका उपयोग करें ([पैक फ़ॉर्मैट](api/pack-format.md#प्रति-फ़्रेम-uniform-bloxdpackinputs))
+- **समाधान**: हेडर फ़ंक्शनों के ज़रिए उसका उपयोग करें ([पैक फ़ॉर्मैट](api/pack-format.md#pack-uniform))
 
 ### "... reaches bloxdTexel, which only surface and light hooks can use."
 
@@ -4693,7 +5004,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## वेरिएंट-विशिष्ट समस्याएँ
 > लक्ष्य API: 5 · स्थिति: Verified
 
-वे समस्याएँ जो 6 में से केवल कुछ वेरिएंट (`strict|allow` × `terrain|liquid|model`) में घटित होती हैं। v5 ने लाइटिंग अक्ष (पुराना `BLOXD_LIGHTING`) हटा दिया और लोडर लोड के समय **सभी 6 वेरिएंट एक साथ** सत्यापित करता है।
+वे समस्याएँ जो 8 में से केवल कुछ वेरिएंट (`strict|allow` × `terrain|liquid|model|sky`) में घटित होती हैं। v5 ने लाइटिंग अक्ष (पुराना `BLOXD_LIGHTING`) हटा दिया और लोडर लोड के समय **सभी 8 वेरिएंट एक साथ** सत्यापित करता है।
 
 ### केवल ग़ैर-strict गेमों में लोड होता है / strict में ड्रॉप
 
@@ -4728,9 +5039,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **कारण**: v5 से पहले दायरे से बाहर; अब `bloxdModel*` हुक चाहिए
 - **समाधान**: `bloxdModelSurface` / `bloxdModelLight` परिभाषित करें ([मॉडल गाइड](guides/models.md))
 
-### 6-वेरिएंट सत्यापन के बारे में
+### 8-वेरिएंट सत्यापन के बारे में
 
-लोडर लोड पर **सभी 6 वेरिएंट एक साथ** सत्यापित करता है (लाइटिंग अक्ष अब अलग से कंपाइल नहीं होता)। भले ही कोई गेम केवल कुछ शर्तें उपयोग करता हो, वितरित पैकों को छहों की अपेक्षा रखनी चाहिए।
+लोडर लोड पर **सभी 8 वेरिएंट एक साथ** सत्यापित करता है (लाइटिंग अक्ष अब अलग से कंपाइल नहीं होता)। भले ही कोई गेम केवल कुछ शर्तें उपयोग करता हो, वितरित पैकों को आठों की अपेक्षा रखनी चाहिए।
 
 | वेरिएंट | परिभाषित मैक्रो |
 |---|---|
@@ -4859,6 +5170,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### गेम अपडेट के बाद कच्चे id टूट गए
 
 - **कारण**: **id स्नैपशॉट हैं** — मापा गया, दो बिल्डों के बीच बचे नामों 905 में से 334 का id बदल गया
+- **समाधान**: `19` नहीं, `bloxdTextureIdLava` लिखें ([नाम ही API है](api/texture-catalog.md#कैसे-पढ़ें))
 
 ### संबंधित
 
@@ -4922,6 +5234,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## मॉडल समस्याएँ
+> लक्ष्य API: 5 · स्थिति: Analyzed (नया v5 क्षेत्र)
 
 नए v5 Model हुकों के आसपास की समस्याएँ।
 
@@ -5049,6 +5362,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 #### प्र. क्या API फिर बदलेगा?
 
+इंजन की आंतरिक व्यवस्थाएँ अपडेट के साथ बदल सकती हैं — आंतरिक संरचना पर निर्भर पेज "इंजन इंटरनल्स और रिसर्च" श्रेणी में संगठित हैं। हेडर या रजिस्ट्री बदलने पर सहेजे गए पैक अपने आप दोबारा सत्यापित होते हैं ([कम्पैटिबिलिटी](api/compatibility.md#सहेजे-गए-packs-का-दोबारा-सत्यापन))।
 
 #### प्र. "सिनेमैटिक शेडर" वितरणों का क्या?
 
@@ -5058,6 +5372,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - यह एक अनौपचारिक गाइड है और डेवलपर्स के विचारों का प्रतिनिधित्व नहीं करता। API बिना सूचना बदल सकता है
 - AI सहायता से बनाया गया; सटीकता की गारंटी नहीं है। वास्तविक इन-गेम व्यवहार से सत्यापित करें
+- मापे गए मान (टेक्सचर id आदि) विशिष्ट बिल्डों के स्नैपशॉट हैं और बिल्डों के बीच बदलते रहते हैं ([नाम ही API है](api/texture-catalog.md#कैसे-पढ़ें))
 
 ### संबंधित
 
@@ -5103,7 +5418,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **`l.ambient` की सामग्री** `material.ambient × sceneAmbient` है, सामग्री के अनुसार भिन्न। Scene-पक्ष ग्राफ़िक्स सेटिंग "Ambient Lighting Intensity" (डिफ़ॉल्ट 0.5) से जुड़ा है — डिफ़ॉल्ट कभी हार्डकोड न करें
 - **Scene के दिशात्मक प्रकाश 2-प्रकाश सेटअप हैं**: मुख्य प्रकाश (दिशा आकाश सेटिंग की सूर्य-स्थिति से, तीव्रता 1.0) और फ़िल प्रकाश (दिशा `[-0.5, -1, -1]`, तीव्रता 0.35) का लैम्बर्ट योग `l.directional` तक पहुँचता है। फ़िल प्रकाश नीचे की ओर इशारा करता है, इसलिए ऊपरी फलकों में कुछ नहीं जोड़ता और नीचे-देखने वाली सतहों (गुफ़ा-छतें आदि) को उठा लेता है। Terrain केवल `_initScene` में जोड़े गए प्रकाशों पर विचार करता है; स्टार्टअप के बाद scene में जोड़े गए प्रकाश terrain और ब्लॉक मॉडल नज़रअंदाज़ कर देते हैं (एक आधिकारिक चेतावनी संदेश ऐसा ही कहता है)
 - **`bloxdSeconds()` असल में `performance.now()` है**: ब्राउज़र का अपटाइम 1 घंटे पर लपेटा जाता है। इन-गेम दिन/रात और दुनिया के बीते समय से असंबंधित। गेम घड़ी से सिंक एनीमेशन के लिए दिन-रात-चक्र दुनियाओं में `bloxdSunDirection()` के एज़िमुथ से समय का अनुमान लगाएँ
-- **हेडर फ़ंक्शन एक uniform पढ़ते हैं**: इंजन 64-बाइट `bloxdPackInputs` uniform को `@group(3) @binding(0)` पर रखता है (5 स्लॉट — seconds / lit / renderOffset / sunDirection / eyePosition, लिटिल-एंडियन), और `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` उन स्लॉटों को पढ़ने से मेल खाते हैं ([पैक फ़ॉर्मैट: प्रति-फ़्रेम uniform](api/pack-format.md#प्रति-फ़्रेम-uniform-bloxdpackinputs))। पैक इस uniform को लिख नहीं सकते, और चूँकि पैक और इंजन का WGSL एक ही मॉड्यूल में घुल जाता है, वही group/binding ख़ुद घोषित करना भी असंभव है। `@group(3) @binding(1)` पर लिक्विड scene-depth टेक्सचर है, और `@binding(2)` पर `bloxdSpTextureLayers` स्टोरेज बफ़र
+- **हेडर फ़ंक्शन एक uniform पढ़ते हैं**: इंजन 80-बाइट `bloxdPackInputs` uniform को `@group(3) @binding(0)` पर रखता है (6 स्लॉट — seconds / lit / renderOffset / sunDirection / eyePosition / shadowDirection, लिटिल-एंडियन), और `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` / `bloxdShadowDirection()` उन स्लॉटों को पढ़ने से मेल खाते हैं ([पैक फ़ॉर्मैट: pack uniform](api/pack-format.md#pack-uniform))। पैक इस uniform को लिख नहीं सकते, और चूँकि पैक और इंजन का WGSL एक ही मॉड्यूल में घुल जाता है, वही group/binding ख़ुद घोषित करना भी असंभव है। `@group(3) @binding(1)` पर लिक्विड scene-depth टेक्सचर है, और `@binding(2)` पर `bloxdSpTextureLayers` स्टोरेज बफ़र
 - **Vertex डेटा मेशर (Web Worker) बनाता है**: ब्लॉक terrain प्रति vertex 28 बाइट (एटलस चालू होने पर 32 बाइट) पर इंटरलीव्ड होता है — position = float32×3 / normal = 8-bit signed integer×4 / colour = 8-bit normalized integer×4 (`s.colour` का असली तत्व — tint × AO मेशर चरण में ही 8-bit में बेक होता है, इसलिए उसे पैक-पक्ष से अलग करना या बहाल करना सैद्धांतिक रूप से असंभव है) / UV = float32×2 / atlasIndex = float32। केवल लाइट-लेवल अलग 4-बाइट vertex बफ़र में चलते हैं (मापे गए मान: [इंजन डेटा लेजर](internals/engine-data.md))। Vertex प्रति-खंड instancing से खिंचते हैं
 - लोडिंग के दौरान खंड-सीमाओं पर बारीक चेकर पैटर्न इंजन का स्क्रीन-स्पेस Bayer 4×4 डाइथर खंड-फ़ेड है, पैक की ख़राबी नहीं (ग्राफ़िक्स सेटिंग `chunkFadeIn` से बंद करें)
 - **`mod` एक आरक्षित शब्द है**: `pack.wgsl:3 'mod' is a reserved word in WGSL.` के साथ अस्वीकृत। शेषफल `%` ऑपरेटर से लिखें
@@ -5201,7 +5516,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - `BloxdLightIn` को `diffuse` / `emissive` मिले, और `bloxdShading()` सामग्री-प्रतिक्रिया दोबारा बनाता है ([लाइटिंग](api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`), एनचैंट इनपुट (`bloxdSpEnchant`) और `overlayColour` की डिलीवरी ([मॉडल रेंडरिंग](internals/model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (उलटा)
-- Model प्रोग्राम वेरिएंट मैट्रिक्स में शामिल हुआ (3 प्रोग्राम × 2 मोड = 6 वेरिएंट)
+- Model प्रोग्राम वेरिएंट मैट्रिक्स में शामिल हुआ, और उसके बाद पृथ्वी का आकाश बनाने वाला Sky प्रोग्राम (`shaderPackSky` — `bloxdSkyLight` हुक) और क्लाउड-टेक्सचर बेक (`bloxdCloudTexture`) भी आए (4 प्रोग्राम × 2 मोड = 8 वेरिएंट)। स्काईबॉक्स और सूर्य, चंद्रमा, तारे अब भी बिना हुक अंकित होते हैं
 
 ### BloxdLightIn को क्या खिलाता है (प्रति-फ़ील्ड)
 
@@ -5236,10 +5551,12 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - फ़्लैग (BloxdFlags) → [फ़्लैग](api/flags.md)
 - `bloxdTextureId*` ब्लॉक इस हेडर में **नहीं** है — यह संदर्भित नामों से प्रति पैक जनरेट होता है ([टेक्सचर API](api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` सशर्त फ़ील्ड चिह्नित करता है ([प्रीप्रोसेसर](api/preprocessor.md))
-- v4 हेडर (6,021B) से अंतर → [संस्करण इतिहास: v5](history/v5.md)
+- नॉइज़ फ़ंक्शन (bloxdValueNoise* / bloxdGradientNoise*) → [फ़ंक्शन](api/functions.md#स्काई-क्लाउड-और-नॉइज़)
+- v4 से अंतर → [संस्करण इतिहास: v5](history/v5.md)
 - हेडर का सत्यापन कैसे होता है (HEADER_VERSION) → [शेडर सत्यापन](internals/shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -5268,10 +5585,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -5314,6 +5629,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -5401,6 +5934,35 @@ struct BloxdOpaqueBehind {
     distance: f32,   // From the camera; 0 when !hit.
 }
 
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {
     return BloxdVertex(vertex.position);
 }
@@ -5474,7 +6036,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### चरण
 
 1. **लोडर सीमाएँ** (zip / pack.json का आकार) → [पैक फ़ॉर्मैट](api/pack-format.md)
-2. **स्थैतिक सत्यापन (एनालाइज़र)** — यह पृष्ठ; वाक्यरचना, प्रकार, आरक्षित नाम, सभी 6 वेरिएंटों में हुक अनुबंध
+2. **स्थैतिक सत्यापन (एनालाइज़र)** — यह पृष्ठ; वाक्यरचना, प्रकार, आरक्षित नाम, सभी 8 वेरिएंटों में हुक अनुबंध
 3. **ब्राउज़र में असली संकलन** → [WGSL कंपाइलेशन](internals/wgsl-compilation.md)
 4. **गेम-जॉइन पर रनटाइम पुनः-सत्यापन** — हर मौजूदा टेरेन सामग्री को वास्तव में संकलित करता है (सेटिंग्स-स्क्रीन जाँच से सख़्त); इसमें विफल होने पर पैक उस गेम के लिए हटा दिया जाता है
 
@@ -5488,6 +6050,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -5500,7 +6068,7 @@ const Jq = new Map([
 
 ### आरक्षित-नाम डायग्नोस्टिक्स
 
-- **सामान्य नियम `/^bloxd/i`**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- **सामान्य नियम `/^bloxd/i`**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 - **सीधी texture/sampler घोषणाएँ**: *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 
 ### टेक्सचर-नाम रिज़ॉल्यूशन और डायग्नोस्टिक्स
@@ -5528,11 +6096,11 @@ const Jq = new Map([
 
 ### HEADER_VERSION
 
-`HEADER_VERSION` का रूप `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` है (अग्र पूर्णांक v4 से 8 → 9)। दोनों fnv1a32 प्रत्यय हेडर सामग्री और क्रमबद्ध नाम-id रजिस्ट्री की फ़िंगरप्रिंट बनाते हैं। सेव-किए-पैक का पुनः-सत्यापन यही फ़िंगरप्रिंट लेकर "needs re-check" का निर्णय करता है ([कम्पैटिबिलिटी](api/compatibility.md#सेव्ड-पैक-का-पुनः-सत्यापन-needs-re-check))।
+`HEADER_VERSION` का रूप `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` है (अग्र पूर्णांक v4 से 8 → 9)। दोनों fnv1a32 प्रत्यय हेडर सामग्री और क्रमबद्ध नाम-id रजिस्ट्री की फ़िंगरप्रिंट बनाते हैं। सेव-किए-पैक का पुनः-सत्यापन यही फ़िंगरप्रिंट लेकर "needs re-check" का निर्णय करता है ([कम्पैटिबिलिटी](api/compatibility.md#सहेजे-गए-packs-का-दोबारा-सत्यापन))।
 
 ### सत्यापन स्टब
 
-स्थैतिक सत्यापन पास करने वाले कोड के लिए असली ब्राउज़र-WGSL जाँच से पहले स्टब कोड संश्लेषित किया जाता है: `var<private> bloxdValidationP: vec4f` सहित `bloxdValidateVertex` / `bloxdValidateFragment` — टाइप-स्टब तालिका (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) इनपुट स्ट्रक्चर बनाती है और हुकों को बुलाती है। विवरण: [WGSL कंपाइलेशन](internals/wgsl-compilation.md)।
+स्थैतिक सत्यापन पास करने वाले कोड के लिए असली ब्राउज़र-WGSL जाँच से पहले स्टब कोड संश्लेषित किया जाता है: `var<private> bloxdValidationP: vec4f` सहित `bloxdValidateVertex` / `bloxdValidateFragment`, और साथ में क्लाउड-टेक्सचर कंप्यूट शेडर `bloxdValidateSkyCells` — टाइप-स्टब तालिका (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) इनपुट स्ट्रक्चर बनाती है और हुकों को बुलाती है। विवरण: [WGSL कंपाइलेशन](internals/wgsl-compilation.md)।
 
 ### संबंधित
 
@@ -5640,7 +6208,7 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 
 ### पैक-स्तरीय नियम
 
-इस नेमस्पेस से भी व्यापक: **`/^bloxd/i` से मेल खाता सब कुछ (केस-असंवेदनशील)**। केवल 9 हुक फ़ंक्शन नाम ही घोषित किए जा सकते हैं ([सत्यापन त्रुटियाँ](troubleshooting/validation.md))।
+इस नेमस्पेस से भी व्यापक: **`/^bloxd/i` से मेल खाता सब कुछ (केस-असंवेदनशील)**। केवल हुक फ़ंक्शन नाम `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` और `bloxdSkyLight` / `bloxdCloudTexture` ही घोषित किए जा सकते हैं ([सत्यापन त्रुटियाँ](troubleshooting/validation.md))।
 
 `bloxdTextureId`-उपसर्गी पहचानकर्ता टेक्सचर नामों के रूप में रिज़ॉल्व होते हैं, जिनका अपना समर्पित त्रुटि-परिवार है ([टेक्सचर समस्याएँ](troubleshooting/textures.md))।
 
@@ -5737,7 +6305,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### एनीमेशन फ़्रेम सीढ़ी
 
-एनिमेटेड टेक्सचर (42 फ़ैमिलियाँ) प्रति-फ़ैमिली तय अंतरालों पर बढ़ते हैं (200 / 250 / 300 ms — [टेक्सचर कैटलॉग](api/texture-catalog.md#एनीमेशन-परिवार-43-नाम) का अंतराल कॉलम)। `bloxdTexel` को कोई एनीमेशन-फ़ैमिली id देने पर मौजूदा फ़्रेम सैंपल होता है।
+एनिमेटेड टेक्सचर ([टेक्सचर कैटलॉग](api/texture-catalog.md) में "anim" चिह्न वाले नाम) प्रति-फ़ैमिली तय अंतरालों पर बढ़ते हैं (200–800 ms)। `bloxdTexel` को कोई एनीमेशन-फ़ैमिली id देने पर मौजूदा फ़्रेम सैंपल होता है।
 
 ### सैंपलर सेटिंग
 
@@ -5832,8 +6400,8 @@ Model प्रोग्राम वेरिएंट-मैट्रिक्
 | मद | स्पेसिफ़िकेशन |
 |---|---|
 | API संस्करण | `5` |
-| हुक | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| वेरिएंट | 6 (allow / strict × terrain / liquid / model) |
+| हुक | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), साथ में `bloxdCloudTexture` क्लाउड-टेक्सचर हुक |
+| वेरिएंट | 8 (allow / strict × terrain / liquid / model / sky) |
 | मैक्रो | `BLOXD_STRICT`, `BLOXD_ALPHA`, `BLOXD_SCENE_DEPTH`। `BLOXD_LIGHTING` उपलब्ध नहीं है |
 | Pack uniform | 80 bytes। फ़ील्ड offsets के लिए [Pack format](api/pack-format.md) देखें |
 | टेक्सचर | `bloxdTextureId<Name>` रूप वाले नामित constants उपयोग करें। संख्यात्मक ID को स्थायी न मानें |
@@ -5853,8 +6421,11 @@ ZIP की root में ठीक एक manifest रखें और फ़�
 
 ### API v5 की मुख्य सुविधाएँ
 
-- `bloxdShadow()` और `bloxdAirShadow(t)` सूर्य और चंद्रमा की रोशनी से बनने वाली छाया की जानकारी देते हैं।
+- `bloxdShadow()` और `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` सूर्य और चंद्रमा की रोशनी से बनने वाली छाया की जानकारी देते हैं।
 - `bloxdShadowDirection()` छाया डालने वाली रोशनी की दिशा लौटाता है।
+- Sky हुक `bloxdSkyLight` पृथ्वी के आकाश को रंगता है, और `bloxdCloudTexture` क्लाउड-टेक्सचर फ़ंक्शनों के साथ बादल बनाता है; परावर्तनों के लिए surface / light हुक `bloxdSky(direction)` कॉल कर सकते हैं।
+- 8 नॉइज़ फ़ंक्शन (`bloxdValueNoise*` / `bloxdGradientNoise*`) प्रोसीज़रल विवरण बनाते हैं।
+- `bloxdTexelNeighbourhood` किसी टेक्सेल के आस-पास का 3×3 एक साथ पढ़ता है।
 - Shadow API का उपयोग करते हुए पारंपरिक गोल छायाएँ बनाए रखने के लिए `pack.json` के वैकल्पिक `keepCircleShadows` फ़ील्ड को `true` करें।
 - रोशनी की स्थिति runtime पर `bloxdLit()` से जाँचें; `BLOXD_LIGHTING` मैक्रो समर्थित नहीं है।
 
@@ -5983,7 +6554,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | v2 | [v2](history/v2.md) | पहचानकर्ताओं के नाम बदले, `blockId` और scene-depth access |
 | v3 | [v3](history/v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau`, Liquid hooks |
 | v4 | [v4](history/v4.md) | Texture API और strict-game प्रतिबंध |
-| **v5** | [v5](history/v5.md) | **वर्तमान** — `BloxdFlags`, Model hooks, lighting और shadow APIs |
+| **v5** | [v5](history/v5.md) | **वर्तमान** — `BloxdFlags`, Model hooks, lighting और shadow APIs, Sky/क्लाउड/नॉइज़ API, और इन-गेम लिस्टिंग |
 
 ### पुराने संस्करणों का व्यवहार
 
@@ -6028,7 +6599,7 @@ v1 पहला शेडर-पैक API था। v2 ने पहचान�
 3. [§33 हटाए गए फ़ील्ड कहाँ चले गए](history/v2.md)
 4. [§37 v1 → v2 चेकलिस्ट](history/v2.md)
 
-फिर v3 → v4 → v5 क्रम में लागू करें ([फ़ास्ट पथ](history/index.md#चेकलिस्ट-तक-फ़ास्ट-पथ))।
+फिर v3 → v4 → v5 क्रम में लागू करें ([माइग्रेशन पथ](history/index.md#माइग्रेशन-पथ))।
 
 ### संबंधित
 
@@ -6947,9 +7518,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 v4-युग के फ़ंक्शन जो अपरिवर्तित बचे: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, साथ में पूरा टेक्सचर API (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79 रजिस्ट्री दोबारा मापता है) और `BloxdOpaqueBehind` / `bloxdSceneDepth` अपने liquid-वेरिएंट अर्थों के साथ।
 
-### 76. डिफ़ॉल्ट पैक सभी नौ हुक लेकर आता है
+### 76. डिफ़ॉल्ट पैक सभी दस हुक लेकर आता है
 
-जिस टेम्पलेट से एक नया पैक शुरू होता है उसमें अब लाइट हुक भी शामिल हैं — v4 के टेम्पलेट में छह थे (प्रति प्रोग्राम vertex+surface) और लाइट हुक दस्तावेज़ों से कॉपी करने के लिए छोड़ दिए जाते थे। v5 का टेम्पलेट, शब्दशः और संपूर्ण (जैसा शिप हुआ, 1,633 बाइट):
+जिस टेम्पलेट से एक नया पैक शुरू होता है उसमें अब लाइट हुक भी शामिल हैं — v4 के टेम्पलेट में छह थे (प्रति प्रोग्राम vertex+surface) और लाइट हुक दस्तावेज़ों से कॉपी करने के लिए छोड़ दिए जाते थे। Sky हुक (§79) बाद में जुड़ा, जिससे ये दस हो गए। v5 का मौजूदा टेम्पलेट, शब्दशः और संपूर्ण:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -7002,6 +7573,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 कमेंट नई वाक्यांकना वाले हैं और हटाने-मॉडल के दस्तावेज़ की तरह पढ़ने लायक: *"Modify the return values to start building a shader pack. If you delete a hook, the default is used instead."* लिक्विड वाली टिप्पणी भी बदली — v4 कहता था "If deleted, water uses your terrain hooks instead", v5 कहता है "To share code with another hook, define a function and call it from both places" — और strict वाली टिप्पणी अब `#ifndef` को एक ही वाक्य में समझाती है: *"Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there."*
@@ -7017,7 +7594,7 @@ strict-गेम अनुबंध ख़ुद (v4 §60) अपरिवर्
 5. **नए इनपुट/आउटपुट पर निर्णय लें** *(वैकल्पिक)*: `flags.slab/stairs/flat/placed/held/dropped/thrown/lifeform` (§71), `localPosition` (§72), एनचांट चतुष्टय + `overlayColour` (§72–§73)। `bloxdDefaultSurface` से पार-प्रवाह v4 का रूप यथार्थ रखता है।
 6. **इंजन रेसिपी हेल्पर अपनाएँ** *(वैकल्पिक पर अनुशंसित)*: हाथ से बने लाइट रंग की जगह `bloxdLitColour(surface, light)` — या `bloxdShading` / `bloxdWorldLight` (§74) के साथ मिलाकर मेल रचें — फिर `surface.emission` और `bloxdApplyFog` वैसे ही जोड़ें जैसे `bloxdDefaultLight` करता है।
 7. **strict ऑडिट** (v4 से अपरिवर्तित): वर्टेक्स हुकों और किसी भी पहुँच-योग्य `discard` के चारों ओर `#ifndef BLOXD_STRICT`।
-8. **इन-गेम कंपाइल जाँच**: लोडर सभी **6** वेरिएंट एक साथ प्रमाणित करता है (strict × terrain/liquid/model — लाइटिंग-धुरी अब अलग से संकलित नहीं होती, §74)। फिर एक allow गेम और एक strict गेम आँखों से देखें।
+8. **इन-गेम कंपाइल जाँच**: लोडर सभी **8** वेरिएंट एक साथ प्रमाणित करता है (strict × terrain/liquid/model/sky — लाइटिंग-धुरी अब अलग से संकलित नहीं होती, §74, §79)। फिर एक allow गेम और एक strict गेम आँखों से देखें।
 9. **अपना संस्करण-मेटाडेटा बढ़ाएँ और दोबारा वितरित करें**: प्लेयरों की मशीनों पर संग्रहीत v4 प्रतियाँ मौन रूप से निष्क्रिय हैं (§69) और केवल सेटिंग्स टैब बताता है कि क्यों।
 
 #### 77.1 एक संपूर्ण v4 → v5 पोर्ट, पहले और बाद में
@@ -7084,7 +7661,35 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **`bloxdChunkSize` हेडर में शामिल हुआ** — `const bloxdChunkSize: i32 = 32;` ("Blocks along each side of a chunk")। पहले यह इंजन-पक्षीय जादुई संख्या थी; अब एक नाम वाला कॉन्स्टैंट है जिस पर आप शाखा बना सकते हैं। `bloxdPi`/`bloxdTau` अपरिवर्तित।
 - **हेडर के फ़्रेम-फ़ंक्शन खंड को एक साझा कमेंट मिला** — "These functions return the same value for the entire frame" (v4: "return 1 value per frame, the same for every call site") — सिर्फ़ वाक्यांकन बदला।
 - **Y-डिरिवेटिव पैक कोड में स्वतः चिह्न-पलटे जाते हैं।** एनालाइज़र `dpdy`, `dpdyCoarse` या `dpdyFine` की हर कॉल `(-dpdy(...))` में रीराइट कर देता है — स्क्रीन-स्पेस y नीचे की ओर इशारा करता है, इसलिए यह उलटाव "ऊपर की ओर परिवर्तन की दर" को सहज बोध से मेल देता है। आप `dpdy(h)` इस आशय से लिखते हैं कि "ऊपर जाने पर h कैसे बदलता है"; उत्सर्जित कोड वह उलटाव आपके लिए ले लेता है। `dpdx` और `fwidth` परिवार अछूते रहते हैं। (वैलिडेटर के टोकन-रीराइट पास में मापा गया; dpdy परिवार को उलटाव-सेट के रूप में स्पष्ट रूप से सूचीबद्ध किया गया है।)
-- **टेक्सचर-नाम डायग्नॉस्टिक्स को वर्तनी-इंजन मिला।** `bloxdTextureId` से शुरू होकर भी रिज़ॉल्व न होने वाला नाम अब Levenshtein-संचालित सुझाव पाता है: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"* — साथ ही फ़्रेम स्पेलिंग के लिए समर्पित संदेश (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) और turned स्पेलिंग के लिए (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*)। सामान्य आरक्षण नियम डायग्नॉस्टिक्स में दोबारा कहा गया है: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*, और *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **टेक्सचर-नाम डायग्नॉस्टिक्स को वर्तनी-इंजन मिला।** `bloxdTextureId` से शुरू होकर भी रिज़ॉल्व न होने वाला नाम अब Levenshtein-संचालित सुझाव पाता है: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"* — साथ ही फ़्रेम स्पेलिंग के लिए समर्पित संदेश (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) और turned स्पेलिंग के लिए (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*)। सामान्य आरक्षण नियम डायग्नॉस्टिक्स में दोबारा कहा गया है: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."* (अपवाद-सूची Sky हुक के साथ बढ़ी), और *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **केवल संदर्भित टेक्सचर कॉन्स्टैंट उत्सर्जित होते हैं।** हेडर का `bloxdTextureId*` ब्लॉक हर पैक के लिए उन नामों से जनरेट होता है जिन्हें आप वास्तव में संदर्भित करते हैं — तीन कॉन्स्टैंट उपयोग करने वाले पैक को तीन `const` पंक्तियाँ आगे जुड़ती हैं, पूरे ~900 नहीं।
 - **`HEADER_VERSION` अब `9.<hash>.<hash>` है** — v4 जैसी ही दो-सफ़िक्स संरचना (हेडर सामग्री का fnv1a32, क्रमबद्ध नाम-id रजिस्ट्री का fnv1a32), अग्रणी पूर्णांक 8 से बढ़कर 9। संग्रहीत-पैक पुनःजाँच तर्क ([v4 गाइड](history/v4.md) का §55) अपरिवर्तित है: हेडर/रजिस्ट्री बदलने पर संग्रहीत पैक "needs re-check" पर पलट जाते हैं।
 - **i18n सतह**: शेडर-पैक कुंजी-परिवार स्वरूप में अपरिवर्तित है (v4 गाइड §62 की `load*`, `status*` और वेरिएंट-लेबल कुंजियाँ सब दोबारा मापी गईं — मौजूद; `loadNoWgsl`/`loadNotZip` अब भी यथार्थ)।
+
+
+### 79. v5 जोड़: Sky हुक और बादल
+
+`apiVersion` अब भी 5 रहते हुए, स्काई और क्लाउड APIs v5 के बीच में जुड़े।
+
+- **`bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky`** — Sky हुक, जो पृथ्वी का आकाश (वह आकाश जो अधिकांश गेम दिखाते हैं) बनाता है। स्काईबॉक्स और सूर्य, चंद्रमा, तारे हुक के दायरे में नहीं हैं; हुक के बाद उसके ऊपर पहले फ़ॉग, फिर तारे, फिर सूर्य और चंद्रमा अंकित होते हैं। डिफ़ॉल्ट पृथ्वी-आकाश वही है जो `bloxdDefaultSkyLight(sky)` लौटाता है (गेम की स्काई सेटिंग्स से गणना, `luminance` से `tint` तक)। `BloxdSkyIn` / `BloxdSky` का हर फ़ील्ड [इनपुट/आउटपुट स्ट्रक्चर](api/structures.md) में है।
+- **`bloxdSky(direction: vec3f) -> vec3f`** — किसी भी दिशा में आकाश का रंग, जैसे परावर्तनों के लिए। surface / light हुकों से कॉल करने योग्य (`bloxdSkyLight` ख़ुद को छोड़कर)। पृथ्वी-आकाश की छोटी सूर्य-चकती शामिल है, पर सूर्य, चंद्रमा, तारे या फ़ॉग नहीं।
+- **`bloxdSetCloudCover(cover: f32)`** — केवल Sky हुक। इस स्काई पिक्सेल का कितना हिस्सा बादल से ढका जाए, वह 0–1 में सेट करता है (अंतिम कॉल जीतती है)। तारे, सूर्य और चंद्रमा केवल बचे हुए साफ़ हिस्से से ही दिखते हैं।
+- **`bloxdCloudTexture(texel: vec2i) -> f32`** — वह हुक जो 512×512 क्लाउड टेक्सचर (`bloxdCloudTextureSize`) को एक बार, किसी ड्रॉ से बाहर, एक-एक टेक्सेल बेक करता है। इसके भीतर नॉइज़ फ़ंक्शन पढ़ने योग्य हैं, पर एक्सेसर, डिरिवेटिव, `discard`, पूरे-फ़्रेम-एक-मान वाले फ़ंक्शन और `bloxdWorldPosition` नहीं।
+- **तीन क्लाउड-टेक्सचर रीड** — `bloxdCloudTexel` (मान), `bloxdCloudSignedDistance` (दूसरे प्रकार के निकटतम टेक्सेल तक साइन्ड दूरी), `bloxdCloudSignedDistanceAhead` (केवल-आगे वाला वेरिएंट, मार्च-चरण छोड़ने के लिए)। `bloxdCloudTexture` परिभाषित किए बिना अप्रयोगी।
+- **वेरिएंट मैट्रिक्स 6 से 8 हुआ** — प्रोग्राम-धुरी को `sky` मिला, यानी `{strict, allow} × {terrain, liquid, model, sky}`। Sky हुक में कोई वर्टेक्स स्टेज नहीं है, इसलिए वर्टेक्स-एनीमेशन वाली `BLOXD_STRICT` चेतावनी लागू नहीं होती; Sky हुक हर वेरिएंट में परिभाषित किया जा सकता है।
+
+### 80. v5 जोड़: नॉइज़ फ़ंक्शन और टेक्सेल नेबरहुड
+
+- **आठ नॉइज़ फ़ंक्शन** — `bloxdValueNoise2d` / `bloxdValueNoise2dLattice` / `bloxdValueNoise3d` / `bloxdValueNoise2dSlope` / `bloxdGradientNoise2d` / `bloxdGradientNoise2dPeriodic` / `bloxdGradientNoise3d` / `bloxdGradientNoise4d`, जो इंजन द्वारा बाइंड की गई नॉइज़ टेक्सचर (256×256 rgba8unorm) पढ़ते हैं। हर हुक और मॉड्यूल-स्कोप फ़ंक्शन से कॉल करने योग्य। `bloxdGradientNoise2dPeriodic` हर पीरियड पर टाइल होता है — सीमवहीन लूपिंग टेक्सचरों के लिए ([फ़ंक्शन](api/functions.md#स्काई-क्लाउड-और-नॉइज़))।
+- **`bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>`** — एक ही कॉल में उस टेक्सेल के चारों ओर का 3×3 नेबरहुड लौटाता है जिसे `bloxdTexel` पढ़ता है। `[(dy + 1) * 3 + dx + 1]` वह टेक्सेल है जो `uv` से `dx`/`dy` टेक्सेल दूर है; `[4]` `uv` ख़ुद है। केवल surface / light हुक।
+- **`bloxdAirShadowSteps(offset: f32, count: u32) -> f32`** — `bloxdAirShadow((i + offset) / count)` का औसत एक ही कॉल में (offset 0–1 पर क्लैंप, count 1–2²⁴)। व्यू-रे प्रकाश-स्तंभ रेसिपियाँ अब एक कॉल में समा जाती हैं।
+
+### 81. v5 जोड़: इन-गेम पैक लिस्टिंग और प्रीसेट
+
+- **Shader Packs (इन-गेम लिस्टिंग)** — पैक सेटिंग्स की Shader Pack स्क्रीन से ब्राउज़ और प्रकाशित किए जा सकते हैं। सॉर्टिंग (Popular / Updated / Newest), फ़िल्टर (Terrain / Water / Sky / Models / Shadows), पहले/बाद की तुलना स्क्रीनशॉट, Use Pack से एक-क्लिक इंस्टॉल, पसंदीदा। प्रकाशन लॉग-इन अवस्था में Publish Pack से होता है — अपलोड की सीमा **512 KB**, पैक नामों की 3–32 अक्षर, विवरणों की 300 अक्षर। स्क्रीनशॉट स्वतः बनते हैं (पुनर्जनन अधिकतम हर 30 मिनट में एक बार)। Unlist / Rename / Upload New Version समर्थित हैं। विवरण [वितरण](getting-started/distribution.md) में।
+- **बिल्ट-इन प्रीसेट** — आधिकारिक Low / High प्रीसेट पैक गेम के साथ आते हैं, और Low प्रीसेट कुछ पहली-बार आने वाले विज़िटरों को परीक्षण के रूप में स्वतः ऑफ़र किया जाता है (A/B परीक्षण `shader_pack_preset_v1`)। प्रीसेट सामान्य सहेजे गए पैकों जैसी ही व्यवस्था से रखे जाते हैं और सेटिंग्स में बदले या हटाए जा सकते हैं।
+
+### 82. v5 जोड़: मैनिफ़ेस्ट `description` और एक नया टेक्सचर
+
+- **`pack.json` `description`** (वैकल्पिक) — एक स्ट्रिंग, ट्रिम करने के बाद ग़ैर-रिक्त। इन-गेम लिस्टिंग के प्रकाशन-फ़ॉर्म (300-अक्षर वाला विवरण फ़ील्ड) द्वारा उपयोग होता है।
+- **`flowing_water` टेक्सचर कैटलॉग में शामिल हुआ** — 8 फ़ाइलों और इंटरपोलेशन स्लॉटों वाला एनीमेशन परिवार, 300 ms अंतराल पर 16 अवस्थाएँ ([टेक्सचर कैटलॉग](api/texture-catalog.md))। बहते पानी के रूप से जुड़ा नया एनिमेटेड टेक्सचर, `bloxdTextureIdFlowingWater` नाम से संदर्भणीय।

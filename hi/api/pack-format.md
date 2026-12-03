@@ -22,6 +22,7 @@
 | `apiVersion` | number | हाँ | संख्यात्मक मान `5` सेट करें। String स्वीकार नहीं है |
 | `name` | string | हाँ | आगे-पीछे के whitespace हटाने के बाद non-empty नाम |
 | `author` | string | नहीं | लेखक का नाम |
+| `description` | string | नहीं | पैक का विवरण; मौजूद होने पर non-empty string |
 | `keepCircleShadows` | boolean | नहीं | Shadow API का उपयोग करते हुए पारंपरिक गोल छायाएँ बनाए रखने के लिए `true` करें |
 
 ## Loader सीमाएँ
@@ -49,7 +50,7 @@ Pack uniform 80 bytes का है और `@group(3) @binding(0)` पर bind �
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-Uniform का न्यूनतम binding size 80 bytes है। Group 3 के अन्य bindings Liquid variants के लिए scene-depth texture और `bloxdSpTextureLayers` storage buffer हैं।
+Uniform का न्यूनतम binding size 80 bytes है। Group 3 के अन्य bindings — Liquid variants के लिए scene-depth texture, नॉइज़ टेक्सचर (`bloxdNoiseSampler` के साथ `bloxdNoiseTexture`), क्लाउड टेक्सचर (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`) और `bloxdSpTextureLayers` storage buffer — हैं। ये सभी इंजन द्वारा bind किए जाते हैं; पैक इन्हें declare नहीं कर सकते।
 
 ## संबंधित
 

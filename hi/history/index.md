@@ -12,7 +12,7 @@
 | v2 | [v2](v2.md) | पहचानकर्ताओं के नाम बदले, `blockId` और scene-depth access |
 | v3 | [v3](v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau`, Liquid hooks |
 | v4 | [v4](v4.md) | Texture API और strict-game प्रतिबंध |
-| **v5** | [v5](v5.md) | **वर्तमान** — `BloxdFlags`, Model hooks, lighting और shadow APIs |
+| **v5** | [v5](v5.md) | **वर्तमान** — `BloxdFlags`, Model hooks, lighting और shadow APIs, Sky/क्लाउड/नॉइज़ API, और इन-गेम लिस्टिंग |
 
 ## पुराने संस्करणों का व्यवहार
 

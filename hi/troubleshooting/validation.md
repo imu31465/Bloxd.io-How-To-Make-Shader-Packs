@@ -12,13 +12,13 @@
 ## "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **कारण**: `bloxd` से शुरू होने वाला पहचानकर्ता (केस-असंवेदनशील)
-- **समाधान**: नाम बदलें (जैसे `packTint`)। केवल 9 हुक नाम अनुमत हैं
+- **समाधान**: नाम बदलें (जैसे `packTint`)। केवल हुक नाम (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) अनुमत हैं
 - **रोकथाम**: अपने नामों में `pack` / `my` आदि उपसर्ग लगाएँ
 
 ## "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **कारण**: uniform को सीधे संदर्भित करना
-- **समाधान**: हेडर फ़ंक्शनों के ज़रिए उसका उपयोग करें ([पैक फ़ॉर्मैट](../api/pack-format.md#प्रति-फ़्रेम-uniform-bloxdpackinputs))
+- **समाधान**: हेडर फ़ंक्शनों के ज़रिए उसका उपयोग करें ([पैक फ़ॉर्मैट](../api/pack-format.md#pack-uniform))
 
 ## "... reaches bloxdTexel, which only surface and light hooks can use."
 

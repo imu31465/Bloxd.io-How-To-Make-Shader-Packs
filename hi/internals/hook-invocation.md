@@ -31,7 +31,7 @@
 - `BloxdLightIn` को `diffuse` / `emissive` मिले, और `bloxdShading()` सामग्री-प्रतिक्रिया दोबारा बनाता है ([लाइटिंग](../api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`), एनचैंट इनपुट (`bloxdSpEnchant`) और `overlayColour` की डिलीवरी ([मॉडल रेंडरिंग](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (उलटा)
-- Model प्रोग्राम वेरिएंट मैट्रिक्स में शामिल हुआ (3 प्रोग्राम × 2 मोड = 6 वेरिएंट)
+- Model प्रोग्राम वेरिएंट मैट्रिक्स में शामिल हुआ, और उसके बाद पृथ्वी का आकाश बनाने वाला Sky प्रोग्राम (`shaderPackSky` — `bloxdSkyLight` हुक) और क्लाउड-टेक्सचर बेक (`bloxdCloudTexture`) भी आए (4 प्रोग्राम × 2 मोड = 8 वेरिएंट)। स्काईबॉक्स और सूर्य, चंद्रमा, तारे अब भी बिना हुक अंकित होते हैं
 
 ## BloxdLightIn को क्या खिलाता है (प्रति-फ़ील्ड)
 

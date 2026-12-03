@@ -1,8 +1,8 @@
 # इनपुट व आउटपुट स्ट्रक्चर
 
-> लक्ष्य API: 5 · लक्ष्य बिल्ड: `bbb6l5` · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
 
-सात स्ट्रक्चर पैक से पढ़े/लिखे जा सकते हैं। हर फ़ील्ड नीचे सूचीबद्ध है (`#ifdef` वाले फ़ील्ड सशर्त हैं)। पूरा हेडर [इंजन-आंतरिक](../internals/engine-header.md) में है।
+नौ स्ट्रक्चर पैक से पढ़े/लिखे जा सकते हैं। हर फ़ील्ड नीचे सूचीबद्ध है (`#ifdef` वाले फ़ील्ड सशर्त हैं)। पूरा हेडर [इंजन-आंतरिक](../internals/engine-header.md) में है।
 
 ## BloxdVertexIn (vertex हुक इनपुट)
 
@@ -26,7 +26,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -135,9 +135,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+## BloxdSkyIn (Sky हुक इनपुट)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| फ़ील्ड | टाइप | अर्थ |
+|---|---|---|
+| `position` | `vec3f` | अर्थ स्काई पर एक रेंडर स्थिति, बहुत दूर |
+| `direction` | `vec3f` | कैमरे से `position` की ओर इकाई वेक्टर |
+| `screenPosition` | `vec2f` | यह पिक्सेल, ऊपर-बाएँ से पिक्सेल में |
+| `luminance` | `f32` | एक्सपोज़र (0 से ऊपर); कम होने पर ज़्यादा चमक |
+| `turbidity` | `f32` | धुंध; ज़्यादा होने पर ज़्यादा धुंधलापन |
+| `rayleigh` | `f32` | वायु प्रकीर्णन; ज़्यादा होने पर ज़्यादा सैचुरेटेड रंग |
+| `yCameraOffset` | `f32` | कैमरे से कितने ब्लॉक नीचे से स्काई देखा जाता है |
+| `tint` | `vec3f` | वह RGB रंग जिससे स्काई गुणा होता है |
+| `fogColour` / `fogAlpha` | — | इस हुक के बाद स्काई पर चढ़ाया जाने वाला कोहरा |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | इस हुक के बाद बनने वाले सूर्य, चंद्रमा और तारों की ओपैसिटी (छिपने पर 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | गेम के लाइट के रंग, जैसे `BloxdLightIn` में होते हैं |
+
+## BloxdSky (Sky हुक आउटपुट)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| फ़ील्ड | टाइप | अर्थ |
+|---|---|---|
+| `colour` | `vec3f` | स्काई का RGB आउटपुट (कोहरे और डिथरिंग से पहले) |
 
 ## BloxdOpaqueBehind (स्पेशल-फ़ंक्शन रिटर्न)
 

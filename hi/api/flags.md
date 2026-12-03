@@ -1,6 +1,6 @@
 # फ़्लैग (BloxdFlags)
 
-> लक्ष्य API: 5 · लक्ष्य बिल्ड: `bbb6l5` · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
+> लक्ष्य API: 5 · स्थिति: Analyzed (लाइव हेडर से शब्दशः बहाल)
 
 v5 फलकों की पहचान नाम वाले boolean स्ट्रक्चर से करता है। v4 का `blockFlags: u32` बिटमास्क और उसके 6 `bloxdBlockFlag*` कॉन्स्टैंट हटा दिए गए हैं।
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | फ़ील्ड | वर्ग | अर्थ | सामान्य वस्तुएँ | हुक |
 |---|---|---|---|---|
-| `opaque` | material | बिना गैप या छेद का पूर्ण घन | पत्थर, मिट्टी, ठोस लकड़ी | सभी 9 |
-| `emissive` | material | प्रकाश उत्सर्जित करने वाले ब्लॉक | लावा, चमकते अयस्क | सभी 9 |
-| `vegetation` | material | पत्तियाँ, घास के ब्लॉक, पत्तेदार पौधे | पत्ते, लंबी घास | सभी 9 |
-| `dirt` | material | मिट्टी (घास के ब्लॉक सहित) | मिट्टी, घास ब्लॉक, Rocky Dirt (rock भी) | सभी 9 |
-| `sand` | material | रेत और बलुआ-पत्थर परिवार | रेत, लाल रेत, हर बलुआ-पत्थर (rock भी) | सभी 9 |
-| `rock` | material | पत्थर परिवार (+ बजरी, अयस्क, मैग्मा) | पत्थर के वेरिएंट, बजरी, अयस्क | सभी 9 |
+| `opaque` | material | बिना गैप या छेद का पूर्ण घन | पत्थर, मिट्टी, ठोस लकड़ी | सभी 9 Terrain / Liquid / Model हुक |
+| `emissive` | material | प्रकाश उत्सर्जित करने वाले ब्लॉक | लावा, चमकते अयस्क | सभी 9 Terrain / Liquid / Model हुक |
+| `vegetation` | material | पत्तियाँ, घास के ब्लॉक, पत्तेदार पौधे | पत्ते, लंबी घास | सभी 9 Terrain / Liquid / Model हुक |
+| `dirt` | material | मिट्टी (घास के ब्लॉक सहित) | मिट्टी, घास ब्लॉक, Rocky Dirt (rock भी) | सभी 9 Terrain / Liquid / Model हुक |
+| `sand` | material | रेत और बलुआ-पत्थर परिवार | रेत, लाल रेत, हर बलुआ-पत्थर (rock भी) | सभी 9 Terrain / Liquid / Model हुक |
+| `rock` | material | पत्थर परिवार (+ बजरी, अयस्क, मैग्मा) | पत्थर के वेरिएंट, बजरी, अयस्क | सभी 9 Terrain / Liquid / Model हुक |
 | `slab` | shape | आधे ब्लॉक | स्लैब | Model हुक |
 | `stairs` | shape | सीढ़ियाँ और कोने की सीढ़ियाँ | सीढ़ियाँ | Model हुक |
 | `flat` | shape | समतल फलक (क्रॉस्ड प्लेन सहित) | लंबी घास, फूल, फ़सलें, मकड़जाल | Model हुक |
@@ -85,10 +85,10 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05;   // विश्व की एंटिटीज़ उभारें, हाथ को छोड़ें
+        out.colour *= 1.05;   // lift world entities, exclude the hand
     }
     if (surface.flags.held) {
-        out.colour *= 1.15;   // स्थानीय प्लेयर के हाथ के आइटम रोशन करें
+        out.colour *= 1.15;   // brighten the local player's held items
     }
     return out;
 }
