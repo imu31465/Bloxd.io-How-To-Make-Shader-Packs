@@ -1,6 +1,6 @@
 # Препроцессор
 
-> Целевой API: 5 · Целевой билд: `bbb6l5` · Статус: Analyzed (восстановлено из живого валидатора)
+> Целевой API: 5 · Статус: Analyzed (восстановлено из живого валидатора)
 
 Условная компиляция поддерживает только `#define NAME` (без значения) / `#ifdef` / `#ifndef` / `#else` / `#endif`. `#` ставится в начале строки (внутри функций — можно). Сопоставление имён флагов нечувствительно к регистру; при неверном имени в `#ifdef` сообщение об ошибке перечисляет официальный набор.
 
@@ -19,11 +19,13 @@
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-Различия террейн / жидкость / модель — это **отдельные программы, а не макросы**: `#ifdef BLOXD_TERRAIN` не существует.
+Различия террейн / жидкость / модель / небо — это **отдельные программы, а не макросы**: `#ifdef BLOXD_TERRAIN` не существует.
 
 ## Удалённые макросы
 
@@ -34,15 +36,15 @@
 Паттерн миграции v4:
 
 ```wgsl
-// v4 (проваливает валидацию на v5)
+// v4 (fails validation on v5)
 #ifdef BLOXD_LIGHTING
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight { ... }
 #endif
 
-// v5 (после миграции)
+// v5 (migrated)
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
-    // ... обработка при включённом свете
+    // ... lighting-enabled processing
 }
 ```
 
@@ -52,13 +54,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(s);
     out.colour = out.colour * vec3f(1.0, 0.9, 0.8);
-    #ifdef BLOXD_ALPHA                          // террейн имеет alpha только в allow
+    #ifdef BLOXD_ALPHA                          // terrain has alpha only in allow
     out.alpha = s.alpha;
     #endif
     return out;
 }
 
-#ifndef BLOXD_STRICT                            // вершинным хукам этот guard нужен всегда
+#ifndef BLOXD_STRICT                            // vertex hooks always need this guard
 fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
     var out = bloxdDefaultVertex(v);
     out.position.y += sin(bloxdSeconds()) * 0.05;

@@ -31,7 +31,7 @@
 - `BloxdLightIn` получил `diffuse` / `emissive`, а `bloxdShading()` заново собирает отклик материала ([Освещение](../api/lighting.md))
 - доставка `localPosition` (`bloxdSpItemLocalPosition`), входов зачарования (`bloxdSpEnchant`) и `overlayColour` ([Рендеринг моделей](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (инвертирован)
-- программа Model вошла в матрицу вариантов (3 программы × 2 режима = 6 вариантов)
+- программа Model вошла в матрицу вариантов, а следом — программа Sky, рисующая земное небо (`shaderPackSky` — хук `bloxdSkyLight`), плюс запекание текстуры облаков (`bloxdCloudTexture`) (4 программы × 2 режима = 8 вариантов). Скайбоксы и солнце, луна и звёзды по-прежнему рисуются без хуков
 
 ## Что питает BloxdLightIn (по полям)
 

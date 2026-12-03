@@ -12,13 +12,13 @@
 ## "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **Причина**: идентификатор, начинающийся с `bloxd` (регистр не важен)
-- **Исправление**: переименуйте (напр. `packTint`). Разрешены только 9 имён хуков
+- **Исправление**: переименуйте (напр. `packTint`). Разрешены только имена хуков (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`)
 - **Профилактика**: префиксуйте свои имена `pack` / `my` и т.п.
 
 ## "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **Причина**: прямая ссылка на uniform
-- **Исправление**: работайте с ним через функции заголовка ([Формат пака](../api/pack-format.md#кадровый-uniform-bloxdpackinputs))
+- **Исправление**: работайте с ним через функции заголовка ([Формат пака](../api/pack-format.md#uniform-пака))
 
 ## "... reaches bloxdTexel, which only surface and light hooks can use."
 

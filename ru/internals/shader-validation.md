@@ -7,7 +7,7 @@
 ## Этапы
 
 1. **Лимиты загрузчика** (форма zip / pack.json) → [Формат пака](../api/pack-format.md)
-2. **Статическая валидация (анализатор)** — эта страница; синтаксис, типы, зарезервированные имена, контракты хуков по всем 6 вариантам
+2. **Статическая валидация (анализатор)** — эта страница; синтаксис, типы, зарезервированные имена, контракты хуков по всем 8 вариантам
 3. **Настоящая компиляция в браузере** → [Компиляция WGSL](wgsl-compilation.md)
 4. **Рантайм-перепроверка при входе в игру** — реально компилирует каждый существующий материал террейна (строже проверки на экране настроек); провал отбрасывает пак для этой игры
 
@@ -21,6 +21,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -33,7 +39,7 @@ const Jq = new Map([
 
 ## Диагностики зарезервированных имён
 
-- **общее правило `/^bloxd/i`**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»*
+- **общее правило `/^bloxd/i`**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»*
 - **прямые объявления texture/sampler**: *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 
 ## Разрешение имён текстур и диагностики
@@ -61,11 +67,11 @@ const Jq = new Map([
 
 ## HEADER_VERSION
 
-`HEADER_VERSION` — это `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (ведущее целое 8 → 9 начиная с v4). Два суффикса fnv1a32 снимают отпечаток материала заголовка и отсортированного реестра имя-id. Повторная валидация сохранённых паков использует этот отпечаток, чтобы решить «нужна перепроверка» ([Совместимость](../api/compatibility.md#перепроверка-сохранённых-паков-нужна-перепроверка)).
+`HEADER_VERSION` — это `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (ведущее целое 8 → 9 начиная с v4). Два суффикса fnv1a32 снимают отпечаток материала заголовка и отсортированного реестра имя-id. Повторная валидация сохранённых паков использует этот отпечаток, чтобы решить «нужна перепроверка» ([Совместимость](../api/compatibility.md#повторная-проверка-сохранённых-паков)).
 
 ## Стабы валидации
 
-Код, прошедший статическую валидацию, получает синтезированный стаб-код перед настоящей проверкой браузерным WGSL: `var<private> bloxdValidationP: vec4f` плюс `bloxdValidateVertex` / `bloxdValidateFragment` — таблица стабов типов (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) строит входные структуры и вызывает хуки. Подробности: [Компиляция WGSL](wgsl-compilation.md).
+Код, прошедший статическую валидацию, получает синтезированный стаб-код перед настоящей проверкой браузерным WGSL: `var<private> bloxdValidationP: vec4f` плюс `bloxdValidateVertex` / `bloxdValidateFragment`, а также вычислительный шейдер текстуры облаков `bloxdValidateSkyCells` — таблица стабов типов (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) строит входные структуры и вызывает хуки. Подробности: [Компиляция WGSL](wgsl-compilation.md).
 
 ## Смотрите также
 

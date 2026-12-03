@@ -9,8 +9,8 @@
 | Параметр | Спецификация |
 |---|---|
 | Версия API | `5` |
-| Хуки | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| Варианты | 6 (allow / strict × terrain / liquid / model) |
+| Хуки | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), плюс хук текстуры облаков `bloxdCloudTexture` |
+| Варианты | 8 (allow / strict × terrain / liquid / model / sky) |
 | Макросы | `BLOXD_STRICT`, `BLOXD_ALPHA`, `BLOXD_SCENE_DEPTH`. Макрос `BLOXD_LIGHTING` недоступен |
 | Uniform пака | 80 байт. Смещения полей приведены в [Формате пака](../api/pack-format.md) |
 | Текстуры | Используйте именованные константы вида `bloxdTextureId<Name>`. Не фиксируйте числовые ID |
@@ -30,8 +30,11 @@
 
 ## Основные возможности API v5
 
-- `bloxdShadow()` и `bloxdAirShadow(t)` предоставляют сведения о тенях от солнечного и лунного света.
+- `bloxdShadow()` и `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` предоставляют сведения о тенях от солнечного и лунного света.
 - `bloxdShadowDirection()` возвращает направление света, отбрасывающего тень.
+- Sky-хук `bloxdSkyLight` раскрашивает земное небо, а `bloxdCloudTexture` вместе с функциями облачной текстуры рисует облака; для отражений surface- / light-хуки могут вызывать `bloxdSky(direction)`.
+- 8 функций шума (`bloxdValueNoise*` / `bloxdGradientNoise*`) строят процедурные детали.
+- `bloxdTexelNeighbourhood` читает окружение 3×3 вокруг тексела за один вызов.
 - Установите необязательное поле `keepCircleShadows` в `pack.json` в значение `true`, чтобы сохранить привычные круглые тени при использовании API теней.
 - Проверяйте освещение во время выполнения через `bloxdLit()`; макрос `BLOXD_LIGHTING` не поддерживается.
 

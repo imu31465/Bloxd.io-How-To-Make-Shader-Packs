@@ -1,8 +1,8 @@
 # Константы
 
-> Целевой API: 5 · Целевой билд: `bbb6l5` · Статус: Analyzed (восстановлено дословно из живого заголовка)
+> Целевой API: 5 · Статус: Analyzed (восстановлено дословно из живого заголовка)
 
-Заголовок даёт три константы (константы имён текстур `bloxdTextureId*` рассматриваются в [API текстур](texture-api.md)).
+Заголовок даёт четыре константы (константы имён текстур `bloxdTextureId*` рассматриваются в [API текстур](texture-api.md)).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -10,6 +10,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | Константа | Тип | Значение | Описание |
@@ -17,6 +20,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | пи |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (удобно для периодов) |
 | `bloxdChunkSize` | `i32` | 32 | блоков вдоль каждой стороны чанка |
+| `bloxdCloudTextureSize` | `i32` | 512 | текселей вдоль каждой стороны текстуры облаков ([Функции: чтение текстуры облаков](functions.md#чтение-текстуры-облаков-3)) |
 
 ## Использование
 
@@ -46,7 +50,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Примечание: `bloxdChunkSize` — это `i32`; при смешивании с плавающими числами приводите его через `f32(bloxdChunkSize)`.
+Примечание: `bloxdChunkSize` / `bloxdCloudTextureSize` — это `i32`; при смешивании с плавающими числами приводите их через `f32(bloxdChunkSize)`.
 
 ## См. также
 

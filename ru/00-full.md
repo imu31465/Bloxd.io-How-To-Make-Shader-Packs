@@ -18,8 +18,8 @@
 3. [Быстрый старт](getting-started/quick-start.md) — ваш первый пак за 5 минут
 4. [Структура пака](getting-started/pack-structure.md) — содержимое zip и лимиты размера
 5. [pack.json](getting-started/manifest.md) — каждое поле манифеста
-6. [Шейдерные хуки](getting-started/hooks.md) — роли 9 хуков
-7. [Варианты](getting-started/variants.md) — 6 вариантов и макро-гарды
+6. [Шейдерные хуки](getting-started/hooks.md) — роли 10 хуков и хука текстуры облаков
+7. [Варианты](getting-started/variants.md) — 8 вариантов и макро-гарды
 8. [Валидация](getting-started/validation.md) — трёхэтапная проверка при загрузке и тестирование на устройстве
 9. [Распространение](getting-started/distribution.md) — запаковка в zip и гигиена релиза
 
@@ -40,17 +40,18 @@
 
 ### Что можно менять
 
-Пак встраивается в **пайплайн рендерера из 3 этапов на каждую грань**. Цели рендера разбиваются на три программы — всего **9 хуков**:
+Пак встраивается в **пайплайн рендерера из 3 этапов на каждую грань**. Цели рендера разбиваются на четыре программы — всего **10 хуков** (плюс хук `bloxdCloudTexture`, запекающий текстуру облаков):
 
 | Цель | Хуки (Vertex / Surface / Light) | Что рисуется |
 |---|---|---|
 | **Террейн** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | Все блоки, кроме воды и блочных моделей |
 | **Жидкость** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | Вода |
 | **Модель** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Блочные модели (полублоки, ступени, растения), предметы, игроки, мобы, NPC, броня, косметика |
+| **Sky** | `bloxdSkyLight` | Земное небо (скайбоксы, солнце, луна и звёзды хуком не перехватываются) |
 
-- **Можно**: менять цвета, прозрачность и emission; настраивать освещение ([API освещения](api/lighting.md)); сэмплировать текстуры через `bloxdTexel`; создавать эффекты для отдельных моделей с помощью `flags`; анимировать вершины (только в allow-играх)
-- **Нельзя**: добавлять собственные текстуры; создавать эффекты постобработки, например bloom; генерировать собственную карту теней или получать её данные глубины; создавать настоящие отражения (SSR); применять шейдеры непосредственно к небу, облакам или диску солнца
-- **Тени**: `bloxdShadow()` возвращает коэффициент солнечной/лунной тени, рассчитанный движком, а `bloxdShadowDirection()` указывает направление движения света, отбрасывающего тень. `bloxdAirShadow(t)` вычисляет тень в точке между камерой и фрагментом. Старый метод воксельного перекрытия неба через `skyLight` также доступен ([Руководство по теням](guides/shadows.md))
+- **Можно**: менять цвета, прозрачность и emission; настраивать освещение ([API освещения](api/lighting.md)); сэмплировать текстуры через `bloxdTexel`; создавать эффекты для отдельных моделей с помощью `flags`; раскрашивать небо и рисовать облака ([хук неба](getting-started/hooks.md)); добавлять процедурную детализацию функциями шума; анимировать вершины (только в allow-играх)
+- **Нельзя**: добавлять собственные текстуры; создавать эффекты постобработки, например bloom; генерировать собственную карту теней или получать её данные глубины; создавать настоящие отражения террейна в террейне (SSR); раскрашивать скайбоксы и само солнце, луну и звёзды (цвет земного неба и облачный покров менять можно — через хук неба)
+- **Тени**: `bloxdShadow()` возвращает коэффициент солнечной/лунной тени, рассчитанный движком, а `bloxdShadowDirection()` указывает направление движения света, отбрасывающего тень. `bloxdAirShadow(t)` и `bloxdAirShadowSteps(offset, count)` вычисляют тень в точках между камерой и фрагментом. Старый метод воксельного перекрытия неба через `skyLight` также доступен ([Руководство по теням](guides/shadows.md))
 
 ### Режимы strict и allow
 
@@ -102,6 +103,7 @@
 ---
 
 ## Быстрый старт
+> Целевой API: 5 · Статус: Verified
 
 Ваш первый пак за пять минут.
 
@@ -154,12 +156,13 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 
 - Что означают ошибки → [Устранение неполадок](troubleshooting/)
 - Как писать хуки → [Шейдерные хуки](getting-started/hooks.md)
-- Полный шаблон из 9 хуков — на следующей странице, [Шейдерные хуки](getting-started/hooks.md)
+- Полный шаблон из 10 хуков — на следующей странице, [Шейдерные хуки](getting-started/hooks.md)
 
 
 ---
 
 ## Структура пака
+> Целевой API: 5 · Статус: Verified
 
 ### Формат распространения
 
@@ -188,6 +191,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## pack.json (манифест)
+> Целевой API: 5 · Статус: Verified
 
 `pack.json` — это манифест пака: ровно один JSON-объект в корне zip.
 
@@ -195,7 +199,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -206,8 +212,10 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 | `apiVersion` | число | обязательно | Должно **точно равняться `5`** (строгое `===`). Строка `"5"` или значение любого другого типа проваливает проверку; в сообщении указывается его JSON-написание |
 | `name` | строка | обязательно | Непустое после обрезки пробелов. Показывается в UI настроек |
 | `author` | строка | необязательно | Может отсутствовать; если присутствует — должно быть строкой |
+| `description` | строка | необязательно | Может отсутствовать; если присутствует — должно быть строкой, непустой после обрезки пробелов |
+| `keepCircleShadows` | boolean | необязательно | Значение `true` сохраняет традиционные круглые тени даже в паках, использующих API теней ([Тени](guides/shadows.md)) |
 
-Все остальные поля игнорируются загрузчиком.
+Все прочие поля игнорируются загрузчиком.
 
 ### Что происходит при несовпадении версии
 
@@ -226,8 +234,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Шейдерные хуки
+> Целевой API: 5 · Статус: Verified
 
-Пак может встраиваться в **9 хуков**: 3 цели рендера (Terrain / Liquid / Model) × 3 этапа пайплайна (Vertex / Surface / Light). Все необязательны — неопределённый хук откатывается к дефолту движка.
+Пак может встраиваться в **10 хуков**: 3 цели рендера (Terrain / Liquid / Model) × 3 этапа пайплайна (Vertex / Surface / Light), плюс хук неба Sky для земного неба. Все необязательны — неопределённый хук откатывается к дефолту движка. Хук `bloxdCloudTexture` дополнительно запекает текстуру облаков (нужен только для функций текстуры облаков).
 
 ### Хуки
 
@@ -242,6 +251,8 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 | `bloxdModelVertex` | model · vertex | Вершинная анимация блочных моделей / предметов / сущностей. **Требуется гард от strict** |
 | `bloxdModelSurface` | model · surface | Цвет, альфа, emission, зачарование, оверлей моделей |
 | `bloxdModelLight` | model · light | Итоговый цвет моделей |
+| `bloxdSkyLight` | sky | Цвет земного неба. Скайбоксы, солнце, луна и звёзды хуком не перехватываются |
+| `bloxdCloudTexture` | текстура облаков | Запекает текстуру облаков 512×512 по одному текселю за раз (нужен для функций текстуры облаков) |
 
 Сигнатуры (типы должны совпадать точно; имена параметров произвольны):
 
@@ -249,7 +260,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
-// bloxdLiquid* / bloxdModel* принимают те же типы
+// bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ### Разделение целей рендера
@@ -257,12 +270,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Террейн** — все блоки, кроме воды и блочных моделей
 - **Жидкость** — вода
 - **Модель** — блочные модели (полублоки, ступени, растения из скрещённых плоскостей), предметы в руке / выпавшие / брошенные, игроки, мобы, NPC, броня, косметика
+- **Sky** — земное небо (небо, которое видно в большинстве игр). Скайбоксы, солнце, луна и звёзды хуком не перехватываются
 
 **Важно**: если пак не определяет ни одного хука Liquid, **на воде не работает ни один хук Террейна** (водой управляют исключительно хуки Liquid). Это отличается от поведения до v4, где жидкость откатывалась на хуки террейна.
 
 ### Fallback и разделение кода
 
-- Неопределённый хук означает, что этап использует дефолт движка (то же поведение, что дают `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- Неопределённый хук означает, что этап использует дефолт движка (то же поведение, что дают `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Чтобы разделить код между хуками**, объявите функцию на уровне модуля и вызывайте её из обоих:
 
 ```wgsl
@@ -281,9 +295,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### Дефолтный пак (официальный шаблон из 9 хуков)
+### Дефолтный пак (официальный шаблон из 10 хуков)
 
-Стартовый шаблон теперь включает light-хуки. 1 683 байта дословно, как поставляется:
+Стартовый шаблон включает light-хуки и хук неба, дословно:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -336,16 +350,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-Комментарии шаблона — это проектное руководство: меняйте возвращаемые значения, чтобы начать строить пак; удаление хука восстанавливает дефолт; strict-игры держат террейн на месте; разделяйте код через функции.
+Комментарии шаблона — это проектное руководство: меняйте возвращаемые значения, чтобы начать строить пак; удаление хука восстанавливает дефолт; strict-игры держат террейн на месте; разделяйте код через функции; земное небо использует хук неба, а скайбоксы, солнце, луна и звёзды — нет.
 
 ### Соглашения при написании
 
 - **Никогда не конструируйте выходные структуры напрямую** (`BloxdSurface(...)` не проходит валидацию). Всегда начинайте с `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` и изменяйте поля. Первый аргумент light-хука уже имеет выходной тип, поэтому `var out = s;` тоже работает
 - Голое `var x: BloxdSurface;` (только аннотация типа) — тоже ошибка валидации
 - Параметры хуков — **read-only**. Сначала скопируйте (`var sv = s;`)
-- Нельзя использовать идентификаторы, начинающиеся с `bloxd` (без учёта регистра), кроме 9 имён хук-функций
+- Нельзя использовать идентификаторы, начинающиеся с `bloxd` (без учёта регистра), кроме имён хук-функций (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - Константы пишите как `const` (`#define` не принимает значения)
 
 Какие поля каждый хук может читать и писать — см. [Структуры](api/structures.md).
@@ -354,21 +374,24 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Варианты и гарды
+> Целевой API: 5 · Статус: Analyzed
 
-### 6 вариантов
+### 8 вариантов
 
-Вы пишете одно тело кода, но оно должно компилироваться во всех **6 вариантах**: `{strict, allow} × {terrain, liquid, model}`. Загрузчик валидирует все шесть в момент загрузки.
+Вы пишете одно тело кода, но оно должно компилироваться во всех **8 вариантах**: `{strict, allow} × {terrain, liquid, model, sky}`. Загрузчик валидирует все восемь в момент загрузки.
 
-Ось «свет вкл/выкл» из v4 и более ранних версий исчезла (в v4 было 8 вариантов). Состояние освещения — теперь runtime-вопрос для [`bloxdLit()`](api/lighting.md), а не ветвление на этапе компиляции.
+Ось «свет вкл/выкл» из v4 и более ранних версий исчезла (в v4 было 8 вариантов по другим осям). Состояние освещения — теперь runtime-вопрос для [`bloxdLit()`](api/lighting.md), а не ветвление на этапе компиляции.
 
 | Вариант | Пример | Определённые макросы |
 |---|---|---|
 | `allow.terrain` | террейн в allow-игре | `BLOXD_ALPHA` |
 | `allow.liquid` | вода в allow-игре | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | модели в allow-игре | `BLOXD_ALPHA` |
+| `allow.sky` | небо в allow-игре | `BLOXD_ALPHA` |
 | `strict.terrain` | террейн в strict-игре | — |
 | `strict.liquid` | вода в strict-игре | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | модели в strict-игре | — |
+| `strict.sky` | небо в strict-игре | — |
 
 ### Условные директивы
 
@@ -392,11 +415,12 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Валидация
+> Целевой API: 5 · Статус: Verified
 
 ### Трёхэтапная проверка при загрузке
 
 1. **Лимиты загрузчика** — размер, форма, валидность манифеста (см. [Структура пака](getting-started/pack-structure.md))
-2. **Статическая валидация (анализатор)** — синтаксис, типы, зарезервированные имена, strict-контракт, по всем 6 вариантам
+2. **Статическая валидация (анализатор)** — синтаксис, типы, зарезервированные имена, strict-контракт, по всем 8 вариантам
 3. **Настоящая компиляция WebGPU в браузере** — проверка типов у статической валидации неполна, поэтому некоторые ошибки всплывают только здесь
 
 О том, как читать каждую ошибку, см. [Устранение неполадок](troubleshooting/) (сгруппировано по симптомам).
@@ -424,20 +448,49 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 1. Zip с `pack.json` в корне, в пределах лимитов размера ([Структура пака](getting-started/pack-structure.md))
 2. Проверьте, что `pack.json` лежит в корне zip (единственная общая корневая папка срезается автоматически)
-3. Отшлифуйте `name` / `author` для релиза
+3. Отшлифуйте `name` / `author` / `description` для релиза
+
+### Список Shader Packs в игре
+
+Откройте **Shader Packs** с экрана шейдер-паков в настройках, чтобы просматривать и использовать опубликованные паки.
+
+- **Сортировка**: Popular / Updated / Newest
+- **Фильтры**: Terrain / Water / Sky / Models / Shadows / All Games
+- **Превью**: сравнительные скриншоты «до/после» (сцены Forest / Desert / Water / Night / Cave), частота лагов, размер, число файлов, дата обновления
+- **Использование**: кнопка Use Pack мгновенно устанавливает пак как ваш (загрузку берёт на себя игра)
+- **Избранное**: паки, добавленные в избранное, появляются в «My Packs»
+
+#### Публикация пака (Publish Pack)
+
+Опубликовать собственный пак можно с того же экрана. Основные правила:
+
+| Параметр | Ограничение |
+|---|---|
+| Размер загрузки | **512 КБ** (JSON-полезная нагрузка, включающая каждый файл) |
+| Имя пака | 3–32 символа |
+| Описание | до 300 символов |
+
+- Опубликованный пак сразу появляется в списке, а его **скриншоты генерируются автоматически** (полный размер 3840×2160, миниатюра 640×360; генерация может занять несколько минут, повторная — не чаще раза в 30 минут)
+- Версию, для которой не удалось сгенерировать скриншоты, видите только вы — пока не загрузите исправленную версию
+- **Unlist** убирает пак из списка (у игроков, которые уже им пользуются, он остаётся)
+- Загрузка новой версии (Upload New Version) заодно покрывает переименование и правку описания — всё с того же экрана
+- Для публикации нужно быть авторизованным
+- Паки, сломанные обновлением игры (не проходящие валидацию после изменения API), скрываются из списка, пока автор не загрузит исправление
 
 ### Чек-лист перед релизом
 
 - [ ] `apiVersion: 5` (число, не строка)
-- [ ] Все 6 вариантов проходят валидацию (пустой список ошибок на экране загрузчика)
+- [ ] Все 8 вариантов проходят валидацию (пустой список ошибок на экране загрузчика)
 - [ ] Проверено визуально и в allow-игре, и в strict-игре
 - [ ] Паки с вершинной анимацией / `discard` ясно помечены как только-allow
 - [ ] Проверенные игры и дата указаны в примечаниях к релизу (билды меняются)
+- [ ] Если публикуете в игровой список — проверен вид в каждой сцене скриншотов (Forest / Desert / Water / Night / Cave)
 
 ### После релиза
 
 - Сохранённые игроками паки автоматически проходят повторную валидацию, когда заголовок движка или реестр текстур меняются с обновлением игры
 - **Паки, распространявшиеся как v1–v4, на v5 молча становятся неактивными** (см. [pack.json](getting-started/manifest.md)) — игроки видят только статусную строку, поэтому опубликуйте и анонсируйте обновлённую версию
+- Если обновление игры ломает пак, опубликованный в игровом списке, тот получает статусную строку, сообщающую игрокам, что он «перестал работать после обновления Bloxd — дождитесь исправления от автора или удалите его» — загрузите исправление
 - Когда API обновится, выполните шаги миграции из [Истории версий](history/), поднимите версию и выпустите релиз заново
 
 
@@ -451,7 +504,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | Страница | Содержимое |
 |---|---|
 | [Формат пака](api/pack-format.md) | каждое поле `pack.json`, лимиты загрузчика, раскладка uniform |
-| [Хуки шейдеров](api/hooks.md) | сравнение 9 хуков: сигнатуры, цели, условия запуска |
+| [Хуки шейдеров](api/hooks.md) | 10 хуков плюс хук текстуры облаков: сигнатуры, цели, условия запуска |
 | [Флаги](api/flags.md) | все 14 полей `BloxdFlags` |
 | [Структуры](api/structures.md) | каждое поле каждой структуры (вкл. условные поля) |
 | [Функции](api/functions.md) | все сигнатуры кадровых/дефолтных/специальных функций |
@@ -461,7 +514,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | [Препроцессор](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Ограничения](api/restrictions.md) | лимиты языка, зарезервированные идентификаторы |
 | [Совместимость](api/compatibility.md) | паки старых версий, перепроверка сохранённых паков |
-| [Каталог текстур](api/texture-catalog.md) | 1 017 доступных именованных констант (с поиском) |
+| [Каталог текстур](api/texture-catalog.md) | 1 018 доступных именованных констант (с поиском) |
 
 > API: 5 · Статус: Analyzed (восстановлено по заголовку движка и валидатору)
 
@@ -493,6 +546,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `apiVersion` | number | Да | Укажите числовое значение `5`. Строка не принимается |
 | `name` | string | Да | Непустое имя после удаления пробелов по краям |
 | `author` | string | Нет | Имя автора |
+| `description` | string | Нет | Описание пака; при наличии — непустая строка |
 | `keepCircleShadows` | boolean | Нет | Значение `true` сохраняет традиционные круглые тени при использовании API теней |
 
 ### Ограничения загрузчика
@@ -520,7 +574,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-Минимальный размер привязки uniform — 80 байт. Остальные привязки группы 3 — текстура глубины сцены для вариантов Liquid и буфер хранения `bloxdSpTextureLayers`.
+Минимальный размер привязки uniform — 80 байт. Остальные привязки группы 3 — текстура глубины сцены для вариантов Liquid, текстура шума (`bloxdNoiseTexture` с `bloxdNoiseSampler`), текстуры облаков (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`) и буфер хранения `bloxdSpTextureLayers`. Все их привязывает движок; паки объявлять их не могут.
 
 ### Связанные страницы
 
@@ -532,10 +586,11 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Хуки шейдеров
+> Целевой API: 5 · Статус: Verified
 
-Паки могут определять **9 хуков** — 3 цели рендера (программы) × 3 стадии пайплайна, все опциональны (отсутствие определения означает дефолт движка).
+Паки могут определять **10 хуков**. Три из четырёх целей рендера (программ) — Terrain / Liquid / Model — сочетаются с 3 стадиями пайплайна, все опциональны (отсутствие определения означает дефолт движка); четвёртая, Sky, — один-единственный хук. Отдельный хук `bloxdCloudTexture` запекает текстуру облаков (опционален).
 
-### Сравнение 9 хуков
+### 10 хуков + хук текстуры облаков
 
 | Хук | Программа | Стадия | Аргументы | Возвращает | Условие запуска |
 |---|---|---|---|---|---|
@@ -548,6 +603,8 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `bloxdModelVertex` | Model | vertex | `BloxdVertexIn` | `BloxdVertex` | только allow |
 | `bloxdModelSurface` | Model | surface | `BloxdSurfaceIn` | `BloxdSurface` | всегда |
 | `bloxdModelLight` | Model | light | `BloxdSurface`, `BloxdLightIn` | `BloxdLight` | всегда |
+| `bloxdSkyLight` | Sky | sky | `BloxdSkyIn` | `BloxdSky` | всегда |
+| `bloxdCloudTexture` | (запекание текстуры облаков) | — | `vec2i` | `f32` | нужен, чтобы использовать функции текстуры облаков |
 
 ### Что рисует каждая программа
 
@@ -556,14 +613,20 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | **Terrain** | каждый блок, кроме воды и блочных моделей | — |
 | **Liquid** | вода | **и на воде ни один хук Terrain не запускается** (вода сохраняет дефолтный вид) |
 | **Model** | блочные модели (полублоки, ступени, растения, посевы, паутина), предметы в руках / выпавшие / в полёте, игроки, мобы, NPC, броня, косметика | — |
+| **Sky** | земное небо (небо, которое видно в большинстве игр). Скайбоксы, солнце, луна и звёзды **хуком не перехватываются** | — |
+
+В паках без хука Liquid **на воде не запускается ни один хук Terrain или Liquid** (поведение времён v4 «террейн покрывает воду» исчезло).
 
 ### Роли стадий
 
 - **Vertex** — двигает позиции вершин (покачивание травы, волны). Вершинная анимация отключает весь пак в strict-играх, поэтому `#ifndef BLOXD_STRICT` обязателен
 - **Surface** — выход материала: `colour` / `alpha` (условное) / `emission` / `enchantColour` / `overlayColour`
 - **Light** — итоговый цвет; принимает выход surface плюс `BloxdLightIn`. Её возвращаемое значение — цвет на экране
+- **Sky** — цвет неба, вычисляемый из `BloxdSkyIn` (см. ниже)
 
 ### Сигнатуры
+
+Типы должны совпадать в точности (имена аргументов свободные):
 
 ```wgsl
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex {
@@ -577,8 +640,31 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
-// bloxdLiquid* / bloxdModel* принимают те же типы аргументов и возвращаемых значений
+// bloxdLiquid* / bloxdModel* take the same argument and return types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // bake the cloud texture one texel at a time (see below)
+    return 0.0;
+}
 ```
+
+### Хук неба (bloxdSkyLight)
+
+Запускается при отрисовке земного неба (неба, которое видно в большинстве игр). Дефолтное земное небо — это ровно то, что возвращает `bloxdDefaultSkyLight(sky)`, вычисленное из настроек неба игры (`luminance` / `turbidity` / `rayleigh` / `tint`, …). Чтобы сделать собственное небо, начните с этого возвращаемого значения и перезапишите цвет.
+
+- **Не перехватывается**: скайбоксы (`gloomy` / `interstellar` / `space_*`, …) и солнце, луна, звёзды. Они рисуются после хука и видны только через долю, оставленную чистой функцией `bloxdSetCloudCover`
+- **Оверлеи**: туман, затем звёзды цикла дня/ночи, затем его солнце и луна рисуются поверх неба после этого хука (их непрозрачности — в `BloxdSkyIn`)
+- **Небо для отражений**: хуки surface / light могут читать цвет неба в любом направлении через [`bloxdSky(direction)`](api/functions.md#bloxdsky)
+
+### Хук текстуры облаков (bloxdCloudTexture)
+
+Нужен, чтобы использовать `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. Текстура облаков имеет размер 512×512 (`bloxdCloudTextureSize`) и запекается по одному текселю за раз вне отрисовки (чтобы сдвинуть узор, смещайте читаемые тексели; чтобы не было шва, сделайте хук повторяющимся с периодом `bloxdCloudTextureSize`).
+
+Внутри этого хука **можно читать функции шума**, но нельзя — аксессоры (`bloxdTexel`, …), производные, `discard`, функции, возвращающие одно и то же значение весь кадр (`bloxdEyePosition`, …), и `bloxdWorldPosition`.
 
 ### Ограничения вызовов специальных функций
 
@@ -588,13 +674,16 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 |---|---|---|
 | `bloxdTexel` | только surface/light-хуки | — |
 | `bloxdTextureSize` | только surface/light-хуки | — |
+| `bloxdTexelNeighbourhood` | только surface/light-хуки | — |
+| `bloxdSky` | только surface/light-хуки (кроме `bloxdSkyLight`) | — |
 | `bloxdOpaqueBehind` | surface/light-хуки (осмысленно в жидкостных вариантах) | `#ifdef BLOXD_SCENE_DEPTH` |
+| `bloxdSetCloudCover` | только хук неба | — |
 
 > `bloxdFragmentBlockPosition` больше нет в документированном заголовке, но движок по-прежнему вставляет и принимает её — см. [Функции: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--не-документирована-но-всё-ещё-инжектится). Это была единственная специальная функция, вызываемая из вершинных хуков; в новом коде для вопроса «что это за блок» предпочитайте `flags`.
 
 ### Fallback и совместное использование
 
-- Неопределённый хук → та стадия ведёт себя как дефолт движка (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- Неопределённый хук → та стадия ведёт себя как дефолт движка (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Разделяйте обработку между хуками** функцией области модуля, вызываемой из обоих:
 
 ```wgsl
@@ -615,14 +704,16 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### См. также
 
-- Официальный шаблон 9 хуков → [Начало работы: хуки шейдеров](getting-started/hooks.md)
-- Каждое поле структур → [Структуры](api/structures.md)
-- Внутренности вызова хуков → [Внутренности движка](internals/hook-invocation.md)
+- Официальный шаблон по умолчанию со всеми 10 хуками → [Начало работы: хуки шейдеров](getting-started/hooks.md)
+- Каждое поле каждой структуры → [Входные и выходные структуры](api/structures.md)
+- Функции шума и чтение текстуры облаков → [Функции](api/functions.md)
+- Внутренности вызова хуков → [Внутрянка движка: вызов хуков](internals/hook-invocation.md)
 
 
 ---
 
 ## Флаги (BloxdFlags)
+> Целевой API: 5 · Статус: Analyzed (восстановлено дословно из живого заголовка)
 
 v5 определяет грани именованной структурой из bool. Битовая маска `blockFlags: u32` из v4 и её 6 констант `bloxdBlockFlag*` исчезли.
 
@@ -657,12 +748,12 @@ struct BloxdFlags {
 
 | Поле | Класс | Значение | Типичные объекты | Хуки |
 |---|---|---|---|---|
-| `opaque` | материал | полный куб без щелей и отверстий | камень, земля, цельное дерево | все 9 |
-| `emissive` | материал | блоки, излучающие свет | лава, светящиеся руды | все 9 |
-| `vegetation` | материал | листва, травяные блоки, лиственные растения | листва, высокая трава | все 9 |
-| `dirt` | материал | почва (травяные блоки включены) | земля, травяной блок, Rocky Dirt (также rock) | все 9 |
-| `sand` | материал | семейство песка и песчаника | песок, красный песок, каждый песчаник (также rock) | все 9 |
-| `rock` | материал | семейство камня (+ гравий, руды, магма) | разновидности камня, гравий, руды | все 9 |
+| `opaque` | материал | полный куб без щелей и отверстий | камень, земля, цельное дерево | все 9 хуков Terrain / Liquid / Model |
+| `emissive` | материал | блоки, излучающие свет | лава, светящиеся руды | все 9 хуков Terrain / Liquid / Model |
+| `vegetation` | материал | листва, травяные блоки, лиственные растения | листва, высокая трава | все 9 хуков Terrain / Liquid / Model |
+| `dirt` | материал | почва (травяные блоки включены) | земля, травяной блок, Rocky Dirt (также rock) | все 9 хуков Terrain / Liquid / Model |
+| `sand` | материал | семейство песка и песчаника | песок, красный песок, каждый песчаник (также rock) | все 9 хуков Terrain / Liquid / Model |
+| `rock` | материал | семейство камня (+ гравий, руды, магма) | разновидности камня, гравий, руды | все 9 хуков Terrain / Liquid / Model |
 | `slab` | форма | полублоки | полублоки | хуки Model |
 | `stairs` | форма | ступени и угловые ступени | ступени | хуки Model |
 | `flat` | форма | плоскости (вкл. скрещённые плоскости) | высокая трава, цветы, посевы, паутина | хуки Model |
@@ -707,10 +798,10 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05;   // поднять существ мира, исключить руку
+        out.colour *= 1.05;   // lift world entities, exclude the hand
     }
     if (surface.flags.held) {
-        out.colour *= 1.15;   // осветлить предметы в руках локального игрока
+        out.colour *= 1.15;   // brighten the local player's held items
     }
     return out;
 }
@@ -746,8 +837,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Входные и выходные структуры
+> Целевой API: 5 · Статус: Analyzed (восстановлен дословно из живого заголовка)
 
-Семь структур доступны пакам для чтения и записи. Ниже перечислено каждое поле (поля `#ifdef` — условные). Полный заголовок — в [Внутрянке движка](internals/engine-header.md).
+Девять структур доступны пакам для чтения и записи. Ниже перечислено каждое поле (поля `#ifdef` — условные). Полный заголовок — в [Внутрянке движка](internals/engine-header.md).
 
 ### BloxdVertexIn (вход вершинного хука)
 
@@ -771,7 +863,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -880,9 +972,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+### BloxdSkyIn (вход хука неба)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `position` | `vec3f` | позиция рендера на земном небе, далеко |
+| `direction` | `vec3f` | единичный вектор от камеры к `position` |
+| `screenPosition` | `vec2f` | этот пиксель, в пикселях от левого верхнего угла |
+| `luminance` | `f32` | экспозиция (больше 0); чем меньше, тем ярче |
+| `turbidity` | `f32` | дымка; чем больше, тем сильнее |
+| `rayleigh` | `f32` | рассеяние воздуха; чем больше, тем насыщеннее |
+| `yCameraOffset` | `f32` | на сколько блоков ниже камеры видно небо |
+| `tint` | `vec3f` | RGB-цвет, на который умножается небо |
+| `fogColour` / `fogAlpha` | — | туман, рисуемый поверх неба после этого хука |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | непрозрачности солнца, луны и звёзд, рисуемых после этого хука (0, когда скрыты) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | цвета света игры, как в `BloxdLightIn` |
+
+### BloxdSky (выход хука неба)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `colour` | `vec3f` | RGB-выход неба (до тумана и дизеринга) |
 
 ### BloxdOpaqueBehind (возврат специальной функции)
 
@@ -921,11 +1068,11 @@ struct BloxdOpaqueBehind {
 ## Функции
 > Целевой API: 5 · Тип: техническая справка
 
-Все функции заголовка. Текстурный API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) разобран в [API текстур](api/texture-api.md) — вместе с `bloxdOpaqueBehind`.
+Все функции, которые даёт заголовок. Текстурный API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) разобран в [API текстур](api/texture-api.md) — включая специальную функцию `bloxdOpaqueBehind`.
 
 ### Функции кадра (одно и то же значение весь кадр)
 
-Заметка из заголовка: *"These functions return the same value for the entire frame."* Эти функции читают uniform `bloxdPackInputs`, поэтому вызывать их можно и из вершинных хуков, и из функций уровня модуля.
+Собственная заметка заголовка: *"These functions return the same value for the entire frame."* Эти функции читают uniform `bloxdPackInputs`, поэтому вызывать их можно и из вершинных хуков, и из функций уровня модуля.
 
 #### bloxdEyePosition
 
@@ -934,8 +1081,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **Возвращает**: позицию рендера камеры
-- **Вызов возможен из**: всех 9 хуков + уровня модуля
-- **Применение**: векторы взгляда (`normalize(l.position - bloxdEyePosition())`), rim-подсветка, расстояния
+- **Вызов возможен из**: всех хуков + функций уровня модуля
+- **Применение**: векторы взгляда (`normalize(l.position - bloxdEyePosition())`), rim-подсветка, расчёты расстояний
 
 #### bloxdRenderOffset
 
@@ -943,9 +1090,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **Возвращает**: целочисленное смещение в блоках; **позиция рендера + это смещение = мировая позиция**
-- Меняется по мере перемещений игрока (позиции рендера держатся около 0,0,0)
-- Используется внутри `bloxdWorldPosition()`
+- **Возвращает**: смещение в целых блоках. **Позиция рендера + это смещение = мировая позиция**
+- **Смысл**: меняется по мере перемещений игрока; механизм, который держит позиции рендера около 0,0,0
+- **Применение**: `bloxdWorldPosition()` читает его внутри себя
 
 #### bloxdSunDirection
 
@@ -953,12 +1100,21 @@ fn bloxdRenderOffset() -> vec3i
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **Возвращает**: единичный вектор к солнцу в мировой ориентации; **нулевой вектор, когда солнца нет**
+- **Возвращает**: единичный вектор к солнцу (мировая ориентация); **нулевой вектор, когда солнца нет**
 - **Факты**:
-  - **луна всегда находится в `-bloxdSunDirection()`** (движок размещает её напротив солнца)
-  - **никогда не передавайте нулевой вектор в `normalize`** — защищайтесь условием `dot(d, d) < 1e-8` с откатом на постоянное направление
-  - в текущем билде нет цикла дня и ночи; солнце, луна и звёзды не двигаются в течение сессии (переключается только непрозрачность). В стандартном земном небе солнце стоит около `(−0.56, 0.81, −0.18)` (высота ≈ 54°)
-- **Применение**: цветовая температура, направление света, солнечный гейт, псевдо-лунный свет
+  - **луна всегда в направлении `-bloxdSunDirection()`** (движок размещает луну ровно напротив солнца)
+  - **никогда не подставляйте нулевой вектор в `normalize`** — проверяйте `dot(d, d) < 1e-8` на отсутствие солнца и откатывайтесь на постоянное направление
+  - в игре нет встроенного цикла дня и ночи; солнце, луна и звёзды не двигаются, пока вы играете (видимость — это лишь настройка непрозрачности). Под стандартным земным небом солнце стоит примерно в `(−0.56, 0.81, −0.18)` (высота ≈ 54°)
+- **Применение**: цветовая температура, направление света, попадание солнца, псевдо-лунный свет
+
+#### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **Возвращает**: единичный вектор направления, вдоль которого движется свет, отбрасывающий тени `bloxdShadow` (мировая ориентация). Днём — от солнца (или скайбокса), ночью — от луны. **Никогда не смотрит вверх** (0, когда солнце на горизонте)
+- **Применение**: освещение, в котором тени и свет согласованы — [Тени](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -966,9 +1122,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **Возвращает**: секунды с момента загрузки страницы (без сброса — f32 хранит субмиллисекундную точность первые 4,5 часа)
+- **Возвращает**: секунды с момента загрузки страницы
+- **Точность**: как f32 — субмиллисекундная первые 4,5 часа
 - **Применение**: анимация; повторяющиеся таймеры через `bloxdSeconds() % period`
-- **Примечание**: в отличие от `bloxdTime()` из v2 (который сбрасывался на 3600 с), эта функция не сбрасывается
+- **Примечание**: в отличие от `bloxdTime()` из v2 (сбрасывается на 3600 с), эта функция не сбрасывается никогда
 
 #### bloxdLit
 
@@ -979,15 +1136,15 @@ fn bloxdLit() -> bool
 ```
 
 - **Возвращает**: включено ли блочное и небесное освещение
-- **Новое в v5**: заменяет ветвление времени компиляции `#ifdef BLOXD_LIGHTING` из v4 на runtime-проверку
-- **Гарантии при выключении** (заметка из заголовка): `blockLight` и `heldLight` равны 0; `skyLight` и цвета света (`ambientLightColour` / `skyLightColour`) равны 1
-- **Использование**: гейт для кода, зависящего от освещения:
+- **Новое в v5**: runtime-проверка, заменяющая ветвление времени компиляции `#ifdef BLOXD_LIGHTING` из v4
+- **Гарантии при выключении** (заметка из заголовка): `blockLight` и `heldLight` равны 0, `skyLight` и цвета света (`ambientLightColour` / `skyLightColour`) равны 1
+- **Применение**: гейт кода освещения:
 
 ```wgsl
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
     var out = bloxdDefaultLight(surface, light);
-    // ... обработка при включённом освещении
+    // ... lighting-enabled processing
     return out;
 }
 ```
@@ -1003,8 +1160,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **Возвращает**: `position + vec3f(bloxdRenderOffset())`
-- **Примечание**: пределы точности f32 означают, что дальние координаты могут быть неточными (заголовок: *"with possible f32 inaccuracy"*)
+- **Аргумент**: позиция рендера
+- **Возвращает**: мировую позицию (`position + vec3f(bloxdRenderOffset())`)
+- **Примечание**: точность f32 ограничена, поэтому дальние координаты могут нести погрешность (заметка из заголовка: *"with possible f32 inaccuracy"*)
 
 #### bloxdFragmentBlockPosition — не документирована, но всё ещё инжектится
 
@@ -1012,15 +1170,15 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 ```
 
-Эта функция **больше не входит в документированный заголовок** (в заголовок v4 входила), но движок по-прежнему принимает её и определяет:
+Эта функция **больше не входит в документированный заголовок** (до v4 входила), но движок по-прежнему принимает её и продолжает инжектить определение:
 
-- **Валидатор**: она всё ещё числится в живой таблице сигнатур, поэтому вызовы проходят проверку имён во всех хуках (включая вершинные)
-- **Выполнение**: генератор кода всё ещё инжектит определение в модуль террейна/жидкости и в обе модельные программы — террейн/жидкость используют `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`; модельные пайплайны используют смещение в 1/64 блока, привязываясь к ячейке модели для установленных блочных моделей
-- **Оговорка**: как недокументированная внутренность она может исчезнуть в будущей версии без предупреждения — предпочитайте `bloxdWorldPosition()` для непрерывных позиций и `flags` для «какой это блок» (об удалении из заголовка см. [История версий: v5](history/v5.md))
+- **Валидатор**: она всё ещё в живой таблице сигнатур, поэтому проверка имён проходит во всех хуках (включая вершинные)
+- **Выполнение**: генератор кода всё ещё инжектит определение в модули террейна/жидкости и обе модельные программы — террейн/жидкость получают `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`, модели — вариант со смещением в 1/64 блока, привязывающий установленные блочные модели к их ячейке
+- **Оговорка**: это приватная внутренняя функция, и она может исчезнуть без предупреждения в будущей версии — используйте `bloxdWorldPosition()` для непрерывных значений и `flags` для «какой это блок» (об исключении из заголовка см. [История версий: v5](history/v5.md))
 
-Паки, написанные для v4 и вызывающие её, продолжают работать; новым пакам принимать её не стоит.
+Паки, написанные для v4 и вызывающие её, продолжают работать. Не используйте её в новом коде.
 
-### Функции по умолчанию (поведение движка)
+### Функции по умолчанию (собственное поведение движка)
 
 #### bloxdDefaultVertex
 
@@ -1048,6 +1206,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 Буквально «применить рецепт движка, а затем применить туман к результату с добавленной эмиссией».
 
+#### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+Возвращает цвет земного неба в `sky.position`, вычисленный по настройкам неба игры (`luminance` вплоть до `tint`) — в точности так, как его рисует движок. Чтобы сделать собственное небо, начните с этого возвращаемого значения и перезапишите цвет ([Хуки шейдеров: хук неба](api/hooks.md#хук-неба-bloxdskylight)).
+
 ### Функции рецепта освещения
 
 Собственный рецепт освещения движка, задокументированный как вызываемый WGSL — компонуйте или переопределяйте отдельные стадии. Пояснения и схема потока: [Освещение](api/lighting.md).
@@ -1061,7 +1227,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 ### Теневые функции
 
-Билд API v5 добавил в API паков настоящую систему солнечных/лунных теней движка — проекционные тени, следующие за солнцем, отбрасываемые блоками, игроками, мобами и предметами. Эти две функции **инжектируются в скомпилированный модуль каждого пака** (как `bloxdFragmentBlockPosition`) и числятся в таблице функций валидатора, но не в читаемом тексте заголовка.
+Билд API v5 добавил в API паков настоящую систему солнечных/лунных теней движка — проекционные тени, следующие за солнцем, отбрасываемые блоками, игроками, мобами и предметами. `bloxdShadow`, `bloxdAirShadow` и `bloxdAirShadowSteps` **инжектируются в скомпилированный модуль каждого пака** (как `bloxdFragmentBlockPosition`) и числятся в таблице функций валидатора, но не в читаемом тексте заголовка.
 
 #### bloxdShadow
 
@@ -1085,10 +1251,62 @@ fn bloxdAirShadow(t: f32) -> f32
 - Отбрасывают только блоки (игроки и мобы — нет), размытые до целых блоков; `t` ограничен 0–1
 - Рецепт: сэмплить несколько `t` вдоль луча взгляда и накапливать — [Тени](guides/shadows.md)
 
-#### bloxdShadowDirection
+#### bloxdAirShadowSteps
 
-Концептуально относится к теневым функциям, но живёт в читаемом заголовке — см. [Функции кадра](#bloxdshadowdirection).
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **Возвращает**: среднее `bloxdAirShadow((i + offset) / count)` для `i = 0 to count - 1`, **за один вызов** — короткая запись для световых столбов
+- Ограничение аргументов (дословно из описания валидатора): `offset` ограничивается 0–1, `count` — от 1 до 2²⁴
+- **Вызов возможен из**: surface / light-хуков
+- Рецепт: разбейте луч взгляда на `count` шагов и пусть один вызов `bloxdAirShadowSteps` сделает все сэмплы — проще, чем несколько вызовов `bloxdAirShadow`
+
+### Небо, облака и шум
+
+#### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **Возвращает**: цвет неба в заданном направлении — например, для отражений. То, что возвращает `bloxdSkyLight` под земным небом, или цвет скайбокса в играх, где он есть. Есть маленький диск солнца земного неба, но нет солнца, луны, звёзд и тумана, рисуемых поверх неба (в превью UI — один дневной цвет)
+- **Примечание**: где `bloxdSkyLight` делает discard, там же discard делает и вызывающий
+- **Вызов возможен из**: surface / light-хуков (**кроме `bloxdSkyLight`**) и функций, которые эти хуки вызывают
+
+#### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **Смысл**: задаёт, насколько этот пиксель неба покрыт, от 0 (ясно, дефолт) до 1; засчитывается последний вызов. Звёзды, солнце и луна видны только через оставшуюся чистой долю
+- **Вызов возможен из**: только хука неба (через `bloxdSky` ничего не делает)
+
+#### Функции шума (8)
+
+Заголовок даёт функции шума, читающие текстуру шума (`bloxdNoiseTexture` / `bloxdNoiseSampler` — привязывается движком). Вызывать можно из любого хука и из функций уровня модуля:
+
+| Функция | Сигнатура | Характеристики |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | гладкий value-шум; 4 независимых канала (каждый 0–1); повтор каждые 256 по x и y |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | случайные значения в целочисленных координатах (256 уровней); дешёвый хэш; повтор каждые 256 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D value-шум; повтор каждые 256 вдоль x, y и z |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` и его наклон (d/dx, d/dy) за одно чтение |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | симплексный (градиентный) шум с центром в 0,5, 0–1; повтор примерно каждые 209 по диагональным направлениям |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | 2D-симплекс, замощающий с периодом `period` (оба > 0); 2 независимых канала; бесшовные циклы |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D-симплекс; кратчайший повтор — около 34 по диагональным направлениям |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D-симплекс; бесшовные 2D-циклы со временем на окружности в z и w |
+
+#### Чтение текстуры облаков (3)
+
+Читают текстуру облаков, определяемую хуком `bloxdCloudTexture` (без него непригодны):
+
+| Функция | Сигнатура | Роль |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | значение текстуры облаков в этом текселе (с заворотом) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | знаковое расстояние, в текселях, до ближайшего текселя другого рода (не более ±16) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, считающий только тексели впереди — марш в эту сторону может пропустить свои следующие `|r| - 1` шагов |
 
 ### Специальные функции
 
@@ -1100,14 +1318,16 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **Возвращает**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **Вызов возможен только из**: surface / light-хуков (текстура глубины — FRAGMENT-only)
-- **Guard**: `#ifdef BLOXD_SCENE_DEPTH` (определён в жидкостных вариантах)
-- **Смысл**: непрозрачная грань позади этого фрагмента (террейн, видимый сквозь воду); `hit == false` для неба
-- **Переименование из v2**: `found` → `hit`
-- **Подробный разбор**: [История версий: v3](history/v3.md) и [Внутрянка движка](internals/rendering-pipeline.md)
+- **Guard**: оберните в `#ifdef BLOXD_SCENE_DEPTH` (определён в жидкостных вариантах)
+- **Смысл**: непрозрачная поверхность позади этого фрагмента (террейн, видимый сквозь воду); `hit == false` для неба
+- **Переименовано из v2**: `found` → `hit`
+- **Подробнее**: [История версий: v3](history/v3.md), «bloxdOpaqueBehind: the exact implementation» и [Внутрянка движка](internals/rendering-pipeline.md)
 
 ### См. также
 
-- [Освещение](api/lighting.md) · [API текстур](api/texture-api.md) · [Формат пака](api/pack-format.md)
+- Использование функций освещения и их порядка → [Освещение](api/lighting.md)
+- Текстурные функции → [API текстур](api/texture-api.md)
+- Раскладка uniform `bloxdPackInputs` → [Формат пака](api/pack-format.md)
 
 
 ---
@@ -1299,7 +1519,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## API текстур
 > Целевой API: 5 · Тип: техническая справка
 
-API для чтения собственных текстур игры: две функции, семейство именованных констант и четыре входных поля. Однострочник от самого заголовка: *"This face's texture. Compare with `bloxdTextureId*`."*
+API для чтения собственных текстур игры: три функции, семейство именованных констант и четыре входных поля. Однострочник от самого заголовка: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ### bloxdTexel
 
@@ -1333,8 +1553,8 @@ fn bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f
 #### Универсальный шаблон вызова
 
 ```wgsl
-// Работает в каждом пайплайне: на атласных гранях сэмплит запись атласа;
-// на моделях с собственной текстурой textureId равен 0 — сэмплится собственная текстура модели.
+// Works in every pipeline: on atlas faces it samples the atlas entry;
+// on own-texture models textureId is 0 and it samples the model's own texture.
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 
@@ -1351,11 +1571,25 @@ fn bloxdTextureSize(mipLevel: f32) -> vec2u
 `textureDimensions(textureAtlas0, <клампнутый mip>)`. Каждая текстура занимает один слой массива, поэтому это ещё и *размер в текселах любой отдельной текстуры на этом мипе* (все блочные текстуры одного уровня атласа имеют одинаковый квадратный размер).
 
 ```wgsl
-// тексел-выровненный ресемплинг для вида «пиксель-арт»
+// texel-aligned resampling for a "pixel-art" look
 let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+### bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **Аргументы**: те же, что у `bloxdTexel` (id текстуры, UV, уровень мипа)
+- **Возвращает**: тексел, который читает `bloxdTexel`, плюс окружающие его 3×3 — всего 9 сэмплов
+- **Вызов возможен только из**: surface / light-хуков
+
+`[(dy + 1) * 3 + dx + 1]` — тексел, отстоящий от `uv` на `dx`/`dy` текселов (`dx` / `dy` равны −1, 0 или 1); `[4]` — сам `uv`. Вместо чтения соседних текселов по одному вызову `bloxdTexel` за раз вы получаете их все одним вызовом.
+
+Используйте её для видов, построенных на разнице соседних текселов (выделение краёв на уровне текселов, детализация по контрасту яркости и т.п.).
 
 ### Собственные текстуры моделей (textureId: 0)
 
@@ -1372,7 +1606,7 @@ let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.textureId != 0u) {
-        // только грани, чья текстура живёт в атласе блоков (блочные модели)
+        // only faces whose texture lives in the block atlas (block models)
         let t = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
         out.colour = mix(out.colour, t.rgb, 0.2);
     }
@@ -1436,8 +1670,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 Движок не может узнать поворот конкретной текстуры (поворот — данные геометрии грани) и всегда использует значение фрагмента. Чтобы сэмплить другую текстуру нейтрально к повороту, поверните uv заранее на ту же четверть оборота, чтобы её погасить:
 
 ```wgsl
-// Нейтральный к повороту сэмплинг тексела: заранее поверните uv, чтобы контр-поворот
-// bloxdTexel (на textureRotation этой грани) погасился. Передавайте surface.textureRotation как r.
+// Rotation-neutral texel sampling: pre-rotate uv so bloxdTexel's counter-rotation
+// (by this face's textureRotation) cancels out. Pass surface.textureRotation as r.
 fn texelNeutral(id: u32, uv: vec2f, mip: f32, r: u32) -> vec4f {
     var turned = uv;
     if (r == 1u) {
@@ -1495,7 +1729,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     let d = distance(surface.position, bloxdEyePosition());
     if (d > 40.0 && surface.textureId != 0u) {
         let own = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel);
-        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // защита от деления
+        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // division guard
             let blur = clamp((d - 40.0) / 60.0, 0.0, 3.0);
             let t = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel + blur);
             out.colour = t.rgb / own.rgb * out.colour;
@@ -1522,8 +1756,9 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Константы
+> Целевой API: 5 · Статус: Analyzed (восстановлено дословно из живого заголовка)
 
-Заголовок даёт три константы (константы имён текстур `bloxdTextureId*` рассматриваются в [API текстур](api/texture-api.md)).
+Заголовок даёт четыре константы (константы имён текстур `bloxdTextureId*` рассматриваются в [API текстур](api/texture-api.md)).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -1531,6 +1766,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | Константа | Тип | Значение | Описание |
@@ -1538,6 +1776,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | пи |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (удобно для периодов) |
 | `bloxdChunkSize` | `i32` | 32 | блоков вдоль каждой стороны чанка |
+| `bloxdCloudTextureSize` | `i32` | 512 | текселей вдоль каждой стороны текстуры облаков ([Функции: чтение текстуры облаков](api/functions.md#чтение-текстуры-облаков-3)) |
 
 ### Использование
 
@@ -1567,7 +1806,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Примечание: `bloxdChunkSize` — это `i32`; при смешивании с плавающими числами приводите его через `f32(bloxdChunkSize)`.
+Примечание: `bloxdChunkSize` / `bloxdCloudTextureSize` — это `i32`; при смешивании с плавающими числами приводите их через `f32(bloxdChunkSize)`.
 
 ### См. также
 
@@ -1577,6 +1816,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Препроцессор
+> Целевой API: 5 · Статус: Analyzed (восстановлено из живого валидатора)
 
 Условная компиляция поддерживает только `#define NAME` (без значения) / `#ifdef` / `#ifndef` / `#else` / `#endif`. `#` ставится в начале строки (внутри функций — можно). Сопоставление имён флагов нечувствительно к регистру; при неверном имени в `#ifdef` сообщение об ошибке перечисляет официальный набор.
 
@@ -1595,11 +1835,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-Различия террейн / жидкость / модель — это **отдельные программы, а не макросы**: `#ifdef BLOXD_TERRAIN` не существует.
+Различия террейн / жидкость / модель / небо — это **отдельные программы, а не макросы**: `#ifdef BLOXD_TERRAIN` не существует.
 
 ### Удалённые макросы
 
@@ -1610,15 +1852,15 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 Паттерн миграции v4:
 
 ```wgsl
-// v4 (проваливает валидацию на v5)
+// v4 (fails validation on v5)
 #ifdef BLOXD_LIGHTING
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight { ... }
 #endif
 
-// v5 (после миграции)
+// v5 (migrated)
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
-    // ... обработка при включённом свете
+    // ... lighting-enabled processing
 }
 ```
 
@@ -1628,13 +1870,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(s);
     out.colour = out.colour * vec3f(1.0, 0.9, 0.8);
-    #ifdef BLOXD_ALPHA                          // террейн имеет alpha только в allow
+    #ifdef BLOXD_ALPHA                          // terrain has alpha only in allow
     out.alpha = s.alpha;
     #endif
     return out;
 }
 
-#ifndef BLOXD_STRICT                            // вершинным хукам этот guard нужен всегда
+#ifndef BLOXD_STRICT                            // vertex hooks always need this guard
 fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
     var out = bloxdDefaultVertex(v);
     out.position.y += sin(bloxdSeconds()) * 0.05;
@@ -1658,6 +1900,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## Ограничения и зарезервированные имена
+> Целевой API: 5 · Статус: Verified
 
 Что паки могут писать, и полные правила резервирования имён.
 
@@ -1671,7 +1914,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### Запрещено / предостережения
 
-- **Никаких текстур напрямую**: объявлять типы `texture_*` / `sampler` нельзя; чтение атласа идёт только через [`bloxdTexel`](api/texture-api.md). *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
+- **Никаких текстур напрямую**: объявлять типы `texture_*` / `sampler` нельзя; чтение атласа идёт только через [`bloxdTexel`](api/texture-api.md), шум — через функции шума, облака — через хук текстуры облаков. *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 - **`discard` запрещён в strict** — оберните в `#ifndef BLOXD_STRICT`
 - `@attributes` / `enable` / `requires` / `override` запрещены — нет `enable f16;`, поэтому **нет типов f16**
 - нет `@builtin`, поэтому `fragCoord` / `vertex_index` недоступны
@@ -1686,11 +1929,11 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### Префикс bloxd (общее правило)
 
-**Каждый идентификатор, совпадающий с `/^bloxd/i` (без учёта регистра), зарезервирован.** Единственные исключения — 9 имён хук-функций.
+**Каждый идентификатор, совпадающий с `/^bloxd/i` (без учёта регистра), зарезервирован.** Единственные исключения — имена хук-функций `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight` и `bloxdCloudTexture`.
 
 Формулировка валидатора, дословно:
 
-> *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»*
+> *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»*
 
 #### Пространство имён bloxdSp* (46 символов)
 
@@ -1710,7 +1953,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### Диагностики, которые вы реально увидите
 
-- *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»*
+- *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»*
+- *«X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky.»* (облачность задаётся вне хука неба)
 - *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 - *«X reaches bloxdTexel, which only surface and light hooks can use.»*
 - *«X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH.»*
@@ -2191,6 +2435,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
@@ -2896,10 +3141,13 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [Комбинирование с текстурными паками](guides/combinations.md) | сочетание с текстурными паками |
 | [Советы по отладке](guides/debugging.md) | диагностика «симптом → причина» |
 
+> Целевой API: 5
+
 
 ---
 
 ## Как работает освещение
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 
 Штатное освещение движка — «только умножение»: specular, fresnel, тепло-холодного разделения и полусферического окружения нет. Перестраивается вот что:
 
@@ -2923,7 +3171,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ## Тени
 > Целевой API: 5 · Тип: техническая справка
-> **С API v5**: добавлена настоящая API солнечных теней — `bloxdShadow()` (коэффициент тени 0–1; блоки, игроки, мобы и предметы отбрасывают тень и следуют за солнцем), `bloxdAirShadow(t)` (для световых столбов) и `bloxdShadowDirection()` (направление света). `keepCircleShadows` в pack.json позволяет сохранить и старые круглые тени. Подробности в [Функциях](api/functions.md).
+> **С API v5**: добавлена настоящая API солнечных теней — `bloxdShadow()` (коэффициент тени 0–1; блоки, игроки, мобы и предметы отбрасывают тень и следуют за солнцем), `bloxdAirShadow(t)` и `bloxdAirShadowSteps(offset, count)` (для световых столбов) и `bloxdShadowDirection()` (направление света). `keepCircleShadows` в pack.json позволяет сохранить и старые круглые тени. Подробности в [Функциях](api/functions.md).
 
 
 Три способа сделать «тени» в шейдер-паке и их пределы.
@@ -2936,6 +3184,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | Тени следуют за правками блоков в реальном времени | ◎ | LightEngine пересчитывает мгновенно — автоматически |
 | Холодный цвет теней / тёплый на солнце | ◎ | двухцветный сдвиг |
 | Тени, следующие за солнцем и луной | ◎ | `bloxdShadow()` |
+| Световые столбы / god rays в воздухе | ◎ | `bloxdAirShadow(t)` вдоль луча взгляда или `bloxdAirShadowSteps(offset, count)` — усредняет много сэмплов за один вызов (offset зажат в 0–1, count 1–2²⁴) |
 | Доступ к глубине карты теней | ✕ | API возвращает только итоговый коэффициент тени, но не данные глубины. |
 | Физическая полутень | ✕ | ограничена BFS-рассеиванием на воксельном разрешении |
 | AO в реальном времени (SSAO) | ✕ | только AO, запечённая в цвета вершин |
@@ -2994,6 +3243,7 @@ let lit = sunL * sky;
 ---
 
 ## Делаем воду естественной
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 Этот API не умеет сэмплить цвет сцены, поэтому это **псевдо-стилизация со смешением цвета по френелю и солнечными бликами, а не настоящее отражение/преломление** (математика глубины использует жидкостный `bloxdOpaqueBehind()` — рецепт поглощения по толщине находится ниже на этой странице). Сэмпл ниже сохраняет базовый цвет, слегка подмешивает небоподобный цвет на скользящих углах обзора и добавляет маленький блик, только когда солнце есть.
 
 ```wgsl
@@ -3058,6 +3308,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Проектирование ночных видов
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 
 Затемнение только теней оставляет готовый цвет движка (`engineColour`) ярким без солнца, и разрыв грань/тень выглядит неестественно. Гасите весь готовый цвет.
 
@@ -3088,6 +3339,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Модели и текстуры
+> Целевой API: 5 · Статус: Analyzed (восстановлено из заголовка и валидатора)
 
 Что рисуют и что читают новые Model-хуки v5.
 
@@ -3176,6 +3428,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Что могут и чего не могут шейдер-паки
+> Целевой API: 5 · Статус: Verified
 
 Потолок реализма шейдер-паков на одной странице: до чего доходит текущий API, что он принципиально не может, что условно, почему существуют эти пределы и какие заменители ближе всего. Прикиньте вид здесь, прежде чем строить его.
 
@@ -3184,7 +3437,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **Цвета, прозрачность и эмиссия, по граням** — три хука `Surface` возвращают цвет (плюс условные альфу и эмиссию) для террейна, жидкостей и моделей
 - **Полная пересборка освещения** — три хука `Light` и API освещения (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) выдают собственный рецепт движка в виде компонуемых функций ([Освещение](api/lighting.md))
 - **Тени, следующие за солнцем и луной** — `bloxdShadow()` возвращает итоговый коэффициент тени, рассчитанный движком; `bloxdAirShadow(t)` позволяет сэмплировать тень между камерой и фрагментом, а `bloxdShadowDirection()` возвращает направление света ([Тени](guides/shadows.md))
-- **Чтение собственных текстур игры** — `bloxdTexel()` сэмплит атлас блочных текстур и текстуры моделей ровно так, как это делает сэмплер движка ([API текстур](api/texture-api.md))
+- **Затенение на уровне блоков** — `skyLight` позволяет затемнять области под деревьями и крышами, но эта старая техника не вращается вслед за солнцем ([Тени](guides/shadows.md))
+- **Чтение собственных текстур игры** — `bloxdTexel()` сэмплит атлас блочных текстур и текстуры моделей ровно так, как это делает сэмплер движка ([API текстур](api/texture-api.md)); `bloxdTexelNeighbourhood()` читает окружение 3×3 за один вызов
+- **Цвет неба и облака** — Sky-хук `bloxdSkyLight` раскрашивает земное небо, а `bloxdCloudTexture` вместе с функциями облачной текстуры рисует облака ([Хуки шейдеров](api/hooks.md)); для отражений surface- и light-хуки могут вызывать `bloxdSky(direction)`
+- **Процедурные детали** — 8 функций шума (`bloxdValueNoise*` / `bloxdGradientNoise*`) в вашем распоряжении ([Функции](api/functions.md#небо-облака-и-шум))
 - **Эффекты на уровне моделей** — `flags` сообщает «это предмет в руке», «это выпавший предмет», «это игрок», «это полублок» ([Флаги](api/flags.md)); `localPosition` даёт координаты в локальной системе модели ([Структуры](api/structures.md))
 - **Блики зачарования и оверлеи вспышки урона** — `enchantTier` / `enchantColour` / `enchantSpeed` и `overlayColour` читаются и переопределяются ([Эффекты зачарования](recipes/enchant-effects.md))
 - **Время и анимация** — `bloxdSeconds()`, позиция в мире и направление солнца приводят всё в движение ([Время и анимация](recipes/animation.md))
@@ -3195,15 +3451,15 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 |---|---|
 | Попиксельно точные карты теней (тени, следующие за солнцем, полутень) | На текстуры глубины сослаться нельзя (жидкостный `bloxdOpaqueBehind()` — только геометрия, и как карта теней он непригоден). Затенение лучей света в хуки не подаётся |
 | SSAO | Нет доступа к глубине сцены (только запечённая мешером вершинная AO; жидкостная глубина для SSAO непригодна) |
-| SSR (отражения) | Цвета сцены нет. Только псевдо-виды с подмесом цвета неба через френель |
+| SSR (отражения) | Цвета сцены нет. `bloxdSky()` читает цвет неба в любом направлении, поэтому отражения, выводимые из неба, близки к настоящим; отражения террейна на террейне остаются псевдо |
 | Блум / глэр | Нет хука в постобработку |
 | Глубина резкости, хроматическая аберрация, зерно | Требуется полноэкранная постобработка |
-| Объёмный свет (god rays) | То же |
+| Настоящий объёмный свет (god rays) | Рендер рассеяния в воздухе требует полноэкранной постобработки. Приближённые световые столбы над террейном и водой — сэмплированием `bloxdAirShadow()` / `bloxdAirShadowSteps()` вдоль луча взгляда ([Тени](guides/shadows.md)) |
 | Свои PBR-карты (текстуры normal / roughness / metalness) | Паки не могут добавлять собственные текстуры — API только *читает* существующие текстуры игры через `bloxdTexel()`, и это обычные цветные текстуры без PBR-каналов. Псевдо-PBR-отклик можно лишь оценить по яркости цвета плюс `flags` ([API текстур](api/texture-api.md)) |
 | Подводная рефракция | Цвета сцены нет. Жидкостная глубина (`bloxdOpaqueBehind()`) даёт поглощение по толщине и проекцию дна ([Делаем воду естественной](guides/water.md)) |
 | Снятие / изменение подводной вуали (синий тинт) | Вуаль — эмиссивный полноэкранный квад, генерируемый из цвета/альфы определения жидкостного блока, в котором находится камера, и рисуемый вне пайплайнов хуков (самым передним), так что паки не могут менять ни её цвет, ни плотность |
 | Прямое подводное детектирование | Ни один вход не сообщает о погружении камеры, а fogStart / fogEnd / fogColour под водой не меняются, поэтому надёжного способа оценить подводность по fogAlpha и т.п. нет |
-| Изменение неба, облаков или самого солнечного диска | Хуки выполняются по граням на геометрии террейна / жидкостей / моделей; skybox не входит ни в один пайплайн хуков |
+| Изменение скайбоксов, самих солнца, луны и звёзд | Цвет земного неба и облачный покров можно менять через Sky-хук, но скайбоксы (`gloomy` / `interstellar`, …) и рисуемые поверх солнце, луна и звёзды не входят ни в один пайплайн хуков |
 
 ### Условные возможности
 
@@ -3219,7 +3475,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 1. **Нет цвета сцены** — хуки выполняются, пока рисуется каждая грань; текстуры фреймбуфера для чтения нет, поэтому SSR, рефракция и всё, что выводится из «что у меня за спиной», вычислено быть не может
 2. **Нет глубины сцены** — кроме геометрической пробы `bloxdOpaqueBehind()` только для жидкостей; SSAO и картам теней нужен полный буфер глубины
 3. **Нет постобработочной стадии** — после сборки кадра не выполняется ни один хук, поэтому у блума, DOF, аберрации, зерна и god rays нет точки входа
-4. **Нет доступа к небу** — skybox, облака и солнечный диск рисуются вне пайплайнов хуков, и ни один вход не описывает их сверх `bloxdSunDirection()`
+4. **Нет доступа к скайбоксам и солнцу, луне, звёздам** — цвет земного неба приходит через Sky-хук, а цвет неба в любом направлении — через `bloxdSky()`, но сами скайбоксы и рисуемые поверх солнце, луна и звёзды находятся вне пайплайнов хуков
 
 Подводная вуаль — частный случай той же структуры: это эмиссивный полноэкранный квад, рисуемый самым передним и генерируемый из определения жидкостного блока, внутри которого находится камера, — вне всякого пайплайна хуков.
 
@@ -3227,7 +3483,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 | Желаемое | Ближайший подход со стороны пака |
 |---|---|
-| Отражения | Взвешенное по френелю смешение к небоподобному цвету + солнечный блик ([Делаем воду естественной](guides/water.md)) |
+| Отражения | Взвешенное по френелю смешение к цвету неба из `bloxdSky()` + солнечный блик ([Делаем воду естественной](guides/water.md)) |
 | PBR-материалы | Оценка спекуляра/шероховатости по яркости + классы материалов по `flags` ([Цвета](recipes/colors.md), [Реализм](recipes/realism.md)) |
 | Блум / свечение | Выход emission — честно аддитивное свечение, но по граням, а не постобработочное размытие ([Свечение (emission)](recipes/emission.md)) |
 | Ambient occlusion | Запечённая мешером вершинная AO уже есть в `surface.colour`; затемнение по skyLight заодно работает как AO в крупном масштабе ([Тени](guides/shadows.md)) |
@@ -3259,6 +3515,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Производительность
+> Целевой API: 5 · Статус: Verified (практика на основе замеров)
 
 Хуки пака выполняются на каждом фрагменте (на всех пикселях террейна / жидкостей / моделей), поэтому решения по стилю заметно двигают частоту кадров.
 
@@ -3289,7 +3546,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **Используйте мипы** — `bloxdTexel(id, uv, mipLevel + 1.0)` даёт усреднение на ¼ разрешения ([разобранные примеры](api/texture-api.md#разобранные-примеры))
 4. **Для правок цвета предпочитайте surface-хуки** — light-хук — финальная стадия по всем пикселям
 5. **Добавляйте детализацию постепенно и сравнивайте FPS** ([тестирование](guides/testing.md))
-6. **Guard'ы `#ifdef` не экономят время выполнения** — варианты — это единицы компиляции; экономия времени выполнения приходит от флагов и дистанции
+6. **Guard'ы `#ifdef` не экономят время выполнения** — 8 вариантов — это единицы компиляции; экономия времени выполнения приходит от флагов и дистанции
 
 ### Замеры
 
@@ -3305,10 +3562,11 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Чеклист тестов в игре
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 Успех компиляции и «хороший вид» — разные вещи. Проверяйте в этом порядке:
 
 1. **Загрузка:** `pack.json` лежит в корне ZIP. Сразу после выбора показывается `Ready. Reload the page to use it.`, и пак становится активным **после перезагрузки страницы**; затем подтвердите `Ready to use`. Сохранённые паки автоматически перепроверяются при следующей загрузке страницы: всякий раз, когда spec-заголовок на стороне движка обновляется, содержимое заголовка сверяется по отпечатку (успех — остаётся как есть / провал — помечается как blocked), так что сломанный старый пак никогда не остаётся тихо активным.
-2. **6 вариантов:** без пропусков типовых guard'ов по strict / allow, свет вкл / выкл, террейн / жидкость. Даже если игра использует лишь часть условий, дистрибутивные паки должны исходить из всех 8.
+2. **8 вариантов:** без пропусков типовых guard'ов по strict / allow × террейн / жидкость / модель / небо. Даже если игра использует лишь часть условий, дистрибутивные паки должны исходить из всех 8.
 3. **День:** цвета не выжжены по каждому материалу (трава, камень, песок, дерево); естественный контраст светлого/тёмного между верхом и боками.
 4. **Ночь:** сравните те же материалы при прежнем дневном свете, в тени и вблизи факелов. Если остаются только освещённые грани — подстройте затухание экспозиции; если темно всё — подстройте защиту локального света.
 5. **Вода:** смотрите по отдельности сверху, под скользящими углами, у берегов, из-под воды и ночью. Поведение alpha и подводный вид зависят от композитинга игры — никогда не судите по одной точке обзора. Под водой вуаль из определения жидкости кроет поверх всего (см. [Что могут и чего не могут шейдер-паки](guides/constraints.md#подводная-реальность)), поэтому различия паков видны в основном на поверхности воды и на террейне сквозь вуаль.
@@ -3327,6 +3585,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Комбинирование с текстурными паками
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 
 Так как паки не могут добавлять или сэмплить текстуры, не пытайтесь решить мелкие рельефы материалов или картинки неба одними шейдерами. Публичный репозиторий текстурных паков для Bloxd.io [Bloxdy/texture-packs](https://github.com/Bloxdy/texture-packs) ведёт текстуры, скайбоксы, модели и т.д. другим путём. Это не официальная спецификация API шейдер-паков — пример ресурсов другой системы, используйте как справку.
 
@@ -3340,6 +3599,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Советы по отладке
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 - Слишком светлые пещеры → не хватает нелинейной кривой `skyLight` (рецепт пещер R2 / R9.9)
 - Выжженные дни → снижайте экспозицию до ACES
 - Слишком тёмные ночи → обеспечьте минимальный ambient (ночной `skyLightColour` по предпосылке почти чёрный)
@@ -3356,7 +3616,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Рецепты
-Примеры кода, ориентированные на конкретные цели. Сторона «как это устроено» живёт в [Руководствах](guides/). Всё здесь портировано на словарь v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) и защищено guard'ами, чтобы проходить 6 вариантов (strict × террейн / жидкость / модель).
+Примеры кода, ориентированные на конкретные цели. Сторона «как это устроено» живёт в [Руководствах](guides/). Всё здесь портировано на словарь v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) и защищено guard'ами, чтобы проходить 8 вариантов (strict / allow × террейн / жидкость / модель / небо).
 
 ### Карта
 
@@ -3374,10 +3634,13 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [Шейдеры моделей](recipes/model-shaders.md) | v5 — предметы в руках, скины, покачивание растений |
 | [Эффекты зачарования](recipes/enchant-effects.md) | v5 — удаление, усиление и перекраска блеска |
 
+> Целевой API: 5 · Статус: Verified (порты исходных рецептов на v5 — перед дистрибуцией всё же проверьте компиляцией в игре)
+
 
 ---
 
 ## Цвета
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 
 ### Один оттенок (самое базовое)
 
@@ -3458,6 +3721,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## Рецепты освещения (light)
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 ### S-кривая контраста
 
 ```wgsl
@@ -3570,6 +3834,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Рецепты свечения (emission)
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
+
 > `emission` добавляется после расчёта освещения, но штатная обработка **ослабляет его на `fogVisibility`. В полностью затуманенной дали свечение тоже гаснет. Чтобы светилось издалека, не добавляйте в emission — добавляйте напрямую как `out.colour += ...` внутри light-хука** (engineColour уже затуманен, так что вдали свет ложится поверх цвета тумана)
 
 ### Пульсирующие лампы (дышащие факелы)
@@ -3620,6 +3886,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Координаты
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 ### Мировые координаты
 
 ```wgsl
@@ -3673,6 +3940,8 @@ let fresnel = pow(1.0 - facing, 3.0);
 ---
 
 ## Рецепты времени (анимация)
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
+
 > `bloxdSeconds()` заворачивается каждые 3600 секунд (1 час). Это прошедшее время шейдера без гарантии синхронизации с солнцем/днём-ночью игры. Для видимой периодической анимации годится, но для определения настоящей ночи предпочитайте `bloxdSunDirection()` и lighting-входы.
 
 ### Цикл день-ночь (1 сутки в час)
@@ -3711,6 +3980,7 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## Рецепты жидкостей
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 ### Рябящаяся поверхность (мерцание цвета)
 
 ```wgsl
@@ -3771,6 +4041,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Рецепты вершин (только allow)
+> Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 > Всё оборачивайте в `#ifndef BLOXD_STRICT`.
 > Точные условия (список allow-игр; Custom Games — strict) см. [Режимы применения по играм](internals/policy.md)
 
@@ -3835,6 +4106,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## Математический инструментарий
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
 ```wgsl
 // мягкое квантование 0..1 (n ступеней)
 fn pack_bands(x: f32, n: f32) -> f32 { return floor(x * n) / n; }
@@ -3864,6 +4136,8 @@ let phase = t * 0.15;
 ---
 
 ## Реалистичные рецепты
+> Целевой API: 5 · Статус: Verified (портировано под текущий API — рекомендуется перепроверить на устройстве)
+
 > Физические рецепты для «пересборки ванильного вида из материалов». Сначала предпосылки:
 > 1. **Light-хук вызывается на финальной стадии фрагмента**. Возвращённый цвет становится итоговым как есть. **Туман накладывайте сами** (R9.10)  
 > 2. **Штатное освещение движка — только умножение**. Спекуляр / френель / тепло-холодное разделение / полусферическое окружение строятся с нуля  
@@ -4163,6 +4437,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Шейдеры моделей
+> Целевой API: 5 · Статус: Analyzed (написано по спецификации заголовка v5)
 
 Рецепты на Model-хуках v5 и новых флагах для **отборов «на что я смотрю», которые до v5 были невозможны**. Основы: [Модели и текстуры](guides/models.md).
 
@@ -4314,6 +4589,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## Эффекты зачарования
+> Целевой API: 5 · Статус: Analyzed (восстановлено из живого заголовка)
 
 v5 открыла пайплайн зачарования и на входах, и на выходах. Рецепты управления блеском зачарованных предметов и брони с сохранением математики движка.
 
@@ -4458,6 +4734,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | Медленно / отбракован проверкой на устройстве | [Производительность](troubleshooting/performance.md) |
 | Право, безопасность, частые вопросы | [FAQ](troubleshooting/faq.md) |
 
+> Целевой API: 5 · Статус: Verified (сообщения записаны дословно с живого валидатора и загрузчика)
 
 ### Где появляются ошибки
 
@@ -4534,6 +4811,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Ошибки версии API
+> Целевой API: 5 · Статус: Verified (дословно из живого словаря i18n)
 
 Ошибки, связанные с `apiVersion`. Текущая игра принимает **только `5`**.
 
@@ -4625,6 +4903,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### Пак отбрасывается при входе в игру / проверка на устройстве не завершается
 
 - **Причина**: проверка на устройстве провалилась или упёрлась в принудительный таймаут 60 секунд (`skipped`) — частое на слабых устройствах и в тяжёлых мирах
+- **Проверка**: просмотрите утечки типовых guard'ов по всем 8 вариантам ([Проблемы отдельных вариантов](troubleshooting/variants.md))
 - **Исправление**: сократите тяжёлую вершинную работу и сложные циклы; см. [Производительность](troubleshooting/performance.md)
 
 ### Смотрите также
@@ -4647,13 +4926,13 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **Причина**: идентификатор, начинающийся с `bloxd` (регистр не важен)
-- **Исправление**: переименуйте (напр. `packTint`). Разрешены только 9 имён хуков
+- **Исправление**: переименуйте (напр. `packTint`). Разрешены только имена хуков (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`)
 - **Профилактика**: префиксуйте свои имена `pack` / `my` и т.п.
 
 ### "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **Причина**: прямая ссылка на uniform
-- **Исправление**: работайте с ним через функции заголовка ([Формат пака](api/pack-format.md#кадровый-uniform-bloxdpackinputs))
+- **Исправление**: работайте с ним через функции заголовка ([Формат пака](api/pack-format.md#uniform-пака))
 
 ### "... reaches bloxdTexel, which only surface and light hooks can use."
 
@@ -4698,7 +4977,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## Проблемы отдельных вариантов
 > Целевой API: 5 · Статус: Verified
 
-Проблемы, возникающие только в некоторых из 6 вариантов (`strict|allow` × `terrain|liquid|model`). v5 убрала ось освещения (старый `BLOXD_LIGHTING`), и загрузчик валидирует **все 6 вариантов разом** при загрузке.
+Проблемы, возникающие только в некоторых из 8 вариантов (`strict|allow` × `terrain|liquid|model|sky`). v5 убрала ось освещения (старый `BLOXD_LIGHTING`), и загрузчик валидирует **все 8 вариантов разом** при загрузке.
 
 ### Загружается только в не-strict играх / отключается в strict
 
@@ -4733,9 +5012,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **Причина**: до v5 было вне области действия; теперь нужны хуки `bloxdModel*`
 - **Исправление**: объявите `bloxdModelSurface` / `bloxdModelLight` ([руководство по моделям](guides/models.md))
 
-### О валидации 6 вариантов
+### О валидации 8 вариантов
 
-Загрузчик валидирует **все 6 вариантов разом** при загрузке (ось освещения больше не компилируется отдельно). Даже если игра использует лишь часть условий, распространяемые паки должны предусматривать все шесть.
+Загрузчик валидирует **все 8 вариантов разом** при загрузке (ось освещения больше не компилируется отдельно). Даже если игра использует лишь часть условий, распространяемые паки должны предусматривать все восемь.
 
 | Вариант | Определённые макросы |
 |---|---|
@@ -4864,6 +5143,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### Сырые id сломались после обновления игры
 
 - **Причина**: **id — это снимки**: по измерениям, 334 из 905 выживших имён сменили id между двумя билдами
+- **Исправление**: пишите `bloxdTextureIdLava`, а не `19` ([имена — это API](api/texture-catalog.md#как-читать))
 
 ### Смотрите также
 
@@ -4927,6 +5207,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## Проблемы моделей
+> Целевой API: 5 · Статус: Analyzed (новая территория v5)
 
 Вопросы вокруг новых модельных хуков v5.
 
@@ -5054,6 +5335,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 #### В. Изменится ли API ещё раз?
 
+Внутрянка движка может меняться с обновлениями — страницы, зависящие от внутренней структуры, собраны в категории «Внутренности движка и исследования». Сохранённые паки перепроверяются автоматически при изменениях заголовка или реестра ([Совместимость](api/compatibility.md#повторная-проверка-сохранённых-паков)).
 
 #### В. А как насчёт раздач «cinematic shader»?
 
@@ -5063,6 +5345,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - Это неофициальное руководство, не отражающее мнения разработчиков. API может измениться без предупреждения
 - Создано с помощью ИИ; точность не гарантируется. Проверяйте по фактическому поведению в игре
+- Измеренные значения (id текстур и т.п.) — снимки конкретных билдов и меняются между билдами ([имена — это API](api/texture-catalog.md#как-читать))
 
 ### Смотрите также
 
@@ -5107,7 +5390,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **Содержимое `l.ambient`** — это `material.ambient × sceneAmbient`, различающееся по материалам. Сценовая сторона привязана к графической настройке «Ambient Lighting Intensity» (дефолт 0.5) — никогда не программируйте фиксированные дефолты
 - **Сценовые направленные огни — сетап из двух источников**: ламбертова сумма главного (направление из позиции солнца в настройках неба, интенсивность 1.0) и заполняющего (направление `[-0.5, -1, -1]`, интенсивность 0.35) приходит как `l.directional`. Заполняющий направлен вниз, так что верхним граням он ничего не даёт, но выцепляет обращённые вниз поверхности (потолки пещер и т.п.). Террейн учитывает только лампы, добавленные в `_initScene`; лампы, добавленные в сцену после запуска, игнорируются террейном и блочными моделями (об этом говорит официальное предупреждающее сообщение)
 - **`bloxdSeconds()` — на самом деле `performance.now()`**: аптайм браузера, завёрнутый на 1 час. Не связано с днём/ночью в игре и прошедшим временем мира. Для анимации, синхронной с игровыми часами, оценивайте время по азимуту `bloxdSunDirection()` в мирах с циклом день/ночь
-- **Функции заголовка читают один uniform**: движок размещает 64-байтный uniform `bloxdPackInputs` на `@group(3) @binding(0)` (5 слотов — seconds / lit / renderOffset / sunDirection / eyePosition, little-endian), а `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` соответствуют чтению этих слотов ([Формат пака: кадровый uniform](api/pack-format.md#кадровый-uniform-bloxdpackinputs)). Пак не может писать в этот uniform, а поскольку WGSL пака и движка склеиваются в единый модуль, объявить тот же group/binding самостоятельно тоже нельзя. `@group(3) @binding(1)` несёт текстуру глубины сцены для жидкостей, а `@binding(2)` — storage-буфер `bloxdSpTextureLayers`
+- **Функции заголовка читают один uniform**: движок размещает 80-байтный uniform `bloxdPackInputs` на `@group(3) @binding(0)` (6 слотов — seconds / lit / renderOffset / sunDirection / eyePosition / shadowDirection, little-endian), а `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` / `bloxdShadowDirection()` соответствуют чтению этих слотов ([Формат пака: uniform пака](api/pack-format.md#uniform-пака)). Пак не может писать в этот uniform, а поскольку WGSL пака и движка склеиваются в единый модуль, объявить тот же group/binding самостоятельно тоже нельзя. `@group(3) @binding(1)` несёт текстуру глубины сцены для жидкостей, а `@binding(2)` — storage-буфер `bloxdSpTextureLayers`
 - **Вершинные данные строит мешер (Web Worker)**: блочный террейн идёт интерливингом по 28 байт на вершину (32 байта при включённом атласе) — позиция = float32×3 / нормаль = знаковый 8-битный целый ×4 / цвет = нормализованный 8-битный целый ×4 (суть `s.colour` — tint × AO запекается в 8 бит на стадии мешера, поэтому разделить или восстановить это на стороне пака принципиально невозможно) / UV = float32×2 / atlasIndex = float32. Лишь уровни света едут отдельным 4-байтным вершинным буфером (измеренные значения: [реестр данных движка](internals/engine-data.md)). Вершины рисуются instancing'ом по чанкам
 - Мелкие шахматки на границах чанков при загрузке — чанк-фейд screen-space Bayer 4×4 dither движка, а не баги пака (можно отключить графической настройкой `chunkFadeIn`)
 - **`mod` — зарезервированное слово**: отклоняется с ошибкой `pack.wgsl:3 'mod' is a reserved word in WGSL.` Остатки пишите оператором `%`
@@ -5205,7 +5488,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - `BloxdLightIn` получил `diffuse` / `emissive`, а `bloxdShading()` заново собирает отклик материала ([Освещение](api/lighting.md))
 - доставка `localPosition` (`bloxdSpItemLocalPosition`), входов зачарования (`bloxdSpEnchant`) и `overlayColour` ([Рендеринг моделей](internals/model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (инвертирован)
-- программа Model вошла в матрицу вариантов (3 программы × 2 режима = 6 вариантов)
+- программа Model вошла в матрицу вариантов, а следом — программа Sky, рисующая земное небо (`shaderPackSky` — хук `bloxdSkyLight`), плюс запекание текстуры облаков (`bloxdCloudTexture`) (4 программы × 2 режима = 8 вариантов). Скайбоксы и солнце, луна и звёзды по-прежнему рисуются без хуков
 
 ### Что питает BloxdLightIn (по полям)
 
@@ -5240,10 +5523,12 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - Флаги (BloxdFlags) → [Флаги](api/flags.md)
 - Блока `bloxdTextureId*` в этом заголовке **нет** — он генерируется для каждого пака из упомянутых имён ([API текстур](api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` помечает условные поля ([Препроцессор](api/preprocessor.md))
-- Отличия от заголовка v4 (6 021 Б) → [История версий: v5](history/v5.md)
+- Функции шума (bloxdValueNoise* / bloxdGradientNoise*) → [Функции](api/functions.md#небо-облака-и-шум)
+- Отличия от v4 → [История версий: v5](history/v5.md)
 - Как валидируется заголовок (HEADER_VERSION) → [Валидация шейдеров](internals/shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -5272,10 +5557,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -5318,6 +5601,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -5405,6 +5906,35 @@ struct BloxdOpaqueBehind {
     distance: f32,   // From the camera; 0 when !hit.
 }
 
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {
     return BloxdVertex(vertex.position);
 }
@@ -5478,7 +6008,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### Этапы
 
 1. **Лимиты загрузчика** (форма zip / pack.json) → [Формат пака](api/pack-format.md)
-2. **Статическая валидация (анализатор)** — эта страница; синтаксис, типы, зарезервированные имена, контракты хуков по всем 6 вариантам
+2. **Статическая валидация (анализатор)** — эта страница; синтаксис, типы, зарезервированные имена, контракты хуков по всем 8 вариантам
 3. **Настоящая компиляция в браузере** → [Компиляция WGSL](internals/wgsl-compilation.md)
 4. **Рантайм-перепроверка при входе в игру** — реально компилирует каждый существующий материал террейна (строже проверки на экране настроек); провал отбрасывает пак для этой игры
 
@@ -5492,6 +6022,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -5504,7 +6040,7 @@ const Jq = new Map([
 
 ### Диагностики зарезервированных имён
 
-- **общее правило `/^bloxd/i`**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»*
+- **общее правило `/^bloxd/i`**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»*
 - **прямые объявления texture/sampler**: *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 
 ### Разрешение имён текстур и диагностики
@@ -5532,11 +6068,11 @@ const Jq = new Map([
 
 ### HEADER_VERSION
 
-`HEADER_VERSION` — это `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (ведущее целое 8 → 9 начиная с v4). Два суффикса fnv1a32 снимают отпечаток материала заголовка и отсортированного реестра имя-id. Повторная валидация сохранённых паков использует этот отпечаток, чтобы решить «нужна перепроверка» ([Совместимость](api/compatibility.md#перепроверка-сохранённых-паков-нужна-перепроверка)).
+`HEADER_VERSION` — это `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (ведущее целое 8 → 9 начиная с v4). Два суффикса fnv1a32 снимают отпечаток материала заголовка и отсортированного реестра имя-id. Повторная валидация сохранённых паков использует этот отпечаток, чтобы решить «нужна перепроверка» ([Совместимость](api/compatibility.md#повторная-проверка-сохранённых-паков)).
 
 ### Стабы валидации
 
-Код, прошедший статическую валидацию, получает синтезированный стаб-код перед настоящей проверкой браузерным WGSL: `var<private> bloxdValidationP: vec4f` плюс `bloxdValidateVertex` / `bloxdValidateFragment` — таблица стабов типов (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) строит входные структуры и вызывает хуки. Подробности: [Компиляция WGSL](internals/wgsl-compilation.md).
+Код, прошедший статическую валидацию, получает синтезированный стаб-код перед настоящей проверкой браузерным WGSL: `var<private> bloxdValidationP: vec4f` плюс `bloxdValidateVertex` / `bloxdValidateFragment`, а также вычислительный шейдер текстуры облаков `bloxdValidateSkyCells` — таблица стабов типов (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) строит входные структуры и вызывает хуки. Подробности: [Компиляция WGSL](internals/wgsl-compilation.md).
 
 ### Смотрите также
 
@@ -5645,7 +6181,7 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 
 ### Правило на уровне пака
 
-Шире, чем это пространство имён: **всё, что совпадает с `/^bloxd/i` (без учёта регистра)**. Объявлять можно только 9 имён хук-функций ([Ошибки валидации](troubleshooting/validation.md)).
+Шире, чем это пространство имён: **всё, что совпадает с `/^bloxd/i` (без учёта регистра)**. Объявлять можно только имена хук-функций `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` и `bloxdSkyLight` / `bloxdCloudTexture` ([Ошибки валидации](troubleshooting/validation.md)).
 
 Идентификаторы с префиксом `bloxdTextureId` разрешаются как имена текстур — со своим отдельным семейством ошибок ([Проблемы текстур](troubleshooting/textures.md)).
 
@@ -5741,7 +6277,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### Лестница кадров анимации
 
-Анимированные текстуры (42 семейства) продвигаются с фиксированными для каждого семейства интервалами (200 / 250 / 300 мс — колонка интервалов в [каталоге текстур](api/texture-catalog.md#семейства-анимации-43-имени)). Передача id семейства анимации в `bloxdTexel` сэмплит текущий кадр.
+Анимированные текстуры (имена с пометкой «anim» в [каталоге текстур](api/texture-catalog.md)) продвигаются с фиксированными для каждого семейства интервалами (200–800 мс). Передача id семейства анимации в `bloxdTexel` сэмплит текущий кадр.
 
 ### Настройки сэмплера
 
@@ -5836,8 +6372,8 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 | Параметр | Спецификация |
 |---|---|
 | Версия API | `5` |
-| Хуки | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| Варианты | 6 (allow / strict × terrain / liquid / model) |
+| Хуки | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), плюс хук текстуры облаков `bloxdCloudTexture` |
+| Варианты | 8 (allow / strict × terrain / liquid / model / sky) |
 | Макросы | `BLOXD_STRICT`, `BLOXD_ALPHA`, `BLOXD_SCENE_DEPTH`. Макрос `BLOXD_LIGHTING` недоступен |
 | Uniform пака | 80 байт. Смещения полей приведены в [Формате пака](api/pack-format.md) |
 | Текстуры | Используйте именованные константы вида `bloxdTextureId<Name>`. Не фиксируйте числовые ID |
@@ -5857,8 +6393,11 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### Основные возможности API v5
 
-- `bloxdShadow()` и `bloxdAirShadow(t)` предоставляют сведения о тенях от солнечного и лунного света.
+- `bloxdShadow()` и `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` предоставляют сведения о тенях от солнечного и лунного света.
 - `bloxdShadowDirection()` возвращает направление света, отбрасывающего тень.
+- Sky-хук `bloxdSkyLight` раскрашивает земное небо, а `bloxdCloudTexture` вместе с функциями облачной текстуры рисует облака; для отражений surface- / light-хуки могут вызывать `bloxdSky(direction)`.
+- 8 функций шума (`bloxdValueNoise*` / `bloxdGradientNoise*`) строят процедурные детали.
+- `bloxdTexelNeighbourhood` читает окружение 3×3 вокруг тексела за один вызов.
 - Установите необязательное поле `keepCircleShadows` в `pack.json` в значение `true`, чтобы сохранить привычные круглые тени при использовании API теней.
 - Проверяйте освещение во время выполнения через `bloxdLit()`; макрос `BLOXD_LIGHTING` не поддерживается.
 
@@ -5985,7 +6524,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | v2 | [v2](history/v2.md) | Переименование идентификаторов, `blockId` и доступ к глубине сцены |
 | v3 | [v3](history/v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau` и хуки Liquid |
 | v4 | [v4](history/v4.md) | API текстур и ограничения strict-игр |
-| **v5** | [v5](history/v5.md) | **Текущая** — `BloxdFlags`, хуки Model, API освещения и теней |
+| **v5** | [v5](history/v5.md) | **Текущая** — `BloxdFlags`, хуки Model, API освещения и теней, API неба/облаков/шума и внутриигровой листинг |
 
 ### Обработка старых версий
 
@@ -6030,7 +6569,7 @@ v1 был первым API шейдер-паков. v2 переименовал 
 3. [§33 Куда переехали удалённые поля](history/v2.md)
 4. [§37 Чек-лист v1 → v2](history/v2.md)
 
-Затем примените v3 → v4 → v5 по порядку ([быстрый путь](history/index.md#быстрый-путь-к-чек-листу)).
+Затем примените v3 → v4 → v5 по порядку ([быстрый путь](history/index.md#пути-миграции)).
 
 ### Связанное
 
@@ -6794,7 +7333,7 @@ struct BloxdFlags {
 ```wgsl
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
-    // Осветляем всё, что держит локальный игрок, — и ничего больше.
+    // Brighten whatever the local player is holding, nothing else.
     if (surface.flags.held) {
         out.colour *= 1.15;
     }
@@ -6931,8 +7470,8 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ```wgsl
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
-    // Обёрнутый полу-Ламберт: мягко, обратная грань никогда не полностью тёмная.
-    let nDotL = light.directional; // уже суммированный ламбертов член
+    // Half-Lambert wrap: soft, never fully dark on the back face.
+    let nDotL = light.directional; // already the summed Lambert term
     let wrapped = nDotL * 0.5 + 0.5;
     let shaded = saturate(wrapped * light.diffuse + light.emissive + light.ambient);
     let colour = max(shaded * bloxdWorldLight(light), vec3f(0.0));
@@ -6950,9 +7489,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 Функции эпохи v4, выжившие без изменений: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, плюс весь текстурный API (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79 перемеряет реестр) и `BloxdOpaqueBehind` / `bloxdSceneDepth` со своей семантикой жидкостных вариантов.
 
-### 76. Дефолтный пак поставляется со всеми девятью хуками
+### 76. Дефолтный пак поставляется со всеми десятью хуками
 
-Шаблон, с которого начинается каждый новый пак, теперь включает световые хуки — шаблон v4 содержал шесть (vertex+surface на программу) и оставлял световые хуки на копирование из документации. Шаблон v5, дословно и целиком (1 633 байта как поставляется):
+Шаблон, с которого начинается каждый новый пак, теперь включает световые хуки — шаблон v4 содержал шесть (vertex+surface на программу) и оставлял световые хуки на копирование из документации. Sky-хук (§79) присоединился позже, доведя их число до десяти. Текущий шаблон v5, дословно и целиком:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -7005,6 +7544,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 Комментарии — новая формулировка, и их стоит прочитать как документацию модели удаления: *«Modify the return values to start building a shader pack. If you delete a hook, the default is used instead.»* Заметка про жидкость тоже изменилась — v4 говорила «If deleted, water uses your terrain hooks instead», v5 говорит «To share code with another hook, define a function and call it from both places» — а заметка про strict теперь объясняет `#ifndef` одним предложением: *«Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there.»*
@@ -7019,7 +7564,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 5. **Решите, что делать с новыми входами/выходами** *(опционально)*: `flags.slab/stairs/flat/placed/held/dropped/thrown/lifeform` (§71), `localPosition` (§72), квартет зачарования + `overlayColour` (§72–§73). Сквозной пропуск через `bloxdDefaultSurface` в точности сохраняет вид v4.
 6. **Примите помощников рецепта движка** *(опционально, но рекомендуется)*: замените самодельный цвет света на `bloxdLitColour(surface, light)` — или комбинируйте с `bloxdShading` / `bloxdWorldLight` (§74) — затем добавьте `surface.emission` и `bloxdApplyFog`, как делает `bloxdDefaultLight`.
 7. **Strict-аудит** (без изменений с v4): `#ifndef BLOXD_STRICT` вокруг вершинных хуков и любого достижимого `discard`.
-8. **Проверка компиляцией в игре**: загрузчик валидирует все **6** вариантов разом (strict × террейн/жидкость/модель — ось освещения больше не компилируется отдельно, §74). Затем глазами проверьте одну allow-игру и одну strict-игру.
+8. **Проверка компиляцией в игре**: загрузчик валидирует все **8** вариантов разом (strict × террейн/жидкость/модель/небо — ось освещения больше не компилируется отдельно, §74, §79). Затем глазами проверьте одну allow-игру и одну strict-игру.
 9. **Поднимите метаданные собственной версии и перераспространите**: сохранённые v4-копии на машинах игроков молча неактивны (§69), и почему — объясняет только вкладка настроек.
 
 #### 77.1 Полный порт v4 → v5, до и после
@@ -7027,7 +7572,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 Компактный v4-пак — «зелёный тинт + усиление ручного света» — в том виде, в каком он падает сегодня, и в портированном:
 
 ```wgsl
-// ---- v4 (проваливает валидацию на API v5) ----
+// ---- v4 (fails validation on API v5) ----
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if ((surface.blockFlags & bloxdBlockFlagVegetation) != 0u) {
@@ -7042,14 +7587,14 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 #ifdef BLOXD_LIGHTING
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     var out = bloxdDefaultLight(surface, light);
-    out.colour += light.heldLight * 0.15; // свечение рядом с источником света в руке
+    out.colour += light.heldLight * 0.15; // glow near a held light source
     return out;
 }
 #endif
 ```
 
 ```wgsl
-// ---- v5 (порт; поведение на экране идентично) ----
+// ---- v5 (ported; identical on-screen behaviour) ----
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.vegetation) {
@@ -7075,7 +7620,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05; // лёгкий подъём мировых сущностей, руки исключены
+        out.colour *= 1.05; // subtle world-entity lift, hands excluded
     }
     return out;
 }
@@ -7086,6 +7631,34 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **`bloxdChunkSize` присоединяется к заголовку** — `const bloxdChunkSize: i32 = 32;` («Blocks along each side of a chunk»). Прежде магическое число на стороне движка; теперь именованная константа, по которой можно ветвиться. `bloxdPi`/`bloxdTau` без изменений.
 - **Секция кадровых функций заголовка получила общий комментарий** — «These functions return the same value for the entire frame» (v4: «return 1 value per frame, the same for every call site») — чистая переформулировка.
 - **Y-производные автоматически инвертируются в коде пака.** Анализатор переписывает каждый вызов `dpdy`, `dpdyCoarse` или `dpdyFine` в `(-dpdy(...))` — ось y экранных координат направлена вниз, поэтому инверсия приводит «производную по направлению вверх» в соответствие с интуицией. Вы пишете `dpdy(h)` в ожидании «как меняется h при движении вверх»; сгенерированный код несёт инверсию за вас. `dpdx` и семейство `fwidth` не затрагиваются. (Измерено в проходе перезаписи токенов валидатора; семейство dpdy явно перечислено как множество инверсии.)
-- **Диагностики имён текстур получили движок написаний.** Имя, которое начинается с `bloxdTextureId`, но не разрешается, теперь получает подсказку на Левенштейне: *«'X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?»* — плюс специальные сообщения для написаний кадров (*«names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates.»*) и повёрнутых написаний (*«names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it.»*). Общее правило резервирования повторено в диагностиках: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»* и *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
+- **Диагностики имён текстур получили движок написаний.** Имя, которое начинается с `bloxdTextureId`, но не разрешается, теперь получает подсказку на Левенштейне: *«'X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?»* — плюс специальные сообщения для написаний кадров (*«names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates.»*) и повёрнутых написаний (*«names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it.»*). Общее правило резервирования повторено в диагностиках: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»* (список исключений вырос вместе со Sky-хуком) и *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 - **Эмитируются только используемые константы текстур.** Блок `bloxdTextureId*` заголовка генерируется на каждый пак из имён, которые вы реально используете, — пак, задействующий три константы, получает впереди три строки `const`, а не все ~900.
 - **`HEADER_VERSION` перешла на `9.<hash>.<hash>`** — та же структура с двумя суффиксами, что в v4 (fnv1a32 материала заголовка, fnv1a32 отсортированного реестра имя-id), с ведущим целым, поднятым с 8 до 9. Логика перепроверки сохранённых паков (§55 [руководства по миграции v4](history/v4.md)) не изменилась: изменение заголовка/реестра переключает сохранённые паки в состояние «нужна перепроверка».
+
+
+### 79. Дополнение v5: Sky-хук и облака
+
+При по-прежнему пятом `apiVersion` API неба и облаков присоединились посреди v5.
+
+- **`bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky`** — Sky-хук, рисующий земное небо (то небо, которое показывают большинство игр). Скайбоксы и солнце, луна и звёзды под хуки не завязаны; поверх результата хука рисуются туман, затем звёзды, затем солнце и луна. Дефолтное земное небо — это то, что возвращает `bloxdDefaultSkyLight(sky)` (вычисляется из настроек неба игры, от `luminance` до `tint`). Все поля `BloxdSkyIn` / `BloxdSky` — в [Входных и выходных структурах](api/structures.md).
+- **`bloxdSky(direction: vec3f) -> vec3f`** — цвет неба в любом направлении, например для отражений. Вызывается из surface- / light-хуков (но не из самого `bloxdSkyLight`). Включает маленький диск солнца земного неба, но не солнце, луну, звёзды и туман.
+- **`bloxdSetCloudCover(cover: f32)`** — только в Sky-хуке. Задаёт, насколько этот пиксель неба покрыт облаком, 0–1 (побеждает последний вызов). Звёзды, солнце и луна видны только сквозь оставшуюся чистую долю.
+- **`bloxdCloudTexture(texel: vec2i) -> f32`** — хук, который запекает текстуру облаков 512×512 (`bloxdCloudTextureSize`) по одному текселу, единожды, вне всякой отрисовки. Внутри него функции шума читаемы, а аксессоры, производные, `discard`, функции с одним значением на весь кадр и `bloxdWorldPosition` — нет.
+- **Три чтения текстуры облаков** — `bloxdCloudTexel` (значение), `bloxdCloudSignedDistance` (расстояние со знаком до ближайшего тексела другого рода), `bloxdCloudSignedDistanceAhead` (вариант «только впереди», чтобы пропускать шаги марша). Без определения `bloxdCloudTexture` не используются.
+- **Матрица вариантов выросла с 6 до 8** — ось программ получила `sky`, образовав `{strict, allow} × {terrain, liquid, model, sky}`. У Sky-хука нет вершинной стадии, поэтому предостережение `BLOXD_STRICT` о вершинной анимации неприменимо; Sky-хук можно определять в каждом варианте.
+
+### 80. Дополнение v5: функции шума и соседство текселов
+
+- **Восемь функций шума** — `bloxdValueNoise2d` / `bloxdValueNoise2dLattice` / `bloxdValueNoise3d` / `bloxdValueNoise2dSlope` / `bloxdGradientNoise2d` / `bloxdGradientNoise2dPeriodic` / `bloxdGradientNoise3d` / `bloxdGradientNoise4d`, читающие шумовую текстуру (256×256 rgba8unorm), которую биндит движок. Вызываются из любого хука и из функций уровня модуля. `bloxdGradientNoise2dPeriodic` замощает с каждым периодом — для бесшовных зацикленных текстур ([Функции](api/functions.md#небо-облака-и-шум)).
+- **`bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>`** — возвращает окрестность 3×3 вокруг тексела, который читает `bloxdTexel`, за один вызов. `[(dy + 1) * 3 + dx + 1]` — тексел в `dx`/`dy` текселах от `uv`; `[4]` — сам `uv`. Только surface- / light-хуки.
+- **`bloxdAirShadowSteps(offset: f32, count: u32) -> f32`** — среднее значение `bloxdAirShadow((i + offset) / count)` в одном вызове (offset зажат в 0–1, count 1–2²⁴). Рецепты световых столбов вдоль луча взгляда теперь укладываются в один вызов.
+
+### 81. Дополнение v5: внутриигровой листинг паков и пресеты
+
+- **Shader Packs (внутриигровой листинг)** — паки можно листать и публиковать с экрана Shader Pack в настройках. Сортировка (Popular / Updated / Newest), фильтры (Terrain / Water / Sky / Models / Shadows), сравнительные скриншоты «до/после», установка в один клик по Use Pack, избранное. Публикация идёт через Publish Pack в залогиненном состоянии — загрузки ограничены **512 КБ**, имена паков — 3–32 символами, описания — 300 символами. Скриншоты генерируются автоматически (перегенерация не чаще раза в 30 минут). Поддерживаются Unlist / Rename / Upload New Version. Подробности — в [Распространении](getting-started/distribution.md).
+- **Встроенные пресеты** — официальные паки-пресеты Low / High поставляются вместе с игрой, а пресет Low автоматически предлагается части первых посетителей как тест (A/B-тест `shader_pack_preset_v1`). Пресеты хранятся тем же механизмом, что и обычные сохранённые паки, и в настройках их можно заменить или удалить.
+
+### 82. Дополнение v5: `description` в манифесте и новая текстура
+
+- **`pack.json` `description`** (опционально) — строка, непустая после обрезки пробелов. Используется формой публикации внутриигрового листинга (поле описания на 300 символов).
+- **`flowing_water` пополнил каталог текстур** — семейство анимации из 8 файлов плюс слоты интерполяции, 16 состояний с интервалом 300 мс ([Каталог текстур](api/texture-catalog.md)). Новая анимированная текстура, связанная с видом текущей воды; ссылаться на неё можно как `bloxdTextureIdFlowingWater`.

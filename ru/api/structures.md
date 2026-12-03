@@ -1,8 +1,8 @@
 # Входные и выходные структуры
 
-> Целевой API: 5 · Целевой билд: `bbb6l5` · Статус: Analyzed (восстановлен дословно из живого заголовка)
+> Целевой API: 5 · Статус: Analyzed (восстановлен дословно из живого заголовка)
 
-Семь структур доступны пакам для чтения и записи. Ниже перечислено каждое поле (поля `#ifdef` — условные). Полный заголовок — в [Внутрянке движка](../internals/engine-header.md).
+Девять структур доступны пакам для чтения и записи. Ниже перечислено каждое поле (поля `#ifdef` — условные). Полный заголовок — в [Внутрянке движка](../internals/engine-header.md).
 
 ## BloxdVertexIn (вход вершинного хука)
 
@@ -26,7 +26,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -135,9 +135,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+## BloxdSkyIn (вход хука неба)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `position` | `vec3f` | позиция рендера на земном небе, далеко |
+| `direction` | `vec3f` | единичный вектор от камеры к `position` |
+| `screenPosition` | `vec2f` | этот пиксель, в пикселях от левого верхнего угла |
+| `luminance` | `f32` | экспозиция (больше 0); чем меньше, тем ярче |
+| `turbidity` | `f32` | дымка; чем больше, тем сильнее |
+| `rayleigh` | `f32` | рассеяние воздуха; чем больше, тем насыщеннее |
+| `yCameraOffset` | `f32` | на сколько блоков ниже камеры видно небо |
+| `tint` | `vec3f` | RGB-цвет, на который умножается небо |
+| `fogColour` / `fogAlpha` | — | туман, рисуемый поверх неба после этого хука |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | непрозрачности солнца, луны и звёзд, рисуемых после этого хука (0, когда скрыты) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | цвета света игры, как в `BloxdLightIn` |
+
+## BloxdSky (выход хука неба)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `colour` | `vec3f` | RGB-выход неба (до тумана и дизеринга) |
 
 ## BloxdOpaqueBehind (возврат специальной функции)
 

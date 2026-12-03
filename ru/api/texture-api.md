@@ -2,7 +2,7 @@
 
 > Целевой API: 5 · Тип: техническая справка
 
-API для чтения собственных текстур игры: две функции, семейство именованных констант и четыре входных поля. Однострочник от самого заголовка: *"This face's texture. Compare with `bloxdTextureId*`."*
+API для чтения собственных текстур игры: три функции, семейство именованных констант и четыре входных поля. Однострочник от самого заголовка: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -36,8 +36,8 @@ fn bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f
 ### Универсальный шаблон вызова
 
 ```wgsl
-// Работает в каждом пайплайне: на атласных гранях сэмплит запись атласа;
-// на моделях с собственной текстурой textureId равен 0 — сэмплится собственная текстура модели.
+// Works in every pipeline: on atlas faces it samples the atlas entry;
+// on own-texture models textureId is 0 and it samples the model's own texture.
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 
@@ -54,11 +54,25 @@ fn bloxdTextureSize(mipLevel: f32) -> vec2u
 `textureDimensions(textureAtlas0, <клампнутый mip>)`. Каждая текстура занимает один слой массива, поэтому это ещё и *размер в текселах любой отдельной текстуры на этом мипе* (все блочные текстуры одного уровня атласа имеют одинаковый квадратный размер).
 
 ```wgsl
-// тексел-выровненный ресемплинг для вида «пиксель-арт»
+// texel-aligned resampling for a "pixel-art" look
 let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **Аргументы**: те же, что у `bloxdTexel` (id текстуры, UV, уровень мипа)
+- **Возвращает**: тексел, который читает `bloxdTexel`, плюс окружающие его 3×3 — всего 9 сэмплов
+- **Вызов возможен только из**: surface / light-хуков
+
+`[(dy + 1) * 3 + dx + 1]` — тексел, отстоящий от `uv` на `dx`/`dy` текселов (`dx` / `dy` равны −1, 0 или 1); `[4]` — сам `uv`. Вместо чтения соседних текселов по одному вызову `bloxdTexel` за раз вы получаете их все одним вызовом.
+
+Используйте её для видов, построенных на разнице соседних текселов (выделение краёв на уровне текселов, детализация по контрасту яркости и т.п.).
 
 ## Собственные текстуры моделей (textureId: 0)
 
@@ -75,7 +89,7 @@ let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.textureId != 0u) {
-        // только грани, чья текстура живёт в атласе блоков (блочные модели)
+        // only faces whose texture lives in the block atlas (block models)
         let t = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
         out.colour = mix(out.colour, t.rgb, 0.2);
     }
@@ -144,8 +158,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 Движок не может узнать поворот конкретной текстуры (поворот — данные геометрии грани) и всегда использует значение фрагмента. Чтобы сэмплить другую текстуру нейтрально к повороту, поверните uv заранее на ту же четверть оборота, чтобы её погасить:
 
 ```wgsl
-// Нейтральный к повороту сэмплинг тексела: заранее поверните uv, чтобы контр-поворот
-// bloxdTexel (на textureRotation этой грани) погасился. Передавайте surface.textureRotation как r.
+// Rotation-neutral texel sampling: pre-rotate uv so bloxdTexel's counter-rotation
+// (by this face's textureRotation) cancels out. Pass surface.textureRotation as r.
 fn texelNeutral(id: u32, uv: vec2f, mip: f32, r: u32) -> vec4f {
     var turned = uv;
     if (r == 1u) {
@@ -203,7 +217,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     let d = distance(surface.position, bloxdEyePosition());
     if (d > 40.0 && surface.textureId != 0u) {
         let own = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel);
-        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // защита от деления
+        if (any(abs(own.rgb - vec3f(0.0)) > vec3f(1e-6))) {          // division guard
             let blur = clamp((d - 40.0) / 60.0, 0.0, 3.0);
             let t = bloxdTexel(surface.textureId, surface.uv, surface.mipLevel + blur);
             out.colour = t.rgb / own.rgb * out.colour;

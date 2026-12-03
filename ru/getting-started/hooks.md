@@ -1,8 +1,8 @@
 # Шейдерные хуки
 
-> Целевой API: 5 · Целевой билд: `bbb6l5` (проверен в продакшене 2026-11-20) · Статус: Verified
+> Целевой API: 5 · Статус: Verified
 
-Пак может встраиваться в **9 хуков**: 3 цели рендера (Terrain / Liquid / Model) × 3 этапа пайплайна (Vertex / Surface / Light). Все необязательны — неопределённый хук откатывается к дефолту движка.
+Пак может встраиваться в **10 хуков**: 3 цели рендера (Terrain / Liquid / Model) × 3 этапа пайплайна (Vertex / Surface / Light), плюс хук неба Sky для земного неба. Все необязательны — неопределённый хук откатывается к дефолту движка. Хук `bloxdCloudTexture` дополнительно запекает текстуру облаков (нужен только для функций текстуры облаков).
 
 ## Хуки
 
@@ -17,6 +17,8 @@
 | `bloxdModelVertex` | model · vertex | Вершинная анимация блочных моделей / предметов / сущностей. **Требуется гард от strict** |
 | `bloxdModelSurface` | model · surface | Цвет, альфа, emission, зачарование, оверлей моделей |
 | `bloxdModelLight` | model · light | Итоговый цвет моделей |
+| `bloxdSkyLight` | sky | Цвет земного неба. Скайбоксы, солнце, луна и звёзды хуком не перехватываются |
+| `bloxdCloudTexture` | текстура облаков | Запекает текстуру облаков 512×512 по одному текселю за раз (нужен для функций текстуры облаков) |
 
 Сигнатуры (типы должны совпадать точно; имена параметров произвольны):
 
@@ -24,7 +26,9 @@
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
-// bloxdLiquid* / bloxdModel* принимают те же типы
+// bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ## Разделение целей рендера
@@ -32,12 +36,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Террейн** — все блоки, кроме воды и блочных моделей
 - **Жидкость** — вода
 - **Модель** — блочные модели (полублоки, ступени, растения из скрещённых плоскостей), предметы в руке / выпавшие / брошенные, игроки, мобы, NPC, броня, косметика
+- **Sky** — земное небо (небо, которое видно в большинстве игр). Скайбоксы, солнце, луна и звёзды хуком не перехватываются
 
 **Важно**: если пак не определяет ни одного хука Liquid, **на воде не работает ни один хук Террейна** (водой управляют исключительно хуки Liquid). Это отличается от поведения до v4, где жидкость откатывалась на хуки террейна.
 
 ## Fallback и разделение кода
 
-- Неопределённый хук означает, что этап использует дефолт движка (то же поведение, что дают `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- Неопределённый хук означает, что этап использует дефолт движка (то же поведение, что дают `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Чтобы разделить код между хуками**, объявите функцию на уровне модуля и вызывайте её из обоих:
 
 ```wgsl
@@ -56,9 +61,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## Дефолтный пак (официальный шаблон из 9 хуков)
+## Дефолтный пак (официальный шаблон из 10 хуков)
 
-Стартовый шаблон теперь включает light-хуки. 1 683 байта дословно, как поставляется:
+Стартовый шаблон включает light-хуки и хук неба, дословно:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -111,16 +116,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-Комментарии шаблона — это проектное руководство: меняйте возвращаемые значения, чтобы начать строить пак; удаление хука восстанавливает дефолт; strict-игры держат террейн на месте; разделяйте код через функции.
+Комментарии шаблона — это проектное руководство: меняйте возвращаемые значения, чтобы начать строить пак; удаление хука восстанавливает дефолт; strict-игры держат террейн на месте; разделяйте код через функции; земное небо использует хук неба, а скайбоксы, солнце, луна и звёзды — нет.
 
 ## Соглашения при написании
 
 - **Никогда не конструируйте выходные структуры напрямую** (`BloxdSurface(...)` не проходит валидацию). Всегда начинайте с `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` и изменяйте поля. Первый аргумент light-хука уже имеет выходной тип, поэтому `var out = s;` тоже работает
 - Голое `var x: BloxdSurface;` (только аннотация типа) — тоже ошибка валидации
 - Параметры хуков — **read-only**. Сначала скопируйте (`var sv = s;`)
-- Нельзя использовать идентификаторы, начинающиеся с `bloxd` (без учёта регистра), кроме 9 имён хук-функций
+- Нельзя использовать идентификаторы, начинающиеся с `bloxd` (без учёта регистра), кроме имён хук-функций (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - Константы пишите как `const` (`#define` не принимает значения)
 
 Какие поля каждый хук может читать и писать — см. [Структуры](../api/structures.md).
