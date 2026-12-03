@@ -1,6 +1,6 @@
 # Pack-Struktur
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified
+> Ziel-API: 5 · Status: Verified
 
 ## Vertriebsformat
 

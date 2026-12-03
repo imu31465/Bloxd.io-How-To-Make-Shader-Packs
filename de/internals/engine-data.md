@@ -9,8 +9,8 @@ Diese Seite fasst die für Shader-Packs verfügbare API und die beim Erstellen e
 | Element | Spezifikation |
 |---|---|
 | API-Version | `5` |
-| Hooks | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| Varianten | 6 (allow / strict × terrain / liquid / model) |
+| Hooks | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus der Wolkentextur-Hook `bloxdCloudTexture` |
+| Varianten | 8 (allow / strict × terrain / liquid / model / sky) |
 | Makros | `BLOXD_STRICT`, `BLOXD_ALPHA` und `BLOXD_SCENE_DEPTH`. `BLOXD_LIGHTING` ist nicht verfügbar |
 | Pack-Uniform | 80 Byte. Feld-Offsets stehen im [Pack-Format](../api/pack-format.md) |
 | Texturen | Benannte Konstanten im Format `bloxdTextureId<Name>` verwenden. Numerische IDs niemals fest eintragen |
@@ -30,8 +30,11 @@ Lege genau ein Manifest im ZIP-Stammverzeichnis ab und speichere Dateien als UTF
 
 ## Wichtige Funktionen der API v5
 
-- `bloxdShadow()` und `bloxdAirShadow(t)` stellen Schatteninformationen von Sonnen- und Mondlicht bereit.
+- `bloxdShadow()` und `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` stellen Schatteninformationen von Sonnen- und Mondlicht bereit.
 - `bloxdShadowDirection()` liefert die Richtung des schattenwerfenden Lichts.
+- Der Sky-Hook `bloxdSkyLight` malt den Himmel der Erde, und `bloxdCloudTexture` mit den Wolkentextur-Funktionen zeichnet die Wolken; für Reflexionen können Surface-/Light-Hooks `bloxdSky(direction)` aufrufen.
+- Die 8 Noise-Funktionen (`bloxdValueNoise*` / `bloxdGradientNoise*`) bauen prozedurale Details.
+- `bloxdTexelNeighbourhood` liest die 3×3-Umgebung eines Texels auf einmal.
 - Setze das optionale Feld `keepCircleShadows` in `pack.json` auf `true`, um trotz Verwendung der Schatten-API die traditionellen runden Schatten beizubehalten.
 - Prüfe die Beleuchtung zur Laufzeit mit `bloxdLit()`; das Makro `BLOXD_LIGHTING` wird nicht unterstützt.
 

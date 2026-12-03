@@ -1,6 +1,6 @@
 # Performance
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified (messbasierte Praxis)
+> Ziel-API: 5 · Status: Verified (messbasierte Praxis)
 
 Paket-Hooks laufen auf jedem Fragment (alle Pixel von Terrain / Liquid / Model), deshalb bewegen Stilentscheidungen die Framerate deutlich.
 
@@ -31,7 +31,7 @@ Paket-Hooks laufen auf jedem Fragment (alle Pixel von Terrain / Liquid / Model),
 3. **Mips benutzen** — `bloxdTexel(id, uv, mipLevel + 1.0)` ist ein ¼-Auflösungs-Durchschnitt ([ausgearbeitete Beispiele](../api/texture-api.md#ausgearbeitete-beispiele))
 4. **Für Farb-Justierungen lieber Surface-Hooks** — der Light-Hook ist die Alle-Pixel-Finalstufe
 5. **Detail schrittweise dazugeben und FPS vergleichen** ([Testen](testing.md))
-6. **`#ifdef`-Guards sparen keine Laufzeit** — Varianten sind Compile-Einheiten; Laufzeit-Ersparnisse kommen aus Flags und Distanz
+6. **`#ifdef`-Guards sparen keine Laufzeit** — die 8 Varianten sind Compile-Einheiten; Laufzeit-Ersparnisse kommen aus Flags und Distanz
 
 ## Messen
 

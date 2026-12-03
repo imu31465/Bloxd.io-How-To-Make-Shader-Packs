@@ -1,6 +1,6 @@
 # Flags (BloxdFlags)
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Analyzed (wortwörtlich aus dem Live-Header restauriert)
+> Ziel-API: 5 · Status: Analyzed (wortwörtlich aus dem Live-Header restauriert)
 
 v5 identifiziert Flächen über eine benannte Boolean-Struktur. Die v4-Bitmaske `blockFlags: u32` und ihre 6 `bloxdBlockFlag*`-Konstanten sind weg.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | Feld | Klasse | Bedeutung | Typische Objekte | Hooks |
 |---|---|---|---|---|
-| `opaque` | Material | voller Würfel ohne Lücken oder Löcher | Stein, Dirt, massives Holz | alle 9 |
-| `emissive` | Material | Blöcke, die Licht abgeben | Lava, leuchtende Erze | alle 9 |
-| `vegetation` | Material | Blätter, Grasblöcke, blättrige Pflanzen | Blätter, hohes Gras | alle 9 |
-| `dirt` | Material | Erde (Grasblöcke eingeschlossen) | Dirt, Grasblock, Rocky Dirt (auch Gestein) | alle 9 |
-| `sand` | Material | Sand- und Sandstein-Familie | Sand, Red Sand, jeder Sandstein (auch Gestein) | alle 9 |
-| `rock` | Material | Stein-Familie (+ Kies, Erze, Magma) | Stein-Varianten, Kies, Erze | alle 9 |
+| `opaque` | Material | voller Würfel ohne Lücken oder Löcher | Stein, Dirt, massives Holz | alle 9 Terrain-/Liquid-/Model-Hooks |
+| `emissive` | Material | Blöcke, die Licht abgeben | Lava, leuchtende Erze | alle 9 Terrain-/Liquid-/Model-Hooks |
+| `vegetation` | Material | Blätter, Grasblöcke, blättrige Pflanzen | Blätter, hohes Gras | alle 9 Terrain-/Liquid-/Model-Hooks |
+| `dirt` | Material | Erde (Grasblöcke eingeschlossen) | Dirt, Grasblock, Rocky Dirt (auch Gestein) | alle 9 Terrain-/Liquid-/Model-Hooks |
+| `sand` | Material | Sand- und Sandstein-Familie | Sand, Red Sand, jeder Sandstein (auch Gestein) | alle 9 Terrain-/Liquid-/Model-Hooks |
+| `rock` | Material | Stein-Familie (+ Kies, Erze, Magma) | Stein-Varianten, Kies, Erze | alle 9 Terrain-/Liquid-/Model-Hooks |
 | `slab` | Form | halbe Blöcke | Stufen | Model-Hooks |
 | `stairs` | Form | Treppen und Ecktreppen | Treppen | Model-Hooks |
 | `flat` | Form | Ebenen (inkl. gekreuzter Ebenen) | hohes Gras, Blumen, Feldfrüchte, Spinnennetze | Model-Hooks |

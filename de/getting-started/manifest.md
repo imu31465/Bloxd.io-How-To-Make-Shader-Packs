@@ -1,6 +1,6 @@
 # pack.json (Manifest)
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified
+> Ziel-API: 5 · Status: Verified
 
 `pack.json` ist das Paket-Manifest — exakt ein JSON-Objekt im Zip-Root.
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,8 +21,10 @@
 | `apiVersion` | Zahl | Pflicht | muss **exakt `5` entsprechen** (strikt `===`). Ein String `"5"` oder jeder andere Typ scheitert, gemeldet mit der JSON-Schreibweise |
 | `name` | String | Pflicht | nach dem Trimmen nicht leer; wird in der Einstellungen-UI angezeigt |
 | `author` | String | optional | darf fehlen; muss, falls vorhanden, ein String sein |
+| `description` | String | optional | darf fehlen; muss, falls vorhanden, ein String sein, der nach dem Trimmen nicht leer ist |
+| `keepCircleShadows` | Boolean | optional | auf `true` setzen, um die traditionellen runden Schatten zu behalten, selbst in Paketen, die die Shadow-API benutzen ([Schatten](../guides/shadows.md)) |
 
-Alle anderen Felder ignoriert der Loader.
+Jedes andere Feld ignoriert der Loader.
 
 ## Was bei Versions-Nichtübereinstimmung passiert
 

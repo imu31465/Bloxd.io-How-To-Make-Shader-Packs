@@ -1,7 +1,7 @@
 # Schatten
 
 > Ziel-API: 5 · Typ: technische Referenz
-> **Seit API v5**: die echte Sonnenschatten-API wurde hinzugefügt — `bloxdShadow()` (0–1-Schattenfaktor; Blöcke, Spieler, Mobs und Items werfen und folgen der Sonne), `bloxdAirShadow(t)` (für Lichtsäulen) und `bloxdShadowDirection()` (Laufrichtung des Lichts). `keepCircleShadows` in pack.json hält optional auch die alten Kreisschatten. Details in [Funktionen](../api/functions.md).
+> **Seit API v5**: die echte Sonnenschatten-API wurde hinzugefügt — `bloxdShadow()` (0–1-Schattenfaktor; Blöcke, Spieler, Mobs und Items werfen und folgen der Sonne), `bloxdAirShadow(t)` und `bloxdAirShadowSteps(offset, count)` (für Lichtsäulen) und `bloxdShadowDirection()` (Laufrichtung des Lichts). `keepCircleShadows` in pack.json hält optional auch die alten Kreisschatten. Details in [Funktionen](../api/functions.md).
 
 Die drei Wege, in einem Shader-Pack „Schatten“ zu erzeugen — und ihre Grenzen.
 
@@ -13,6 +13,7 @@ Die drei Wege, in einem Shader-Pack „Schatten“ zu erzeugen — und ihre Gren
 | Schatten folgen Block-Edits in Echtzeit | ◎ | LightEngine rechnet sofort neu — automatisch |
 | Schatten kühl / Sonnenlicht warm färben | ◎ | Zwei-Farb-Verschiebung |
 | Schatten, die Sonne und Mond folgen | ◎ | `bloxdShadow()` |
+| Lichtsäulen / God Rays durch die Luft | ◎ | `bloxdAirShadow(t)` entlang des Sichtstrahls, oder `bloxdAirShadowSteps(offset, count)` — mittelt viele Samples in einem einzigen Aufruf (Offset auf 0–1 begrenzt, Anzahl 1–2²⁴) |
 | Zugriff auf die Shadowmap-Tiefe | ✕ | Die API liefert nur den fertigen Faktor, nicht die Tiefendaten. |
 | Physische Penumbra | ✕ | begrenzt durch die Voxel-auflösende BFS-Ausbreitung |
 | Echtzeit-AO (SSAO) | ✕ | nur das in Vertex-Farben gebackene AO |

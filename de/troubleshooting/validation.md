@@ -12,13 +12,13 @@ Fehler der statischen Validierung (Analyzer, Stufe 1) — meist reservierte Name
 ## „Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **Ursache**: ein Bezeichner, der mit `bloxd` beginnt (case-insensitive)
-- **Fix**: umbenennen (z. B. `packTint`). Nur die 9 Hook-Namen sind erlaubt
+- **Fix**: umbenennen (z. B. `packTint`). Nur die Hook-Namen (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) sind erlaubt
 - **Vorbeugen**: eigene Namen mit `pack` / `my` etc. prefixen
 
 ## „bloxdPackInputs isn't part of the bloxd_ header"
 
 - **Ursache**: das Uniform direkt referenziert
-- **Fix**: über die Header-Funktionen benutzen ([Packformat](../api/pack-format.md#per-frame-uniform-bloxdpackinputs))
+- **Fix**: über die Header-Funktionen benutzen ([Packformat](../api/pack-format.md#pack-uniform))
 
 ## „... reaches bloxdTexel, which only surface and light hooks can use."
 

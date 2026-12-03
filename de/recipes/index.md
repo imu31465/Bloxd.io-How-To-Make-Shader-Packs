@@ -1,6 +1,6 @@
 # Rezepte
 
-Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [Leitfäden](../guides/). Alles hier ist auf die v5-Vokabel (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) portiert und mit Guards versehen, um die 6 Varianten (strict × Terrain / Liquid / Model) zu bestehen.
+Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [Leitfäden](../guides/). Alles hier ist auf die v5-Vokabel (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) portiert und mit Guards versehen, um die 8 Varianten (strict / allow × Terrain / Liquid / Model / Sky) zu bestehen.
 
 ## Map
 
@@ -18,4 +18,4 @@ Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [L
 | [Modell-Shader](model-shaders.md) | v5 — gehaltene Items, Skins, Pflanzen-Wiegen |
 | [Enchant-Effekte](enchant-effects.md) | v5 — Glint entfernen, verstärken, umfärben |
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified (v5-Ports der Original-Rezepte — vor dem Vertrieb trotzdem per In-Game-Kompilierung verifizieren)
+> Ziel-API: 5 · Status: Verified (v5-Ports der Original-Rezepte — vor dem Vertrieb trotzdem per In-Game-Kompilierung verifizieren)

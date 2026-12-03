@@ -9,8 +9,8 @@ Dieser Leitfaden führt dich Schritt für Schritt durch die Erstellung deines er
 3. [Quick Start](quick-start.md) — dein erstes Paket in 5 Minuten
 4. [Pack-Struktur](pack-structure.md) — Zip-Inhalte und Größenlimits
 5. [pack.json](manifest.md) — jedes Manifest-Feld
-6. [Shader-Hooks](hooks.md) — die Rollen der 9 Hooks
-7. [Varianten](variants.md) — die 6 Varianten und Makro-Guards
+6. [Shader-Hooks](hooks.md) — die Rollen der 10 Hooks und des Wolken-Textur-Hooks
+7. [Varianten](variants.md) — die 8 Varianten und Makro-Guards
 8. [Validierung](validation.md) — die 3-stufige Ladeprüfung und Tests auf dem Gerät
 9. [Vertrieb](distribution.md) — Zippen und Release-Hygiene
 

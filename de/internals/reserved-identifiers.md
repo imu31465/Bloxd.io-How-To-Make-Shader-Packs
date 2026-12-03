@@ -30,7 +30,7 @@ Alle 42 neuen Symbole stammen aus der Sonnen-/Mondschatten-Implementierung der E
 
 ## Die Regel auf Paket-Ebene
 
-Breiter als dieser Namensraum: **alles, was auf `/^bloxd/i` (case-insensitive) passt**. Nur die 9 Hook-Funktionsnamen dürfen deklariert werden ([Validierungsfehler](../troubleshooting/validation.md)).
+Breiter als dieser Namensraum: **alles, was auf `/^bloxd/i` (case-insensitive) passt**. Nur die Hook-Funktionsnamen `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` sowie `bloxdSkyLight` / `bloxdCloudTexture` dürfen deklariert werden ([Validierungsfehler](../troubleshooting/validation.md)).
 
 Bezeichner mit `bloxdTextureId`-Präfix lösen als Texturnamen auf, mit ihrer eigenen Fehlerfamilie ([Textur-Probleme](../troubleshooting/textures.md)).
 

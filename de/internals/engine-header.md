@@ -10,10 +10,12 @@ Lese-Anleitung:
 - Flags (BloxdFlags) → [Flags](../api/flags.md)
 - Der `bloxdTextureId*`-Block steht **nicht** in diesem Header — er wird pro Paket aus den referenzierten Namen generiert ([Textur-API](../api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` markiert bedingte Felder ([Präprozessor](../api/preprocessor.md))
-- Unterschiede zum v4-Header (6.021 B) → [Versionsgeschichte: v5](../history/v5.md)
+- Noise-Funktionen (bloxdValueNoise* / bloxdGradientNoise*) → [Funktionen](../api/functions.md#himmel-wolken-und-noise)
+- Unterschiede zu v4 → [Versionsgeschichte: v5](../history/v5.md)
 - Wie der Header validiert wird (HEADER_VERSION) → [Shader-Validierung](shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -42,10 +44,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -88,6 +88,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -173,6 +391,35 @@ struct BloxdOpaqueBehind {
     hit: bool,       // False where nothing opaque is behind (sky).
     position: vec3f, // The render position; 0 when !hit.
     distance: f32,   // From the camera; 0 when !hit.
+}
+
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
 }
 
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {

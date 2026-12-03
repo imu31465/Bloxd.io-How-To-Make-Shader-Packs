@@ -4,6 +4,7 @@
 
 Die Spalte **Name** enthält den zu verwendenden Texturnamen. Beispielsweise wird `grass_top` als `bloxdTextureIdGrassTop` referenziert. Groß-/Kleinschreibung und Unterstriche werden nicht unterschieden.
 
+Die Spalte **Anmerkungen** markiert die beiden Faltungs-Familien. „anim (N frames)“ bedeutet, dass das Sampeln dieses Namens automatisch den aktuellen Animationsrahmen zurückgibt — **schreibe nie das Rahmen-Suffix** (`lava0` ist ein bekannter Alias mit einer eigenen Diagnose). „rotation family (4 copies)“ bedeutet, dass die Textur nur als vor-gedrehte Slots existiert — der Name meint die Wurzel, und `bloxdTexel` wendet die Drehung erneut an. Genau ein Name (`radar_screen`) trägt beide Anmerkungen.
 
 ## Der Katalog
 
@@ -420,6 +421,7 @@ Die Spalte **Name** enthält den zu verwendenden Texturnamen. Beispielsweise wir
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |

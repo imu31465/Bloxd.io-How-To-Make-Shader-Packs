@@ -1,11 +1,11 @@
 # Validierung
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified
+> Ziel-API: 5 · Status: Verified
 
 ## Die 3-stufige Ladeprüfung
 
 1. **Loader-Limits** — Größe, Form, Manifest-Gültigkeit (siehe [Pack-Struktur](pack-structure.md))
-2. **Statische Validierung (Analyzer)** — Syntax, Typen, reservierte Namen, strict-Vertrag, über alle 6 Varianten
+2. **Statische Validierung (Analyzer)** — Syntax, Typen, reservierte Namen, strict-Vertrag, über alle 8 Varianten
 3. **Echte WebGPU-Kompilierung im Browser** — das Typ-Prüfen der statischen Validierung ist unvollständig, manche Fehler tauchen daher erst hier auf
 
 Zum Lesen der einzelnen Fehler siehe [Fehlerbehebung](../troubleshooting/) (nach Symptom gegliedert).

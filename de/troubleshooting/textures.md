@@ -52,7 +52,7 @@ Die Namensauflösung faltet Case und `_`, daher lösen `bloxdTextureId_grass_top
 ## Roh-ids brachen nach einem Spiel-Update
 
 - **Ursache**: **ids sind Momentaufnahmen** — gemessen änderten 334 von 905 überlebenden Namen die id zwischen zwei Builds
-- **Fix**: `bloxdTextureIdLava` schreiben, nicht `19` ([Namen sind die API](../api/texture-catalog.md#gemessener-drift-cnty9--ab90qa))
+- **Fix**: `bloxdTextureIdLava` schreiben, nicht `19` ([Namen sind die API](../api/texture-catalog.md#wie-zu-lesen))
 
 ## Verwandte Seiten
 

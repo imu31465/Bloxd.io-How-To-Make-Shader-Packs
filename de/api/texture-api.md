@@ -2,7 +2,7 @@
 
 > Ziel-API: 5 · Typ: technische Referenz
 
-Die API zum Lesen der Texturen des Spiels selbst: zwei Funktionen, eine Familie benannter Konstanten und vier Eingabefelder. Der Einzeiler des Headers selbst: *"This face's texture. Compare with `bloxdTextureId*`."*
+Die API zum Lesen der Texturen des Spiels selbst: drei Funktionen, eine Familie benannter Konstanten und vier Eingabefelder. Der Einzeiler des Headers selbst: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -59,6 +59,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **Argumente**: dieselben wie `bloxdTexel` (Textur-id, UV, Mip-Level)
+- **Rückgabe**: das Texel, das `bloxdTexel` liest, plus seine 3×3-Umgebung — insgesamt 9 Samples
+- **Aufrufbar von**: nur Surface-/Light-Hooks
+
+`[(dy + 1) * 3 + dx + 1]` ist das Texel, das `dx`/`dy` Texel von `uv` entfernt liegt (`dx` / `dy` sind −1, 0 oder 1); `[4]` ist `uv` selbst. Statt Nachbar-Texel einen `bloxdTexel`-Aufruf nach dem anderen zu lesen, holst du sie alle in einem einzigen Aufruf.
+
+Benutze sie für Looks, die auf Unterschieden zwischen Nachbar-Texeln beruhen (Kantenbetonung auf Texel-Ebene, Luminanz-Kontrast-Detail und Ähnliches).
 
 ## Modell-eigene Texturen (textureId: 0)
 

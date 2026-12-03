@@ -1,21 +1,23 @@
 # Varianten und Guards
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Analyzed
+> Ziel-API: 5 · Status: Analyzed
 
-## 6 Varianten
+## 8 Varianten
 
-Du schreibst einen Codekörper, aber er muss in allen **6 Varianten** kompilieren: `{strict, allow} × {terrain, liquid, model}`. Der Loader validiert beim Laden alle sechs.
+Du schreibst einen Codekörper, aber er muss in allen **8 Varianten** kompilieren: `{strict, allow} × {terrain, liquid, model, sky}`. Der Loader validiert beim Laden alle acht.
 
-Die Achse „Beleuchtung an/aus“ aus v4 und früher ist weg (v4 hatte 8 Varianten). Der Beleuchtungszustand ist jetzt eine Laufzeitfrage für [`bloxdLit()`](../api/lighting.md), kein Compile-Zeit-Zweig.
+Die Achse „Beleuchtung an/aus“ aus v4 und früher ist weg (v4 hatte 8 Varianten über andere Achsen). Der Beleuchtungszustand ist jetzt eine Laufzeitfrage für [`bloxdLit()`](../api/lighting.md), kein Compile-Zeit-Zweig.
 
 | Variante | Beispiel | Definierte Makros |
 |---|---|---|
 | `allow.terrain` | Terrain in einem allow-Spiel | `BLOXD_ALPHA` |
 | `allow.liquid` | Wasser in einem allow-Spiel | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | Modelle in einem allow-Spiel | `BLOXD_ALPHA` |
+| `allow.sky` | der Himmel in einem allow-Spiel | `BLOXD_ALPHA` |
 | `strict.terrain` | Terrain in einem strict-Spiel | — |
 | `strict.liquid` | Wasser in einem strict-Spiel | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | Modelle in einem strict-Spiel | — |
+| `strict.sky` | der Himmel in einem strict-Spiel | — |
 
 ## Bedingungen
 

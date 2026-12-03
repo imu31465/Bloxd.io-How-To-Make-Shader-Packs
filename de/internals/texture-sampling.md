@@ -43,7 +43,7 @@ Code, der für den echten Atlas geschrieben ist, kompiliert und läuft auch hier
 
 ## Die Animationsrahmen-Leiter
 
-Animierte Texturen (42 Familien) rücken in festen pro-Familie-Intervallen (200 / 250 / 300 ms — die Intervall-Spalte im [Texturkatalog](../api/texture-catalog.md#animationsfamilien-43-namen)). Eine Animationsfamilien-id an `bloxdTexel` zu übergeben sampelt den aktuellen Rahmen.
+Animierte Texturen (die im [Texturkatalog](../api/texture-catalog.md) mit „anim“ markierten Namen) rücken in festen pro-Familie-Intervallen (200–800 ms). Eine Animationsfamilien-id an `bloxdTexel` zu übergeben sampelt den aktuellen Rahmen.
 
 ## Sampler-Einstellungen
 

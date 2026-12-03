@@ -1,6 +1,6 @@
 # Quick Start
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified
+> Ziel-API: 5 · Status: Verified
 
 Dein erstes Paket in fünf Minuten.
 
@@ -53,4 +53,4 @@ Als Zip packen — siehe [Vertrieb](distribution.md).
 
 - Was Fehler bedeuten → [Fehlerbehebung](../troubleshooting/)
 - Wie man Hooks schreibt → [Shader-Hooks](hooks.md)
-- Die vollständige 9-Hook-Vorlage steht auf der nächsten Seite, [Shader-Hooks](hooks.md)
+- Die vollständige 10-Hook-Vorlage steht auf der nächsten Seite, [Shader-Hooks](hooks.md)

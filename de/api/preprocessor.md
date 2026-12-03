@@ -1,6 +1,6 @@
 # Präprozessor
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Analyzed (aus dem Live-Validator restauriert)
+> Ziel-API: 5 · Status: Analyzed (aus dem Live-Validator restauriert)
 
 Die bedingte Kompilierung unterstützt nur `#define NAME` (ohne Wert) / `#ifdef` / `#ifndef` / `#else` / `#endif`. Die `#` steht am Zeilenanfang (auch innerhalb von Funktionen ist das zulässig). Das Abgleichen der Flag-Namen ist case-insensitive; ein falscher `#ifdef`-Name lässt die Fehlermeldung die offizielle Menge auflisten.
 
@@ -19,11 +19,13 @@ Die bedingte Kompilierung unterstützt nur `#define NAME` (ohne Wert) / `#ifdef`
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-Die Unterschiede Terrain / Liquid / Model sind **separate Programme, keine Makros** — ein `#ifdef BLOXD_TERRAIN` existiert nicht.
+Die Unterschiede Terrain / Liquid / Model / Sky sind **separate Programme, keine Makros** — ein `#ifdef BLOXD_TERRAIN` existiert nicht.
 
 ## Entfernte Makros
 

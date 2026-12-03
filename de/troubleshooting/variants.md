@@ -2,7 +2,7 @@
 
 > Ziel-API: 5 · Status: Verified
 
-Probleme, die nur in einem Teil der 6 Varianten (`strict|allow` × `terrain|liquid|model`) auftreten. v5 entfernte die Beleuchtungs-Achse (das alte `BLOXD_LIGHTING`), und der Loader validiert beim Laden **alle 6 Varianten auf einmal**.
+Probleme, die nur in einem Teil der 8 Varianten (`strict|allow` × `terrain|liquid|model|sky`) auftreten. v5 entfernte die Beleuchtungs-Achse (das alte `BLOXD_LIGHTING`), und der Loader validiert beim Laden **alle 8 Varianten auf einmal**.
 
 ## Lädt nur in nicht-strict Spielen / in strict rausgeworfen
 
@@ -37,9 +37,9 @@ Probleme, die nur in einem Teil der 6 Varianten (`strict|allow` × `terrain|liqu
 - **Ursache**: vor v5 außerhalb des Umfangs; erfordert jetzt `bloxdModel*`-Hooks
 - **Fix**: `bloxdModelSurface` / `bloxdModelLight` definieren ([Modelle-Leitfaden](../guides/models.md))
 
-## Zur 6-Varianten-Validierung
+## Zur 8-Varianten-Validierung
 
-Der Loader validiert beim Laden **alle 6 Varianten auf einmal** (die Beleuchtungs-Achse wird nicht mehr separat kompiliert). Selbst wenn ein Spiel nur manche Bedingungen nutzt, müssen vertriebene Pakete alle sechs vorhersehen.
+Der Loader validiert beim Laden **alle 8 Varianten auf einmal** (die Beleuchtungs-Achse wird nicht mehr separat kompiliert). Selbst wenn ein Spiel nur manche Bedingungen nutzt, müssen vertriebene Pakete alle acht vorhersehen.
 
 | Variante | Definierte Makros |
 |---|---|

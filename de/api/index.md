@@ -7,7 +7,7 @@ Diese Seite dokumentiert die aktuelle API v5. Die maßgebliche Quelle für die A
 | Seite | Inhalt |
 |---|---|
 | [Packformat](pack-format.md) | jedes `pack.json`-Feld, Loader-Limits, Uniform-Layout |
-| [Shader-Hooks](hooks.md) | 9-Hook-Vergleich: Signaturen, Ziele, Laufbedingungen |
+| [Shader-Hooks](hooks.md) | 10 Hooks plus der Wolken-Textur-Hook: Signaturen, Ziele, Laufbedingungen |
 | [Flags](flags.md) | alle 14 `BloxdFlags`-Felder |
 | [Strukturen](structures.md) | jedes Feld jeder Struktur (inkl. bedingter Felder) |
 | [Funktionen](functions.md) | alle Frame-/Default-/Spezialfunktions-Signaturen |
@@ -17,7 +17,7 @@ Diese Seite dokumentiert die aktuelle API v5. Die maßgebliche Quelle für die A
 | [Präprozessor](preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Einschränkungen](restrictions.md) | Sprachgrenzen, reservierte Bezeichner |
 | [Kompatibilität](compatibility.md) | Pakete alter Versionen, Re-Validierung gespeicherter Pakete |
-| [Texturkatalog](texture-catalog.md) | 1.017 verfügbare benannte Konstanten (durchsuchbar) |
+| [Texturkatalog](texture-catalog.md) | 1.018 verfügbare benannte Konstanten (durchsuchbar) |
 
 > API: 5 · Status: Analyzed (aus Engine-Header und Validator rekonstruiert)
 

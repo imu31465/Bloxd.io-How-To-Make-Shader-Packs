@@ -1,8 +1,8 @@
 # Konstanten
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Analyzed (wortwörtlich aus dem Live-Header restauriert)
+> Ziel-API: 5 · Status: Analyzed (wortwörtlich aus dem Live-Header restauriert)
 
-Der Header stellt drei Konstanten bereit (Textur-Namenskonstanten `bloxdTextureId*` stehen in der [Textur-API](texture-api.md)).
+Der Header stellt vier Konstanten bereit (Textur-Namenskonstanten `bloxdTextureId*` stehen in der [Textur-API](texture-api.md)).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -10,6 +10,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | Konstante | Typ | Wert | Beschreibung |
@@ -17,6 +20,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | π |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (praktisch für Perioden) |
 | `bloxdChunkSize` | `i32` | 32 | Blöcke entlang jeder Chunk-Seite |
+| `bloxdCloudTextureSize` | `i32` | 512 | Texel entlang jeder Seite der Wolken-Textur ([Funktionen: Wolken-Textur auslesen](functions.md#wolken-textur-auslesen-3)) |
 
 ## Verwendung
 
@@ -46,7 +50,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Hinweis: `bloxdChunkSize` ist `i32` — beim Mischen mit Floats per `f32(bloxdChunkSize)` konvertieren.
+Hinweis: `bloxdChunkSize` / `bloxdCloudTextureSize` sind `i32` — beim Mischen mit Floats per `f32(bloxdChunkSize)` konvertieren.
 
 ## Verwandte Seiten
 

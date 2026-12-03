@@ -1,6 +1,6 @@
 # Was Shader-Pakete können und was nicht
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
+> Ziel-API: 5 · Status: Verified
 
 Die Realismus-Decke der Shader-Pakete auf einer Seite: Was die aktuelle API erreicht, was grundlegend nicht, was bedingt ist, warum die Grenzen existieren und welche Ersatzansätze am nächsten kommen. Vor dem Bauen eines Looks hier scopen.
 
@@ -9,7 +9,9 @@ Die Realismus-Decke der Shader-Pakete auf einer Seite: Was die aktuelle API erre
 - **Farben, Transparenz und Emission pro Fläche** — die drei `Surface`-Hooks liefern colour (plus bedingtes alpha und emission) für Terrain, Flüssigkeiten und Modelle
 - **Ein vollständiger Licht-Rebuild** — die drei `Light`-Hooks und die Lighting-API (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) legen das hauseigene Rezept der Engine als komponierbare Funktionen offen ([Lighting](../api/lighting.md))
 - **Schatten, die Sonne und Mond folgen** — `bloxdShadow()` gibt den von der Engine berechneten Schattenfaktor zurück; mit `bloxdAirShadow(t)` lässt sich der Schatten zwischen Kamera und Fragment abtasten, und `bloxdShadowDirection()` liefert die Lichtrichtung ([Schatten](shadows.md))
-- **Die Texturen des Spiels selbst lesen** — `bloxdTexel()` sampelt den Block-Textur-Atlas und modell eigene Texturen exakt so wie der Sampler der Engine ([Textur-API](../api/texture-api.md))
+- **Die Texturen des Spiels selbst lesen** — `bloxdTexel()` sampelt den Block-Textur-Atlas und modell eigene Texturen exakt so wie der Sampler der Engine ([Textur-API](../api/texture-api.md)); `bloxdTexelNeighbourhood()` liest auf einen Schlag das umgebende 3×3
+- **Himmelsfarbe und Wolken** — der Sky-Hook `bloxdSkyLight` malt den Himmel der Erde, und `bloxdCloudTexture` samt den Wolkentextur-Funktionen zeichnet die Wolken ([Shader-Hooks](../api/hooks.md)); für Reflexionen können Surface-/Light-Hooks `bloxdSky(direction)` aufrufen
+- **Prozedurale Details** — die 8 Noise-Funktionen (`bloxdValueNoise*` / `bloxdGradientNoise*`) stehen bereit ([Funktionen](../api/functions.md#himmel-wolken-und-noise))
 - **Effekte pro Modell** — `flags` sagt dir „das ist ein gehaltenes Item“, „das ist ein fallengelassenes Item“, „das ist ein Spieler“, „das ist eine Stufe“ ([Flags](../api/flags.md)); `localPosition` liefert modelllokale Koordinaten ([Strukturen](../api/structures.md))
 - **Verzauberungs-Glints und Treffer-Blitz-Overlays** — `enchantTier` / `enchantColour` / `enchantSpeed` und `overlayColour` sind lesbar und übersteuerbar ([Verzauberungs-Effekte](../recipes/enchant-effects.md))
 - **Zeit und Animation** — `bloxdSeconds()`, Weltposition und die Sonnenrichtung treiben Bewegung ([Zeit & Animation](../recipes/animation.md))
@@ -20,15 +22,15 @@ Die Realismus-Decke der Shader-Pakete auf einer Seite: Was die aktuelle API erre
 |---|---|
 | Pixelgenaue Shadowmaps (mit der Sonne rotierende Schatten, Penumbra) | Tiefentexturen nicht referenzierbar (das liquid-exklusive `bloxdOpaqueBehind()` liefert nur Geometrieinfo und taugt nicht als Shadowmap). Strahlverdeckung kommt nicht in Hooks an |
 | SSAO | Kein Szenentiefenzugriff (nur Mesher-gebackene Vertex-AO; die liquid-exklusive Tiefe taugt nicht für SSAO) |
-| SSR (Reflexionen) | Keine Szenenfarbe. Nur Pseudo-Looks per Fresnel-Mischung Richtung Himmelsfarbe |
+| SSR (Reflexionen) | Keine Szenenfarbe. `bloxdSky()` liest die Himmelsfarbe in jeder Richtung, damit kommen himmelsbasierte Reflexionen nah an echt heran; Terrain-auf-Terrain-Reflexionen bleiben Pseudo |
 | Bloom / Glare | Kein Hook ins Post-Processing |
 | Tiefenschärfe, chromatische Aberration, Grain | Vollbild-Post-Processing nötig |
-| Volumetrisches Licht (God Rays) | Ebenso |
+| Echtes volumetrisches Licht (God Rays) | Die Streuung in der Luft zu rendern bräuchte Vollbild-Post-Processing. Lichtsäulen über Terrain und Wasser lassen sich annähern, indem `bloxdAirShadow()` / `bloxdAirShadowSteps()` entlang des Sichtstrahls abgetastet wird ([Schatten](shadows.md)) |
 | Eigene PBR-Maps (Normal-/Roughness-/Metalness-Texturen) | Pakete können keine eigenen Texturen hinzufügen — die API *liest* über `bloxdTexel()` nur die vorhandenen Texturen des Spiels, und das sind schlichte Farbtexturen ohne PBR-Kanäle. Eine Pseudo-PBR-Antwort lässt sich nur aus Farbluminanz plus `flags` schätzen ([Textur-API](../api/texture-api.md)) |
 | Unterwasser-Refraktion | Keine Szenenfarbe. Die liquid-exklusive Tiefe (`bloxdOpaqueBehind()`) ermöglicht Dickenabsorption und Grundprojektion ([Wasser natürlich aussehen lassen](water.md)) |
 | Unterwasser-Schleier (blaue Tönung) entfernen/ändern | Der Schleier ist ein emissives Fullscreen-Quad aus Definitionsfarbe/-alpha des Flüssigkeitsblocks, in dem die Kamera steckt, gezeichnet außerhalb der Hook-Pipelines (ganz vorne): Das Paket kann weder Farbe noch Dichte ändern |
 | Direkte Unterwasser-Erkennung | Kein Eingabefeld zeigt Kamera-Untertauchen; fogStart / fogEnd / fogColour ändern sich unter Wasser nicht, also gibt es keine verlässliche Schätzung aus fogAlpha etc. |
-| Himmel, Wolken oder die Sonnenscheibe selbst ändern | Hooks laufen flächenweise auf Terrain-/Flüssigkeits-/Modell-Geometrie; die Skybox gehört zu keiner Hook-Pipeline |
+| Skyboxen, Sonne, Mond und Sterne selbst ändern | Die Farbe des Erdhimmels und die Wolkendecke lassen sich über den Sky-Hook ändern; Skyboxen (`gloomy` / `interstellar`, …) und die darüber gezeichnete Sonne, der Mond und die Sterne gehören aber zu keiner Hook-Pipeline |
 
 ## Bedingte Möglichkeiten
 
@@ -44,7 +46,7 @@ Vier Eingaben, die ein „echter" Post-Processing-Shader bräuchte, fehlen struk
 1. **Keine Szenenfarbe** — Hooks laufen, während jede Fläche gezeichnet wird; es gibt keine Framebuffer-Textur zu lesen, also lassen sich SSR, Refraktion und alles aus „was ist hinter mir" Abgeleitete nicht berechnen
 2. **Keine Szenentiefe** — außer der liquid-exklusiven Geometrie-Sonde `bloxdOpaqueBehind()`; SSAO und Shadowmaps brauchen einen vollständigen Depth-Buffer
 3. **Keine Post-Processing-Stufe** — kein Hook läuft, nachdem der Frame komponiert ist; Bloom, DOF, Aberration, Grain und God Rays haben keinen Einsprungspunkt
-4. **Kein Himmel-Zugriff** — Skybox, Wolken und Sonnenscheibe werden außerhalb der Hook-Pipelines gezeichnet, und kein Input beschreibt sie jenseits von `bloxdSunDirection()`
+4. **Kein Zugriff auf Skyboxen und Sonne/Mond/Sterne** — die Farbe des Erdhimmels kommt über den Sky-Hook, die Himmelsfarbe in jeder Richtung über `bloxdSky()`; die Skyboxen selbst und die darauf gezeichnete Sonne, der Mond und die Sterne liegen aber außerhalb der Hook-Pipelines
 
 Der Unterwasser-Schleier ist ein Spezialfall derselben Struktur: ein emissives, ganz vorne gezeichnetes Fullscreen-Quad, erzeugt aus der Flüssigkeitsblock-Definition, in der sich die Kamera befindet — außerhalb jeder Hook-Pipeline.
 
@@ -52,7 +54,7 @@ Der Unterwasser-Schleier ist ein Spezialfall derselben Struktur: ein emissives, 
 
 | Gewünscht | Nächster paketseitiger Ansatz |
 |---|---|
-| Reflexionen | Fresnel-gewichtete Mischung Richtung himmelsähnlicher Farbe + Sonnenglint ([Wasser natürlich aussehen lassen](water.md)) |
+| Reflexionen | Fresnel-gewichtete Mischung Richtung der Himmelsfarbe aus `bloxdSky()` + Sonnenglint ([Wasser natürlich aussehen lassen](water.md)) |
 | PBR-Materialien | Luminanz-basierte Specular-/Roughness-Schätzung + `flags`-basierte Materialklassen ([Farben](../recipes/colors.md), [Realismus](../recipes/realism.md)) |
 | Bloom / Glow | Emission-Output — echt additiver Glanz, aber flächenweise, kein Post-Process-Blur ([Emission](../recipes/emission.md)) |
 | Ambient Occlusion | Die schon in `surface.colour` eingebackene Mesher-Vertex-AO; skyLight-Abdunklung dient zusätzlich als großskalige AO ([Schatten](shadows.md)) |

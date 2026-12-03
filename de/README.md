@@ -6,7 +6,7 @@ Ein inoffizielles Handbuch zu Shader Packs für den Bloxd.io-WebGPU-Renderer —
 
 - Aktuelle API: **5** (`pack.json` muss `apiVersion: 5` deklarieren)
 - Ziel: WebGPU-Renderer
-- Shader-Hooks: 9 (Terrain / Liquid / Model × Vertex / Surface / Light)
+- Shader-Hooks: 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), zusätzlich der Wolken-Textur-Hook
 
 Neu bei Shader Packs? Beginne mit [Erste Schritte](getting-started/). API nachschlagen? Siehe [API-Referenz](api/).
 
@@ -29,8 +29,8 @@ Neu bei Shader Packs? Beginne mit [Erste Schritte](getting-started/). API nachsc
 
 ## Dokumentationsstruktur
 
-- **[Erste Schritte](getting-started/)** — Überblick, Quick Start, Pack-Struktur, pack.json, die 9 Hooks, Varianten, Validierung, Vertrieb. Ein durchgängiges Tutorial bis zum ersten Paket.
-- **[API-Referenz](api/)** — die systematische v5-Spezifikation: Hooks, Flags, Ein-/Ausgabe-Strukturen, alle Funktionen, Beleuchtung, Textur-API, Konstanten, Präprozessor, Einschränkungen, Kompatibilität und der 1,017-Namen-Texturkatalog.
+- **[Erste Schritte](getting-started/)** — Überblick, Quick Start, Pack-Struktur, pack.json, die 10 Hooks, Varianten, Validierung, Vertrieb. Ein durchgängiges Tutorial bis zum ersten Paket.
+- **[API-Referenz](api/)** — die systematische v5-Spezifikation: Hooks, Flags, Ein-/Ausgabe-Strukturen, alle Funktionen (einschließlich Himmel, Wolken und Noise), Beleuchtung, Textur-API, Konstanten, Präprozessor, Einschränkungen, Kompatibilität und der 1.018-Namen-Texturkatalog.
 - **[Leitfäden](guides/)** — wie Beleuchtung funktioniert, Schatten, Wasser, Nacht, Modell-Rendering, Performance, Realismus-Konzepte.
 - **[Rezepte](recipes/)** — zielgerichtete Codebeispiele: Farben, Beleuchtung, Emission, Koordinaten, Animation, Flüssigkeiten, Vertices, Mathematik, Realismus, Modell-Shader, Enchant-Effekte.
 - **[Fehlerbehebung](troubleshooting/)** — symptomgetriebene Fehlerlösung: Laden, API-Version, Kompilierung, Validierung, Varianten, visuell, Texturen, Beleuchtung, Modelle, Performance.
@@ -49,4 +49,4 @@ Jede Seite nennt die abgedeckte API-Version und den Prüfstatus ihrer Angaben.
 | Experimental | experimentell / ungeklärt |
 | Historical | Material zu einer vergangenen Version |
 
-Rohe engine-extrahierte Daten (Header, Registry, Messungen) leben in den [Engine-Interna](internals/); die Methodik und die Logs dahinter werden im [Forschungslog](internals/research-log.md) festgehalten.
+Rohe engine-extrahierte Daten (Header, Registry, Messungen) werden in den [Engine-Interna & Forschung](internals/) erfasst.

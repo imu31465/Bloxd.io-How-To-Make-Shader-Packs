@@ -12,7 +12,7 @@ Dieser Abschnitt bewahrt Änderungen, Migrationsschritte und entfernte APIs der 
 | v2 | [v2](v2.md) | Umbenennung von Bezeichnern, `blockId` und Scene-Depth-Zugriff |
 | v3 | [v3](v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau` und Liquid-Hooks |
 | v4 | [v4](v4.md) | Textur-API und Einschränkungen in Strict-Spielen |
-| **v5** | [v5](v5.md) | **Aktuell** — `BloxdFlags`, Model-Hooks sowie Lighting- und Shadow-API |
+| **v5** | [v5](v5.md) | **Aktuell** — `BloxdFlags`, Model-Hooks, Lighting- und Shadow-API, Sky-/Wolken-/Noise-API und das In-Game-Listing |
 
 ## Umgang mit älteren Versionen
 

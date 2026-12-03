@@ -1,11 +1,11 @@
 # Checkliste für Tests im Spiel
 
-> Ziel-API: 5 · Ziel-Build: `bbb6l5` (2026-11-20, Produktion und Preprod) · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
+> Ziel-API: 5 · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
 
 Kompiliererfolg und „gutes Aussehen" sind verschiedene Dinge. In dieser Reihenfolge prüfen:
 
 1. **Laden:** `pack.json` im ZIP-Root. Direkt nach der Auswahl erscheint `Ready. Reload the page to use it.` und das Paket wird **beim Neuladen der Seite** aktiv; danach `Ready to use` bestätigen. Gespeicherte Pakete werden beim nächsten Seitenladen automatisch revalidiert: Wann immer sich der engine-seitige Spec-Header aktualisiert, wird der Header-Inhalt per Fingerprint geprüft (bestanden = bleibt unverändert aktiv / fehlgeschlagen = wird als blockiert angezeigt) — ein defektes altes Paket bleibt also nie still aktiv.
-2. **6 Varianten:** keine Typ-Guard-Lücken in strict / allow, Licht an / aus, Terrain / Flüssigkeit. Auch wenn ein Spiel nur manche Bedingungen nutzt, sollten Vertriebspakete alle 8 annehmen.
+2. **8 Varianten:** keine Typ-Guard-Lücken in strict / allow × Terrain / Flüssigkeit / Modell / Himmel. Auch wenn ein Spiel nur manche Bedingungen nutzt, sollten Vertriebspakette alle 8 annehmen.
 3. **Tag:** Farben pro Material nicht ausgebrannt (Gras, Stein, Sand, Holz); natürlicher Hell/Dunkel-Sprung zwischen Oben und Seiten.
 4. **Nacht:** dieselben Materialien im einstigen Tageslicht, Schatten und Fackelnähe vergleichen. Bleiben nur beleuchtete Flächen, Belichtungsdämpfung tunen; wird alles dunkel, lokalen Lichtschutz tunen.
 5. **Wasser:** von oben, streifende Winkel, Ufer, unter Wasser und nachts getrennt ansehen. Alpha-Verhalten und Unterwasser-Look hängen vom Spiel-Compositing ab — nie von einem Blickwinkel urteilen. Unter Wasser deckt der Flüssigkeitsdefinitions-Schleier vorne ab (siehe [Was Shader-Pakete können und was nicht](constraints.md#unterwasser-realität)), sodass Paket-Unterschiede vor allem an Oberfläche und Terrain hinterm Schleier zeigen.

@@ -22,6 +22,7 @@ Lege `pack.json` im Stammverzeichnis des ZIP-Archivs ab. Es muss ein JSON-Objekt
 | `apiVersion` | number | Ja | Den numerischen Wert `5` angeben. Eine Zeichenkette wird nicht akzeptiert |
 | `name` | string | Ja | Nicht leerer Name nach Entfernen äußerer Leerzeichen |
 | `author` | string | Nein | Name des Autors |
+| `description` | string | Nein | Paket-Beschreibung; falls vorhanden, eine nicht leere Zeichenkette |
 | `keepCircleShadows` | boolean | Nein | Auf `true` setzen, um bei Verwendung der Shadow-API die traditionellen runden Schatten beizubehalten |
 
 ## Loader-Grenzen
@@ -49,7 +50,7 @@ Das Pack-Uniform ist 80 Byte groß und an `@group(3) @binding(0)` gebunden.
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-Die minimale Uniform-Binding-Größe beträgt 80 Byte. Die übrigen Bindings in Gruppe 3 sind die Scene-Depth-Textur für Liquid-Varianten und der Storage-Puffer `bloxdSpTextureLayers`.
+Die minimale Uniform-Binding-Größe beträgt 80 Byte. Die übrigen Bindings in Gruppe 3 sind die Scene-Depth-Textur für Liquid-Varianten, die Noise-Textur (`bloxdNoiseTexture` mit `bloxdNoiseSampler`), die Wolken-Texturen (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`) und der Storage-Puffer `bloxdSpTextureLayers`. Alle werden von der Engine gebunden; Pakete können sie nicht deklarieren.
 
 ## Verwandte Seiten
 

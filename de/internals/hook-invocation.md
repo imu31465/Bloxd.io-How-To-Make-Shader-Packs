@@ -31,7 +31,7 @@ Die Spleiß-Architektur existierte schon im v2-Renderer und blieb über v2 → v
 - `BloxdLightIn` erhielt `diffuse` / `emissive`, und `bloxdShading()` baut die Materialantwort neu auf ([Beleuchtung](../api/lighting.md))
 - Übergabe von `localPosition` (`bloxdSpItemLocalPosition`), Enchant-Eingaben (`bloxdSpEnchant`) und `overlayColour` ([Model-Rendering](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (invertiert)
-- das Model-Programm trat der Varianten-Matrix bei (3 Programme × 2 Modi = 6 Varianten)
+- das Model-Programm trat der Varianten-Matrix bei, und das den Erdhimmel zeichnende Sky-Programm (`shaderPackSky` — der `bloxdSkyLight`-Hook) samt Wolkentextur-Bake (`bloxdCloudTexture`) folgte (4 Programme × 2 Modi = 8 Varianten). Skyboxen sowie Sonne, Mond und Sterne zeichnen weiterhin ohne Hooks
 
 ## Was BloxdLightIn speist (pro Feld)
 

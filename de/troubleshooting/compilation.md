@@ -40,6 +40,7 @@ Fehler, die die statische Validierung bestehen, aber als WGSL scheitern — oder
 ## Paket wird beim Spiel-Beitritt rausgeworfen / die Geräte-Prüfung endet nie
 
 - **Ursache**: die Geräte-Prüfung ist gescheitert oder lief in den erzwungenen 60-Sekunden-Timeout (`skipped`) — üblich auf schwachen Geräten und schweren Welten
+- **Prüfen**: Typ-Guard-Lücken über die 8 Varianten durchsehen ([Varianten-spezifische Probleme](variants.md))
 - **Fix**: schwere Vertex-Arbeit und komplexe Schleifen reduzieren; siehe [Performance](performance.md)
 
 ## Verwandte Seiten
