@@ -17,7 +17,7 @@ This page documents the current API v5. The primary source for API definitions i
 | [Preprocessor](preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Restrictions](restrictions.md) | language limits, reserved identifiers |
 | [Compatibility](compatibility.md) | old-version packs, saved-pack re-validation |
-| [Texture catalog](texture-catalog.md) | 1,017 available named constants (searchable) |
+| [Texture catalog](texture-catalog.md) | 1,018 available named constants (searchable) |
 
 > Target API: 5 · Status: Analyzed (reconstructed from the engine header and validator)
 

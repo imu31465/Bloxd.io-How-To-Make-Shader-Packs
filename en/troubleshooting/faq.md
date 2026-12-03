@@ -40,7 +40,7 @@ A community "cinematic shader" distribution we analyzed turned out to be a textu
 
 - This is an unofficial guide and does not represent the developers' views. The API may change without notice
 - Created with AI assistance; accuracy is not guaranteed. Verify against actual in-game behavior
-- Measured values (texture ids etc.) are snapshots of specific builds and change between builds ([names are the API](../api/texture-catalog.md#measured-drift-cnty9--ab90qa))
+- Measured values (texture ids etc.) are snapshots of specific builds and change between builds ([names are the API](../api/texture-catalog.md#how-to-read))
 
 ## Related
 

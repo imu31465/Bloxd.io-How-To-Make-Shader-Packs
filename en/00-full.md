@@ -514,7 +514,7 @@ This page documents the current API v5. The primary source for API definitions i
 | [Preprocessor](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Restrictions](api/restrictions.md) | language limits, reserved identifiers |
 | [Compatibility](api/compatibility.md) | old-version packs, saved-pack re-validation |
-| [Texture catalog](api/texture-catalog.md) | 1,017 available named constants (searchable) |
+| [Texture catalog](api/texture-catalog.md) | 1,018 available named constants (searchable) |
 
 > Target API: 5 · Status: Analyzed (reconstructed from the engine header and validator)
 
@@ -1524,7 +1524,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## Texture API
 > Target API: 5 · Type: technical reference
 
-The API for reading the game's own textures: two functions, a named-constant family, and four input fields. The header's own one-liner: *"This face's texture. Compare with `bloxdTextureId*`."*
+The API for reading the game's own textures: three functions, a named-constant family, and four input fields. The header's own one-liner: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ### bloxdTexel
 
@@ -5175,6 +5175,7 @@ Name resolution folds case and `_`, so `bloxdTextureId_grass_top` and `bloxdText
 ### Raw ids broke after a game update
 
 - **Cause**: **ids are snapshots** — measured, 334 of 905 surviving names changed id between two builds
+- **Fix**: write `bloxdTextureIdLava`, not `19` ([names are the API](api/texture-catalog.md#how-to-read))
 
 ### Related
 
@@ -5376,6 +5377,7 @@ A community "cinematic shader" distribution we analyzed turned out to be a textu
 
 - This is an unofficial guide and does not represent the developers' views. The API may change without notice
 - Created with AI assistance; accuracy is not guaranteed. Verify against actual in-game behavior
+- Measured values (texture ids etc.) are snapshots of specific builds and change between builds ([names are the API](api/texture-catalog.md#how-to-read))
 
 ### Related
 
@@ -6595,7 +6597,7 @@ The wholesale rename means it is not a mechanical conversion. Read the [v2 migra
 3. [§33 Where removed fields moved](history/v2.md)
 4. [§37 v1 → v2 checklist](history/v2.md)
 
-Then apply v3 → v4 → v5 in order ([the fast path](history/index.md#fast-path-to-a-checklist)).
+Then apply v3 → v4 → v5 in order ([the fast path](history/index.md#migration-paths)).
 
 ### Related
 

@@ -523,7 +523,7 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 | [プリプロセッサ](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [制限と予約名](api/restrictions.md) | 言語機能の制限、予約識別子 |
 | [互換性](api/compatibility.md) | 旧バージョンパックの挙動、保存パックの再検証 |
-| [テクスチャカタログ](api/texture-catalog.md) | 利用可能な名前付き定数1,017個 (検索可能) |
+| [テクスチャカタログ](api/texture-catalog.md) | 利用可能な名前付き定数1,018個 (検索可能) |
 
 > 対象API: 5 · 検証状況: Analyzed (エンジンヘッダー・バリデータから復元)
 
@@ -5332,7 +5332,7 @@ v5 のアナライザは `blockFlags` を読み続けるパックや light フ�
 ### id を直書きしたらゲーム更新で壊れた
 
 - **原因**: **IDは固定値ではありません**。2ビルド間で 905 生存名のうち 334 名が id を変えた実測がある
-- **解決方法**: `bloxdTextureIdLava` と書け、数値IDを直接書かないでください ([名前こそ API](api/texture-catalog.md#テクスチャカタログ))
+- **解決方法**: `bloxdTextureIdLava` と書け、数値IDを直接書かないでください ([名前こそ API](api/texture-catalog.md#読み方))
 
 ### 関連
 

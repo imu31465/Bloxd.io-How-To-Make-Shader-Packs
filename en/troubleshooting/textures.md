@@ -52,7 +52,7 @@ Name resolution folds case and `_`, so `bloxdTextureId_grass_top` and `bloxdText
 ## Raw ids broke after a game update
 
 - **Cause**: **ids are snapshots** — measured, 334 of 905 surviving names changed id between two builds
-- **Fix**: write `bloxdTextureIdLava`, not `19` ([names are the API](../api/texture-catalog.md#measured-drift-cnty9--ab90qa))
+- **Fix**: write `bloxdTextureIdLava`, not `19` ([names are the API](../api/texture-catalog.md#how-to-read))
 
 ## Related
 

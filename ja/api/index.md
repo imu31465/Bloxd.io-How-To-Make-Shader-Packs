@@ -17,7 +17,7 @@
 | [プリプロセッサ](preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [制限と予約名](restrictions.md) | 言語機能の制限、予約識別子 |
 | [互換性](compatibility.md) | 旧バージョンパックの挙動、保存パックの再検証 |
-| [テクスチャカタログ](texture-catalog.md) | 利用可能な名前付き定数1,017個 (検索可能) |
+| [テクスチャカタログ](texture-catalog.md) | 利用可能な名前付き定数1,018個 (検索可能) |
 
 > 対象API: 5 · 検証状況: Analyzed (エンジンヘッダー・バリデータから復元)
 

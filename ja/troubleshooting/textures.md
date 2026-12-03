@@ -54,7 +54,7 @@
 ## id を直書きしたらゲーム更新で壊れた
 
 - **原因**: **IDは固定値ではありません**。2ビルド間で 905 生存名のうち 334 名が id を変えた実測がある
-- **解決方法**: `bloxdTextureIdLava` と書け、数値IDを直接書かないでください ([名前こそ API](../api/texture-catalog.md#テクスチャカタログ))
+- **解決方法**: `bloxdTextureIdLava` と書け、数値IDを直接書かないでください ([名前こそ API](../api/texture-catalog.md#読み方))
 
 ## 関連
 
