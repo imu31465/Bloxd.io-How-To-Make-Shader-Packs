@@ -1,8 +1,8 @@
 # 상수
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` · 상태: Analyzed (라이브 헤더에서 그대로 복원)
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-헤더는 세 개의 상수를 제공한다 (텍스처 이름 상수 `bloxdTextureId*` 는 [텍스처 API](texture-api.md) 에서 다룬다).
+헤더는 네 개의 상수를 제공한다 (텍스처 이름 상수 `bloxdTextureId*` 는 [텍스처 API](texture-api.md) 에서 다룬다).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -10,6 +10,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | 상수 | 형 | 값 | 설명 |
@@ -17,6 +20,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | 원주율 |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (주기 계산에 편리) |
 | `bloxdChunkSize` | `i32` | 32 | 청크 한 변의 블록 수 |
+| `bloxdCloudTextureSize` | `i32` | 512 | 구름 텍스처 한 변의 텍셀 수 ([함수: 구름 텍스처 읽기](functions.md#구름-텍스처-읽기-3)) |
 
 ## 사용법
 
@@ -46,7 +50,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-주의: `bloxdChunkSize` 는 `i32` 이다 — float 와 섞을 때는 `f32(bloxdChunkSize)` 로 캐스트한다.
+주의: `bloxdChunkSize` / `bloxdCloudTextureSize` 는 `i32` 이다 — float 와 섞을 때는 `f32(bloxdChunkSize)` 로 캐스트한다.
 
 ## 관련 문서
 

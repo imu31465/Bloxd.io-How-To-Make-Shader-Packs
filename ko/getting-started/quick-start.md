@@ -1,6 +1,6 @@
 # 퀵 스타트
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` (2026-11-20, 프로덕션·preprod 확인) · 상태: Verified
+> 대상 API: 5 · 상태: Verified
 
 5분 만에 첫 팩을 만든다.
 
@@ -53,4 +53,4 @@ zip 으로 묶는다 — [배포](distribution.md) 를 보라.
 
 - 오류의 의미 → [문제 해결](../troubleshooting/)
 - 훅 쓰는 법 → [셰이더 훅](hooks.md)
-- 9훅 전체 템플릿은 다음 페이지 [셰이더 훅](hooks.md) 에 있다
+- 10훅 전체 템플릿은 다음 페이지 [셰이더 훅](hooks.md) 에 있다

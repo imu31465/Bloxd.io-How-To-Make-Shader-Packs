@@ -31,7 +31,7 @@
 - `BloxdLightIn` 이 `diffuse` / `emissive` 를 얻었고, `bloxdShading()` 이 머티리얼 응답을 재구축한다 ([라이팅](../api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`), 인챈트 입력 (`bloxdSpEnchant`), `overlayColour` 의 전달 ([모델 렌더링](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (반전)
-- Model 프로그램이 베리언트 매트릭스에 합류 (3 프로그램 × 2 모드 = 6베리언트)
+- Model 프로그램이 베리언트 매트릭스에 합류했고, 지구 하늘을 그리는 Sky 프로그램 (`shaderPackSky` — `bloxdSkyLight` 훅) 과 구름 텍스처 굽기 (`bloxdCloudTexture`) 가 뒤따랐다 (4 프로그램 × 2 모드 = 8베리언트). 스카이박스와 태양·달·별은 여전히 훅 없이 그려진다
 
 ## BloxdLightIn 에 무엇이 흐르는가 (필드별)
 

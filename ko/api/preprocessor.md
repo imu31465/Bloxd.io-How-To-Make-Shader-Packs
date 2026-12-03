@@ -1,6 +1,6 @@
 # 전처리기
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` · 상태: Analyzed (라이브 검증기에서 복원)
+> 대상 API: 5 · 상태: Analyzed (라이브 검증기에서 복원)
 
 조건부 컴파일이 지원하는 것은 `#define NAME` (값 없음) / `#ifdef` / `#ifndef` / `#else` / `#endif` 뿐이다. `#` 은 행 머리에 붙인다 (함수 안도 상관없다). 플래그명 대조는 대소문자를 구별하지 않으며, 틀린 `#ifdef` 이름을 쓰면 오류 메시지가 공식 목록을 보여준다.
 
@@ -19,11 +19,13 @@
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-지형 / 액체 / 모델의 차이는 **별개의 프로그램이지 매크로가 아니다** — `#ifdef BLOXD_TERRAIN` 은 존재하지 않는다.
+지형 / 액체 / 모델 / 하늘의 차이는 **별개의 프로그램이지 매크로가 아니다** — `#ifdef BLOXD_TERRAIN` 은 존재하지 않는다.
 
 ## 제거된 매크로
 

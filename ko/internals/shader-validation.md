@@ -7,7 +7,7 @@
 ## 단계들
 
 1. **로더 제한** (zip / pack.json 형태) → [팩 형식](../api/pack-format.md)
-2. **정적 검증 (분석기)** — 이 페이지. 구문, 형, 예약명, 6베리언트 전체의 훅 계약
+2. **정적 검증 (분석기)** — 이 페이지. 구문, 형, 예약명, 8베리언트 전체의 훅 계약
 3. **브라우저의 진짜 컴파일** → [WGSL 컴파일](wgsl-compilation.md)
 4. **게임 참가 시점의 런타임 재검증** — 실제로 모든 기존 지형 머티리얼을 컴파일한다 (설정 화면 검사보다 엄격). 실패하면 그 게임에서 팩이 떨어진다
 
@@ -21,6 +21,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -33,7 +39,7 @@ const Jq = new Map([
 
 ## 예약명 진단
 
-- **`/^bloxd/i` 일반 규칙**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- **`/^bloxd/i` 일반 규칙**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 - **텍스처/샘플러 직접 선언**: *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 
 ## 텍스처명 해석과 진단
@@ -61,11 +67,11 @@ const Jq = new Map([
 
 ## HEADER_VERSION
 
-`HEADER_VERSION` 은 `9.<fnv1a32(header)>.<fnv1a32(텍스처 레지스트리)>` (선두 정수는 v4 에서 8 → 9). 두 fnv1a32 접미사가 헤더 소재와 정렬된 이름-id 레지스트리를 지문화한다. 저장 팩 재검증은 이 지문으로 「재확인 필요」를 판정한다 ([호환성](../api/compatibility.md#저장-팩-재검증-재확인-필요)).
+`HEADER_VERSION` 은 `9.<fnv1a32(header)>.<fnv1a32(텍스처 레지스트리)>` (선두 정수는 v4 에서 8 → 9). 두 fnv1a32 접미사가 헤더 소재와 정렬된 이름-id 레지스트리를 지문화한다. 저장 팩 재검증은 이 지문으로 「재확인 필요」를 판정한다 ([호환성](../api/compatibility.md#저장된-팩-재검증)).
 
 ## 검증 스텁
 
-정적 검증을 통과한 코드에는, 브라우저의 진짜 WGSL 검사 전에 스텁 코드가 합성된다: `var<private> bloxdValidationP: vec4f` 와 `bloxdValidateVertex` / `bloxdValidateFragment` — 형 스텁 표 (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) 가 입력 구조체를 구축해 훅을 부른다. 상세: [WGSL 컴파일](wgsl-compilation.md).
+정적 검증을 통과한 코드에는, 브라우저의 진짜 WGSL 검사 전에 스텁 코드가 합성된다: `var<private> bloxdValidationP: vec4f` 와 `bloxdValidateVertex` / `bloxdValidateFragment`, 그리고 구름 텍스처용 컴퓨트 셰이더 `bloxdValidateSkyCells` — 형 스텁 표 (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) 가 입력 구조체를 구축해 훅을 부른다. 상세: [WGSL 컴파일](wgsl-compilation.md).
 
 ## 관련 문서
 

@@ -1,8 +1,8 @@
 # 입출력 구조체
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` · 상태: Analyzed (라이브 헤더에서 그대로 복원)
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-7개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](../internals/engine-header.md) 에 있다.
+9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](../internals/engine-header.md) 에 있다.
 
 ## BloxdVertexIn (버텍스 훅 입력)
 
@@ -26,7 +26,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -135,9 +135,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+## BloxdSkyIn (Sky 훅 입력)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| 필드 | 형 | 설명 |
+|---|---|---|
+| `position` | `vec3f` | 멀리 있는 지구 하늘 위의 렌더 위치 |
+| `direction` | `vec3f` | 카메라에서 `position` 을 향하는 단위 벡터 |
+| `screenPosition` | `vec2f` | 이 픽셀의 위치. 왼쪽 위부터의 픽셀 수 |
+| `luminance` | `f32` | 노출 (0 보다 큼). 낮을수록 밝다 |
+| `turbidity` | `f32` | 헤이즈. 높을수록 흐리다 |
+| `rayleigh` | `f32` | 공기 산란. 높을수록 채도가 높다 |
+| `yCameraOffset` | `f32` | 하늘을 보는 시점이 카메라보다 몇 블록 아래인가 |
+| `tint` | `vec3f` | 하늘에 곱해지는 RGB 색 |
+| `fogColour` / `fogAlpha` | — | 이 훅 뒤에 하늘 위에 그려지는 포그 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | 이 훅 뒤에 그려지는 태양·달·별의 불투명도 (숨겨져 있으면 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | 게임의 라이트 색. `BloxdLightIn` 이 라이트 블록에 갖는 것과 같다 |
+
+## BloxdSky (Sky 훅 출력)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| 필드 | 형 | 설명 |
+|---|---|---|
+| `colour` | `vec3f` | 하늘의 RGB 출력 (포그와 디더링 이전) |
 
 ## BloxdOpaqueBehind (특수 함수 반환값)
 

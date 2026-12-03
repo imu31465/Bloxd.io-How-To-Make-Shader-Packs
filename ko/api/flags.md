@@ -1,6 +1,6 @@
 # 플래그 (BloxdFlags)
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` · 상태: Analyzed (라이브 헤더에서 그대로 복원)
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
 v5 는 면을 이름 붙은 bool 구조체로 식별한다. v4 의 `blockFlags: u32` 비트마스크와 그 6개 `bloxdBlockFlag*` 상수는 사라졌다.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | 필드 | 분류 | 의미 | 대표적인 대상 | 훅 |
 |---|---|---|---|---|
-| `opaque` | 머티리얼 | 틈이나 구멍 없는 완전한 정육면체 | 돌, 흙, 붙박이 나무 | 전 9개 |
-| `emissive` | 머티리얼 | 빛을 내는 블록 | 용암, 빛나는 광석 | 전 9개 |
-| `vegetation` | 머티리얼 | 나뭇잎, 잔디 블록, 잎 달린 식물 | 나뭇잎, 키 큰 잔디 | 전 9개 |
-| `dirt` | 머티리얼 | 흙 (잔디 블록 포함) | 흙, 잔디 블록, Rocky Dirt (rock 이기도) | 전 9개 |
-| `sand` | 머티리얼 | 모래·사암 계열 | 모래, 붉은 모래, 모든 사암 (rock 이기도) | 전 9개 |
-| `rock` | 머티리얼 | 돌 계열 (+ 자갈, 광석, 마그마) | 돌 변형, 자갈, 광석 | 전 9개 |
+| `opaque` | 머티리얼 | 틈이나 구멍 없는 완전한 정육면체 | 돌, 흙, 붙박이 나무 | Terrain / Liquid / Model 훅 전체 9개 |
+| `emissive` | 머티리얼 | 빛을 내는 블록 | 용암, 빛나는 광석 | Terrain / Liquid / Model 훅 전체 9개 |
+| `vegetation` | 머티리얼 | 나뭇잎, 잔디 블록, 잎 달린 식물 | 나뭇잎, 키 큰 잔디 | Terrain / Liquid / Model 훅 전체 9개 |
+| `dirt` | 머티리얼 | 흙 (잔디 블록 포함) | 흙, 잔디 블록, Rocky Dirt (rock 이기도) | Terrain / Liquid / Model 훅 전체 9개 |
+| `sand` | 머티리얼 | 모래·사암 계열 | 모래, 붉은 모래, 모든 사암 (rock 이기도) | Terrain / Liquid / Model 훅 전체 9개 |
+| `rock` | 머티리얼 | 돌 계열 (+ 자갈, 광석, 마그마) | 돌 변형, 자갈, 광석 | Terrain / Liquid / Model 훅 전체 9개 |
 | `slab` | 형상 | 반 블록 | 반 블록 | Model 훅 |
 | `stairs` | 형상 | 계단·모서리 계단 | 계단 | Model 훅 |
 | `flat` | 형상 | 평면 (교차 평면 포함) | 키 큰 잔디, 꽃, 작물, 거미줄 | Model 훅 |

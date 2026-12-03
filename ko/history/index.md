@@ -12,7 +12,7 @@
 | v2 | [v2](v2.md) | 식별자 이름 변경, `blockId`, 씬 깊이 접근 |
 | v3 | [v3](v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau`, Liquid 훅 |
 | v4 | [v4](v4.md) | 텍스처 API, strict 게임 제한 |
-| **v5** | [v5](v5.md) | **현재 버전** — `BloxdFlags`, Model 훅, 라이팅 및 그림자 API |
+| **v5** | [v5](v5.md) | **현재 버전** — `BloxdFlags`, Model 훅, 라이팅·그림자 API, 하늘/구름/노이즈 API, 인게임 목록 |
 
 ## 이전 버전의 처리
 

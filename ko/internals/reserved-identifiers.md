@@ -29,7 +29,7 @@
 
 ## 팩 수준 규칙
 
-이 네임스페이스보다 넓다: **`/^bloxd/i` (대소문자 무관) 에 맞는 전부**. 선언할 수 있는 것은 9개 훅 함수명뿐이다 ([검증 오류](../troubleshooting/validation.md)).
+이 네임스페이스보다 넓다: **`/^bloxd/i` (대소문자 무관) 에 맞는 전부**. 선언할 수 있는 것은 훅 함수명 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` 과 `bloxdSkyLight` / `bloxdCloudTexture` 뿐이다 ([검증 오류](../troubleshooting/validation.md)).
 
 `bloxdTextureId` 접두 식별자는 텍스처 이름으로 해석되며, 전용 오류 계열이 붙는다 ([텍스처 문제](../troubleshooting/textures.md)).
 

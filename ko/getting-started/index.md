@@ -9,8 +9,8 @@
 3. [퀵 스타트](quick-start.md) — 5분 만에 첫 팩
 4. [팩 구조](pack-structure.md) — zip 내용물과 크기 제한
 5. [pack.json](manifest.md) — 매니페스트의 모든 필드
-6. [셰이더 훅](hooks.md) — 9개 훅의 역할
-7. [베리언트](variants.md) — 6개 베리언트와 매크로 가드
+6. [셰이더 훅](hooks.md) — 10개 훅과 구름 텍스처 훅의 역할
+7. [베리언트](variants.md) — 8개 베리언트와 매크로 가드
 8. [검증](validation.md) — 3단계 로드 검사와 실기기 테스트
 9. [배포](distribution.md) — zipping 과 릴리스 위생
 

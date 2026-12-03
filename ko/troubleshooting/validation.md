@@ -12,13 +12,13 @@
 ## "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **원인**: `bloxd` 로 시작하는 식별자 (대소문자 무관)
-- **해결**: 이름을 바꾼다 (예: `packTint`). 허용되는 것은 9개 훅명뿐이다
+- **해결**: 이름을 바꾼다 (예: `packTint`). 허용되는 것은 훅 함수명 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) 뿐이다
 - **예방**: 자신의 이름에는 `pack` / `my` 등의 접두사를 붙인다
 
 ## "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **원인**: uniform 을 직접 참조함
-- **해결**: 헤더 함수를 통해 쓴다 ([팩 형식](../api/pack-format.md#프레임별-uniform-bloxdpackinputs))
+- **해결**: 헤더 함수를 통해 쓴다 ([팩 형식](../api/pack-format.md#팩-uniform))
 
 ## "... reaches bloxdTexel, which only surface and light hooks can use."
 

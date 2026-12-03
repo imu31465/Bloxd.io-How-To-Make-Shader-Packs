@@ -2,7 +2,7 @@
 
 > 대상 API: 5 · 유형: 기술 참조
 
-게임 자신의 텍스처를 읽는 API: 함수 2개, 이름 상수 계열, 입력 필드 4개. 헤더 자신의 한 줄 요약: *"This face's texture. Compare with `bloxdTextureId*`."*
+게임 자신의 텍스처를 읽는 API: 함수 3개, 이름 상수 계열, 입력 필드 4개. 헤더 자신의 한 줄 요약: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -59,6 +59,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **인수**: `bloxdTexel` 과 같다 (텍스처 id, UV, 밉 레벨)
+- **반환값**: `bloxdTexel` 이 읽는 텍셀과 그 주변 3×3 — 총 9개 샘플
+- **호출 가능 범위**: 서피스 / light 훅만
+
+`[(dy + 1) * 3 + dx + 1]` 은 `uv` 에서 `dx`/`dy` 텍셀만큼 떨어진 텍셀이다 (`dx` / `dy` 는 −1, 0 또는 1). `[4]` 는 `uv` 자신이다. 이웃 텍셀을 `bloxdTexel` 호출 하나씩으로 읽는 대신, 한 번의 호출로 전부 얻는다.
+
+이웃 텍셀 간 차이로 만드는 룩 (텍셀 단위 가장자리 강조, 휘도 대비 디테일 등) 에 쓴다.
 
 ## 모델 자체 텍스처 (textureId: 0)
 

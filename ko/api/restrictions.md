@@ -1,6 +1,6 @@
 # 제한과 예약명
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` · 상태: Verified (v4 제한을 v5 에서 바이트 동일로 재확인)
+> 대상 API: 5 · 상태: Verified
 
 팩이 쓸 수 있는 것과, 이름 예약 규칙의 전모.
 
@@ -14,7 +14,7 @@
 
 ## 금지 / 주의
 
-- **텍스처 직접 접근 불가**: `texture_*` / `sampler` 형은 선언할 수 없다. 아틀라스 읽기는 [`bloxdTexel`](texture-api.md) 경유뿐이다. *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **텍스처 직접 접근 불가**: `texture_*` / `sampler` 형은 선언할 수 없다. 아틀라스 읽기는 [`bloxdTexel`](texture-api.md), 노이즈는 노이즈 함수, 구름은 구름 텍스처 훅 경유다. *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **strict 에서 `discard` 금지** — `#ifndef BLOXD_STRICT` 로 감싼다
 - `@attributes` / `enable` / `requires` / `override` 금지 — `enable f16;` 이 없으므로 **f16 형도 없다**
 - `@builtin` 이 없어 `fragCoord` / `vertex_index` 는 손에 닿지 않는다
@@ -29,11 +29,11 @@
 
 ### bloxd 접두사 (일반 규칙)
 
-**`/^bloxd/i` (대소문자 무관) 에 맞는 모든 식별자가 예약된다.** 유일한 예외는 9개 훅 함수명이다.
+**`/^bloxd/i` (대소문자 무관) 에 맞는 모든 식별자가 예약된다.** 유일한 예외는 훅 함수명 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture` 이다.
 
 검증기 문구, 그대로:
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 ### bloxdSp* 네임스페이스 (46 심볼)
 
@@ -53,7 +53,8 @@
 
 ## 실제로 보게 되는 진단
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (Sky 훅 바깥에서 구름 덮개를 설정할 때)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."*
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*

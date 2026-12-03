@@ -1,8 +1,8 @@
 # 셰이더 훅
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` (2026-11-20, 프로덕션·preprod 확인) · 상태: Verified
+> 대상 API: 5 · 상태: Verified
 
-팩은 **9개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light). 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다.
+팩은 **10개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light), 여기에 지구 하늘을 그리는 Sky 훅이 더해진다. 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
 
 ## 훅 일람
 
@@ -17,6 +17,8 @@
 | `bloxdModelVertex` | model · 버텍스 | 블록 모델 / 아이템 / 엔티티 정점 애니메이션. **strict 전용 가드 필수** |
 | `bloxdModelSurface` | model · 서피스 | 모델의 색, alpha, emission, 인챈트, 오버레이 |
 | `bloxdModelLight` | model · 라이트 | 모델의 최종색 |
+| `bloxdSkyLight` | sky | 지구 하늘의 색. 스카이박스와 태양·달·별은 훅 대상이 아니다 |
+| `bloxdCloudTexture` | 구름 텍스처 | 512×512 구름 텍스처를 텍셀 하나씩 굽는다 (구름 텍스처 함수를 쓰려면 필수) |
 
 시그니처 (형은 정확히 맞아야 한다. 파라미터명은 자유):
 
@@ -25,6 +27,8 @@ fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 // bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ## 렌더 대상 분할
@@ -32,12 +36,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Terrain** — 물과 블록 모델을 제외한 모든 블록
 - **Liquid** — 물
 - **Model** — 블록 모델 (반 블록, 계단, 교차 평면 식물), 손에 든/떨어진/던진 아이템, 플레이어, 몹, NPC, 방어구, 화장품
+- **Sky** — 지구 하늘 (대부분의 게임이 보여주는 하늘). 스카이박스와 태양·달·별은 훅 대상이 아니다
 
 **중요**: 팩이 Liquid 훅을 하나도 정의하지 않으면, **물 위에서는 Terrain 훅도 돌지 않는다** (물은 Liquid 훅이 단독 처리). 액체가 terrain 훅으로 폴백하던 v4 이전 동작과 다르다.
 
 ## 폴백과 코드 공유
 
-- 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` 와 같은 동작)
+- 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 와 같은 동작)
 - **훅 간 코드 공유**는 모듈 스코프 함수를 정의해 양쪽에서 호출한다:
 
 ```wgsl
@@ -56,9 +61,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## 기본 팩 (공식 9훅 템플릿)
+## 기본 팩 (공식 10훅 템플릿)
 
-시작 템플릿이 이제 light 훅을 포함한다. 출하 상태 그대로 1,683 바이트:
+시작 템플릿에는 light 훅과 Sky 훅이 들어 있다. 전문 그대로:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -111,16 +116,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-템플릿의 주석이 곧 설계 지침이다: 반환값을 고쳐 만들기 시작한다. 훅을 지우면 기본값으로 돌아간다. strict 게임은 지형을 제자리에 둔다. 코드 공유는 함수로 한다.
+템플릿의 주석이 곧 설계 지침이다: 반환값을 고쳐 만들기 시작한다. 훅을 지우면 기본값으로 돌아간다. strict 게임은 지형을 제자리에 둔다. 코드 공유는 함수로 한다. 지구 하늘은 sky 훅을 쓰고, 스카이박스와 태양·달·별은 훅을 쓰지 않는다.
 
 ## 작성 규칙
 
 - **출력 구조체를 직접 생성하지 마라** (`BloxdSurface(...)` 은 검증에 실패한다). 항상 `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` 에서 시작해 필드를 바꾼다. light 훅의 첫 인수는 이미 출력형이므로 `var out = s;` 도 통한다
 - bare `var x: BloxdSurface;` (형 주석만) 도 검증 오류이다
 - 훅 파라미터는 **읽기 전용**. 먼저 복사한다 (`var sv = s;`)
-- `bloxd` 로 시작하는 식별자 (대소문자 무관) 는 쓸 수 없다. 9개 훅 함수명만 예외다
+- `bloxd` 로 시작하는 식별자 (대소문자 무관) 는 쓸 수 없다. 훅 함수명만 예외다 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - 상수는 `const` 로 쓴다 (`#define` 은 값을 받지 않는다)
 
 각 훅이 읽고 쓸 수 있는 모든 필드는 [구조체](../api/structures.md) 를 보라.

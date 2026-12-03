@@ -18,8 +18,8 @@ Bloxd.io의 WebGPU 렌더러를 위한 셰이더 팩에 대한 비공식 가이�
 3. [퀵 스타트](getting-started/quick-start.md) — 5분 만에 첫 팩
 4. [팩 구조](getting-started/pack-structure.md) — zip 내용물과 크기 제한
 5. [pack.json](getting-started/manifest.md) — 매니페스트의 모든 필드
-6. [셰이더 훅](getting-started/hooks.md) — 9개 훅의 역할
-7. [베리언트](getting-started/variants.md) — 6개 베리언트와 매크로 가드
+6. [셰이더 훅](getting-started/hooks.md) — 10개 훅과 구름 텍스처 훅의 역할
+7. [베리언트](getting-started/variants.md) — 8개 베리언트와 매크로 가드
 8. [검증](getting-started/validation.md) — 3단계 로드 검사와 실기기 테스트
 9. [배포](getting-started/distribution.md) — zipping 과 릴리스 위생
 
@@ -40,17 +40,18 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 
 ### 바꿀 수 있는 것
 
-팩은 렌더러의 **면별 3단계 파이프라인**에 끼어든다. 렌더 대상은 세 프로그램으로 나뉘며, 합계 **9개의 훅**을 가진다:
+팩은 렌더러의 **면별 3단계 파이프라인**에 끼어든다. 렌더 대상은 네 프로그램으로 나뉘며, 합계 **10개의 훅**을 가진다 (여기에 구름 텍스처를 굽는 `bloxdCloudTexture` 훅이 별도로 있다):
 
 | 대상 | 훅 (Vertex / Surface / Light) | 그리는 것 |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 물과 블록 모델을 제외한 모든 블록 |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 물 |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델 (반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 화장품 |
+| **Sky** | `bloxdSkyLight` | 지구 하늘 (스카이박스와 태양·달·별은 훅 대상이 아니다) |
 
-- **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정 ([라이팅 API](api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 정점 애니메이션 (allow 게임만)
-- **할 수 없는 것**: 사용자 텍스처 추가, 블룸 등의 후처리 효과 생성, 사용자 섀도맵 생성 또는 깊이 데이터 직접 접근, 실제 반사 (SSR), 하늘·구름·태양 원반 자체에 셰이더 적용
-- **그림자**: `bloxdShadow()`는 엔진이 계산한 태양·달 그림자 계수를 제공하고, `bloxdShadowDirection()`은 그림자를 만드는 빛의 진행 방향을 반환한다. `bloxdAirShadow(t)`는 카메라와 프래그먼트 사이의 한 지점에서 그림자를 평가한다. 기존 `skyLight` 복셀 하늘 가림 방식도 계속 사용할 수 있다 ([그림자 가이드](guides/shadows.md))
+- **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정 ([라이팅 API](api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 하늘 색 입히기와 구름 그리기 ([Sky 훅](getting-started/hooks.md)), 노이즈 함수로 절차적 디테일 추가, 정점 애니메이션 (allow 게임만)
+- **할 수 없는 것**: 사용자 텍스처 추가, 블룸 등의 후처리 효과 생성, 사용자 섀도맵 생성 또는 깊이 데이터 직접 접근, 지형끼리의 실제 반사 (SSR), 스카이박스와 태양·달·별 자체에 셰이더 적용 (지구 하늘의 색과 구름 양은 Sky 훅으로 바꿀 수 있다)
+- **그림자**: `bloxdShadow()`는 엔진이 계산한 태양·달 그림자 계수를 제공하고, `bloxdShadowDirection()`은 그림자를 만드는 빛의 진행 방향을 반환한다. `bloxdAirShadow(t)` 와 `bloxdAirShadowSteps(offset, count)` 는 카메라와 프래그먼트 사이의 점들을 평가한다. 기존 `skyLight` 복셀 하늘 가림 방식도 계속 사용할 수 있다 ([그림자 가이드](guides/shadows.md))
 
 ### strict 와 allow 모드
 
@@ -102,6 +103,7 @@ URL 파라미터나 localStorage 에 남은 렌더러 오버라이드는 팩의 
 ---
 
 ## 퀵 스타트
+> 대상 API: 5 · 상태: Verified
 
 5분 만에 첫 팩을 만든다.
 
@@ -154,12 +156,13 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 - 오류의 의미 → [문제 해결](troubleshooting/)
 - 훅 쓰는 법 → [셰이더 훅](getting-started/hooks.md)
-- 9훅 전체 템플릿은 다음 페이지 [셰이더 훅](getting-started/hooks.md) 에 있다
+- 10훅 전체 템플릿은 다음 페이지 [셰이더 훅](getting-started/hooks.md) 에 있다
 
 
 ---
 
 ## 팩 구조
+> 대상 API: 5 · 상태: Verified
 
 ### 배포 형식
 
@@ -188,6 +191,7 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 ---
 
 ## pack.json (매니페스트)
+> 대상 API: 5 · 상태: Verified
 
 `pack.json` 은 팩의 매니페스트다 — zip 루트에 정확히 하나의 JSON 객체.
 
@@ -195,7 +199,9 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -206,8 +212,10 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 | `apiVersion` | number | 필수 | **`5` 와 정확히 같아야 한다** (엄격 `===`). 문자열 `"5"` 나 다른 형은 실패하며, JSON 철자 그대로 보고된다 |
 | `name` | string | 필수 | 트림 후 비어 있지 않을 것. 설정 UI 에 표시된다 |
 | `author` | string | 선택 | 생략 가능. 있으면 string 이어야 한다 |
+| `description` | string | 선택 | 생략 가능. 있으면 트림 후 비어 있지 않은 string 이어야 한다 |
+| `keepCircleShadows` | boolean | 선택 | `true` 로 설정하면 그림자 API 를 쓰는 팩에서도 기존 원형 그림자를 유지한다 ([그림자](guides/shadows.md)) |
 
-나머지 필드는 로더가 무시한다.
+그 외의 모든 필드는 로더가 무시한다.
 
 ### 버전 불일치 시 일어나는 일
 
@@ -226,8 +234,9 @@ v1–v4 에서의 이주는 [버전 히스토리](history/) 를 보라.
 ---
 
 ## 셰이더 훅
+> 대상 API: 5 · 상태: Verified
 
-팩은 **9개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light). 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다.
+팩은 **10개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light), 여기에 지구 하늘을 그리는 Sky 훅이 더해진다. 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
 
 ### 훅 일람
 
@@ -242,6 +251,8 @@ v1–v4 에서의 이주는 [버전 히스토리](history/) 를 보라.
 | `bloxdModelVertex` | model · 버텍스 | 블록 모델 / 아이템 / 엔티티 정점 애니메이션. **strict 전용 가드 필수** |
 | `bloxdModelSurface` | model · 서피스 | 모델의 색, alpha, emission, 인챈트, 오버레이 |
 | `bloxdModelLight` | model · 라이트 | 모델의 최종색 |
+| `bloxdSkyLight` | sky | 지구 하늘의 색. 스카이박스와 태양·달·별은 훅 대상이 아니다 |
+| `bloxdCloudTexture` | 구름 텍스처 | 512×512 구름 텍스처를 텍셀 하나씩 굽는다 (구름 텍스처 함수를 쓰려면 필수) |
 
 시그니처 (형은 정확히 맞아야 한다. 파라미터명은 자유):
 
@@ -250,6 +261,8 @@ fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 // bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ### 렌더 대상 분할
@@ -257,12 +270,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Terrain** — 물과 블록 모델을 제외한 모든 블록
 - **Liquid** — 물
 - **Model** — 블록 모델 (반 블록, 계단, 교차 평면 식물), 손에 든/떨어진/던진 아이템, 플레이어, 몹, NPC, 방어구, 화장품
+- **Sky** — 지구 하늘 (대부분의 게임이 보여주는 하늘). 스카이박스와 태양·달·별은 훅 대상이 아니다
 
 **중요**: 팩이 Liquid 훅을 하나도 정의하지 않으면, **물 위에서는 Terrain 훅도 돌지 않는다** (물은 Liquid 훅이 단독 처리). 액체가 terrain 훅으로 폴백하던 v4 이전 동작과 다르다.
 
 ### 폴백과 코드 공유
 
-- 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` 와 같은 동작)
+- 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 와 같은 동작)
 - **훅 간 코드 공유**는 모듈 스코프 함수를 정의해 양쪽에서 호출한다:
 
 ```wgsl
@@ -281,9 +295,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 기본 팩 (공식 9훅 템플릿)
+### 기본 팩 (공식 10훅 템플릿)
 
-시작 템플릿이 이제 light 훅을 포함한다. 출하 상태 그대로 1,683 바이트:
+시작 템플릿에는 light 훅과 Sky 훅이 들어 있다. 전문 그대로:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -336,16 +350,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-템플릿의 주석이 곧 설계 지침이다: 반환값을 고쳐 만들기 시작한다. 훅을 지우면 기본값으로 돌아간다. strict 게임은 지형을 제자리에 둔다. 코드 공유는 함수로 한다.
+템플릿의 주석이 곧 설계 지침이다: 반환값을 고쳐 만들기 시작한다. 훅을 지우면 기본값으로 돌아간다. strict 게임은 지형을 제자리에 둔다. 코드 공유는 함수로 한다. 지구 하늘은 sky 훅을 쓰고, 스카이박스와 태양·달·별은 훅을 쓰지 않는다.
 
 ### 작성 규칙
 
 - **출력 구조체를 직접 생성하지 마라** (`BloxdSurface(...)` 은 검증에 실패한다). 항상 `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` 에서 시작해 필드를 바꾼다. light 훅의 첫 인수는 이미 출력형이므로 `var out = s;` 도 통한다
 - bare `var x: BloxdSurface;` (형 주석만) 도 검증 오류이다
 - 훅 파라미터는 **읽기 전용**. 먼저 복사한다 (`var sv = s;`)
-- `bloxd` 로 시작하는 식별자 (대소문자 무관) 는 쓸 수 없다. 9개 훅 함수명만 예외다
+- `bloxd` 로 시작하는 식별자 (대소문자 무관) 는 쓸 수 없다. 훅 함수명만 예외다 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture`)
 - 상수는 `const` 로 쓴다 (`#define` 은 값을 받지 않는다)
 
 각 훅이 읽고 쓸 수 있는 모든 필드는 [구조체](api/structures.md) 를 보라.
@@ -354,21 +374,24 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 베리언트와 가드
+> 대상 API: 5 · 상태: Analyzed
 
-### 6개 베리언트
+### 8개 베리언트
 
-코드 본체는 하나지만, **6개 베리언트** 모두에서 컴파일되어야 한다: `{strict, allow} × {terrain, liquid, model}`. 로더는 로드 시 여섯 개 전부를 검증한다.
+코드 본체는 하나지만, **8개 베리언트** 모두에서 컴파일되어야 한다: `{strict, allow} × {terrain, liquid, model, sky}`. 로더는 로드 시 여덟 개 전부를 검증한다.
 
-v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언트였다). 라이팅 상태는 이제 [`bloxdLit()`](api/lighting.md) 의 런타임 질문이지, 컴파일 시점 분기가 아니다.
+v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언트였지만 축이 달랐다). 라이팅 상태는 이제 [`bloxdLit()`](api/lighting.md) 의 런타임 질문이지, 컴파일 시점 분기가 아니다.
 
 | 베리언트 | 예 | 정의되는 매크로 |
 |---|---|---|
 | `allow.terrain` | allow 게임의 지형 | `BLOXD_ALPHA` |
 | `allow.liquid` | allow 게임의 물 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | allow 게임의 모델 | `BLOXD_ALPHA` |
+| `allow.sky` | allow 게임의 하늘 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict 게임의 지형 | — |
 | `strict.liquid` | strict 게임의 물 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict 게임의 모델 | — |
+| `strict.sky` | strict 게임의 하늘 | — |
 
 ### 조건부
 
@@ -392,11 +415,12 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언�
 ---
 
 ## 검증
+> 대상 API: 5 · 상태: Verified
 
 ### 3단계 로드 검사
 
 1. **로더 제한** — 크기, 형태, 매니페스트 유효성 ([팩 구조](getting-started/pack-structure.md) 참조)
-2. **정적 검증 (분석기)** — 구문, 형, 예약명, strict 계약을 6개 베리언트 전부에 걸쳐
+2. **정적 검증 (분석기)** — 구문, 형, 예약명, strict 계약을 8개 베리언트 전부에 걸쳐
 3. **브라우저 안의 진짜 WebGPU 컴파일** — 정적 검증의 형 검사는 불완전하므로, 어떤 실수는 여기서만 드러난다
 
 각 오류 읽는 법은 [문제 해결](troubleshooting/) (증상별 구성) 을 보라.
@@ -424,20 +448,49 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언�
 
 1. `pack.json` 이 루트에 있는 zip, 크기 제한 이내 ([팩 구조](getting-started/pack-structure.md))
 2. `pack.json` 이 zip 루트에 있는지 확인한다 (단일 공통 루트 폴더는 자동으로 벗겨진다)
-3. 릴리스용으로 `name` / `author` 를 다듬는다
+3. 릴리스용으로 `name` / `author` / `description` 을 다듬는다
+
+### 게임 내 셰이더 팩 목록 (Shader Packs)
+
+설정의 Shader Pack 화면에서 **Shader Packs** 를 열면 공개된 팩을 둘러보고 사용할 수 있다.
+
+- **정렬**: Popular / Updated / Newest
+- **필터**: Terrain / Water / Sky / Models / Shadows / All Games
+- **미리보기**: 적용 전후 비교 스크린샷 (Forest / Desert / Water / Night / Cave 장면), 랙률·크기·파일 수·갱신일
+- **사용**: Use Pack 버튼으로 즉시 자신의 팩으로 설치된다 (다운로드는 게임이 처리한다)
+- **즐겨찾기**: 즐겨찾기한 팩은 「My Packs」 에 표시된다
+
+#### 팩 공개 (Publish Pack)
+
+같은 화면에서 자신의 팩을 공개할 수 있다. 주요 규칙:
+
+| 항목 | 제한 |
+|---|---|
+| 업로드 크기 | **512 KB** (모든 파일을 포함한 JSON 페이로드) |
+| 팩 이름 | 3–32자 |
+| 설명 | 최대 300자 |
+
+- 공개된 팩은 즉시 목록에 올라가고, **스크린샷은 자동 생성**된다 (전체 크기 3840×2160, 썸네일 640×360. 생성에는 몇 분 걸릴 수 있고, 재생성은 최대 30분에 1회)
+- 스크린샷 생성에 실패한 버전은 수정판을 올리기 전까지 자신에게만 보인다
+- **Unlist** 로 목록에서 내릴 수 있다 (이미 쓰고 있는 플레이어에게는 남는다)
+- 새 버전 업로드 (Upload New Version) 에서 이름 변경과 설명 수정도 같은 화면에서 할 수 있다
+- 공개에는 로그인이 필요하다
+- 게임 업데이트로 망가진 팩 (API 변경 뒤 검증에 실패하는 팩) 은 작성자가 수정판을 올릴 때까지 목록에서 숨겨진다
 
 ### 릴리스 전 체크리스트
 
 - [ ] `apiVersion: 5` (문자열이 아닌 숫자)
-- [ ] 6개 베리언트 전부 검증 통과 (로더 화면의 오류 목록이 비어 있음)
+- [ ] 8개 베리언트 전부 검증 통과 (로더 화면의 오류 목록이 비어 있음)
 - [ ] allow 게임과 strict 게임 양쪽에서 외관 확인
 - [ ] 정점 애니메이션 / `discard` 팩은 allow 한정임을 명확히 표기
 - [ ] 테스트한 게임과 날짜를 릴리스 노트에 기록 (빌드는 바뀐다)
+- [ ] 게임 내 목록에 공개한다면, 스크린샷의 모든 장면 (Forest / Desert / Water / Night / Cave) 에서 룩을 확인
 
 ### 릴리스 후
 
 - 플레이어가 저장한 팩은 게임 업데이트로 엔진 헤더나 텍스처 레지스트리가 바뀌면 자동 재검증된다
 - **v1–v4 로 배포된 팩은 v5 에서 조용히 비활성이 된다** ([pack.json](getting-started/manifest.md) 참조) — 플레이어에게는 상태줄만 보이므로, 갱신 버전을 공개·공지하라
+- 게임 내 목록에 공개한 팩이 게임 업데이트로 망가지면, 상태줄이 플레이어에게 「Bloxd 업데이트 후 작동하지 않습니다 — 작성자의 수정을 기다리거나 삭제하세요」 라고 안내한다 — 수정판을 올려라
 - API 가 업데이트되면 [버전 히스토리](history/) 의 이주 단계를 따라 올리고 재릴리스한다
 
 
@@ -451,7 +504,7 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언�
 | 페이지 | 내용 |
 |---|---|
 | [팩 형식](api/pack-format.md) | `pack.json` 의 전 필드, 로더 제한, uniform 레이아웃 |
-| [셰이더 훅](api/hooks.md) | 9훅 비교: 시그니처·대상·실행 조건 |
+| [셰이더 훅](api/hooks.md) | 10개 훅 + 구름 텍스처 훅: 시그니처·대상·실행 조건 |
 | [플래그](api/flags.md) | `BloxdFlags` 의 14 필드 전체 |
 | [입출력 구조체](api/structures.md) | 모든 구조체의 모든 필드 (조건부 필드 포함) |
 | [함수](api/functions.md) | 프레임·기본·특수 함수의 전 시그니처 |
@@ -461,7 +514,7 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언�
 | [전처리기](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [제한과 예약명](api/restrictions.md) | 언어 기능 제한, 예약 식별자 |
 | [호환성](api/compatibility.md) | 구버전 팩의 취급, 저장 팩 재검증 |
-| [텍스처 카탈로그](api/texture-catalog.md) | 사용 가능한 이름 지정 상수 1,017개 (검색 가능) |
+| [텍스처 카탈로그](api/texture-catalog.md) | 사용 가능한 이름 지정 상수 1,018개 (검색 가능) |
 
 > 대상 API: 5 · 검증 상태: Analyzed (엔진 헤더와 검증기에서 복원)
 
@@ -493,6 +546,7 @@ v4 에서 이주해야 한다면 [버전 히스토리: v5](history/v5.md) 를 �
 | `apiVersion` | number | 예 | 숫자 `5`를 지정합니다. 문자열은 허용되지 않습니다 |
 | `name` | string | 예 | 앞뒤 공백을 제거한 뒤 비어 있지 않은 이름 |
 | `author` | string | 아니요 | 작성자 이름 |
+| `description` | string | 아니요 | 팩 설명; 존재할 때는 비어 있지 않은 문자열입니다 |
 | `keepCircleShadows` | boolean | 아니요 | `true`로 설정하면 그림자 API를 사용할 때도 기존 원형 그림자를 유지합니다 |
 
 ### 로더 제한
@@ -520,7 +574,7 @@ v4 에서 이주해야 한다면 [버전 히스토리: v5](history/v5.md) 를 �
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 바인딩은 Liquid 베리언트용 씬 깊이 텍스처와 `bloxdSpTextureLayers` 스토리지 버퍼입니다.
+uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 바인딩은 Liquid 베리언트용 씬 깊이 텍스처, 노이즈 텍스처 (`bloxdNoiseTexture` 와 `bloxdNoiseSampler`), 구름 텍스처 (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`), `bloxdSpTextureLayers` 스토리지 버퍼입니다. 이들은 모두 엔진이 바인딩하며, 팩은 선언할 수 없습니다.
 
 ### 관련 문서
 
@@ -532,10 +586,11 @@ uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 �
 ---
 
 ## 셰이더 훅
+> 대상 API: 5 · 상태: Verified
 
-팩은 **9개의 훅** — 3개의 렌더 대상 (프로그램) × 3개의 파이프라인 단계 — 을 정의할 수 있다. 모두 선택 사항이다 (정의하지 않으면 엔진 기본값).
+팩은 **10개의 훅**을 정의할 수 있다. 4개의 렌더 대상 (프로그램) 중 3개인 Terrain / Liquid / Model 은 3개의 파이프라인 단계와 조합되며, 모두 선택 사항이다 (정의하지 않으면 엔진 기본값). 남은 하나 Sky 는 단독 훅이다. 여기에 구름 텍스처를 굽는 전용 훅 `bloxdCloudTexture` 가 있다 (선택 사항).
 
-### 9훅 비교
+### 10개 훅 + 구름 텍스처 훅
 
 | 훅 | 프로그램 | 단계 | 인수 | 반환 | 실행 조건 |
 |---|---|---|---|---|---|
@@ -548,6 +603,8 @@ uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 �
 | `bloxdModelVertex` | Model | 버텍스 | `BloxdVertexIn` | `BloxdVertex` | allow 만 |
 | `bloxdModelSurface` | Model | 서피스 | `BloxdSurfaceIn` | `BloxdSurface` | 항상 |
 | `bloxdModelLight` | Model | 라이트 | `BloxdSurface`, `BloxdLightIn` | `BloxdLight` | 항상 |
+| `bloxdSkyLight` | Sky | 스카이 | `BloxdSkyIn` | `BloxdSky` | 항상 |
+| `bloxdCloudTexture` | (구름 텍스처 베이크) | — | `vec2i` | `f32` | 구름 텍스처 함수를 쓰려면 필수 |
 
 ### 각 프로그램이 그리는 것
 
@@ -556,14 +613,20 @@ uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 �
 | **Terrain** | 물과 블록 모델을 제외한 모든 블록 | — |
 | **Liquid** | 물 | **물 위에서는 Terrain 훅도 돌지 않는다** (물은 기본 외관을 유지) |
 | **Model** | 블록 모델 (반 블록, 계단, 식물, 작물, 거미줄), 손에 든/떨어진/던진 아이템, 플레이어, 몹, NPC, 방어구, 화장품 | — |
+| **Sky** | 지구 하늘 (대부분의 게임이 보여주는 하늘). 스카이박스와 태양·달·별은 **훅 대상이 아니다** | — |
+
+Liquid 훅이 없는 팩은 물에 **Terrain 훅도 Liquid 훅도 돌지 않는다** (v4 시대의 「terrain 이 물을 대신 그린다」 동작은 사라졌다).
 
 ### 단계의 역할
 
 - **버텍스 (Vertex)** — 정점 위치를 움직인다 (풀 흔들림, 파도). 정점 애니메이션은 strict 게임에서 팩 전체를 비활성화하므로, `#ifndef BLOXD_STRICT` 이 필수다
 - **서피스 (Surface)** — 머티리얼 출력: `colour` / `alpha` (조건부) / `emission` / `enchantColour` / `overlayColour`
 - **라이트 (Light)** — 최종 색. 서피스 출력에 `BloxdLightIn` 이 더해져 들어온다. 반환값이 화면에 찍히는 색이다
+- **스카이 (Sky)** — 하늘의 색. `BloxdSkyIn` 에서 계산한다 (아래 참조)
 
 ### 시그니처
+
+형까지 정확히 일치해야 한다 (인수 이름은 자유):
 
 ```wgsl
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex {
@@ -578,7 +641,30 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
 // bloxdLiquid* / bloxdModel* take the same argument and return types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // bake the cloud texture one texel at a time (see below)
+    return 0.0;
+}
 ```
+
+### Sky 훅 (`bloxdSkyLight`)
+
+지구 하늘 (대부분의 게임의 하늘) 을 그릴 때 실행된다. 기본 지구 하늘은 정확히 `bloxdDefaultSkyLight(sky)` 가 반환하는 값이며, 게임의 하늘 설정 (`luminance` / `turbidity` / `rayleigh` / `tint`, …) 에서 계산된다. 하늘을 직접 만들 때는 이 반환값에서 출발해 색을 덮어쓴다.
+
+- **훅 대상 외**: 스카이박스 (`gloomy` / `interstellar` / `space_*`, …) 와 태양·달·별. 이들은 훅 뒤에 그려지며, `bloxdSetCloudCover` 로 비워둔 만큼만 보인다
+- **오버레이**: 포그, 그다음 낮밤 사이클의 별, 그다음 태양과 달이 이 훅 뒤에 하늘 위에 그려진다 (각 불투명도는 `BloxdSkyIn` 에 있다)
+- **반사용 하늘**: 서피스 / light 훅에서는 [`bloxdSky(direction)`](api/functions.md#bloxdsky) 로 어느 방향이든 하늘색을 읽을 수 있다
+
+### 구름 텍스처 훅 (`bloxdCloudTexture`)
+
+`bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` 를 쓰려면 필수다. 구름 텍스처는 512×512 (`bloxdCloudTextureSize`) 이며, 텍스처 하나당 한 번, 드로우 바깥에서 굽는다 (패턴을 움직이려면 읽는 텍셀을 오프셋한다. 이음매를 없애려면 이 훅이 `bloxdCloudTextureSize` 주기로 반복되게 쓴다).
+
+이 훅 안에서는 **노이즈 함수를 읽을 수 있지만**, 접근자 (`bloxdTexel`, …), 도함수, `discard`, 프레임 전체에서 같은 값을 반환하는 함수들 (`bloxdEyePosition`, …), `bloxdWorldPosition` 은 쓸 수 없다.
 
 ### 특수 함수 호출 제한
 
@@ -588,13 +674,16 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 |---|---|---|
 | `bloxdTexel` | 서피스 / light 훅만 | — |
 | `bloxdTextureSize` | 서피스 / light 훅만 | — |
+| `bloxdTexelNeighbourhood` | 서피스 / light 훅만 | — |
+| `bloxdSky` | 서피스 / light 훅만 (`bloxdSkyLight` 제외) | — |
 | `bloxdOpaqueBehind` | 서피스 / light 훅 (액체 베리언트에서 의미 있음) | `#ifdef BLOXD_SCENE_DEPTH` |
+| `bloxdSetCloudCover` | Sky 훅만 | — |
 
 > `bloxdFragmentBlockPosition` 은 더 이상 문서화된 헤더에 없지만, 엔진은 여전히 주입하고 받아들인다 — [함수: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--문서화되지-않았지만-여전히-주입된다) 참조. 버텍스 훅에서 호출 가능한 유일한 특수 함수였다. 새 코드에서는 「어느 블록인가」에 `flags` 를 쓰는 것이 낫다.
 
 ### 폴백과 공유
 
-- 정의하지 않은 훅 → 그 단계는 엔진 기본값으로 동작한다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- 정의하지 않은 훅 → 그 단계는 엔진 기본값으로 동작한다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **훅 간 처리 공유**는 양쪽에서 호출하는 모듈 스코프 함수로 한다:
 
 ```wgsl
@@ -615,14 +704,16 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### 관련 문서
 
-- 공식 9훅 템플릿 → [시작하기: 셰이더 훅](getting-started/hooks.md)
-- 모든 구조체 필드 → [구조체](api/structures.md)
-- 훅 호출의 내부 → [엔진 내부와 연구](internals/hook-invocation.md)
+- 10개 훅 전체를 담은 공식 기본 템플릿 → [시작하기: 셰이더 훅](getting-started/hooks.md)
+- 각 구조체의 모든 필드 → [입출력 구조체](api/structures.md)
+- 노이즈 함수와 구름 텍스처 읽기 → [함수](api/functions.md)
+- 훅 호출의 내부 → [엔진 내부와 연구: 훅 호출](internals/hook-invocation.md)
 
 
 ---
 
 ## 플래그 (BloxdFlags)
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
 v5 는 면을 이름 붙은 bool 구조체로 식별한다. v4 의 `blockFlags: u32` 비트마스크와 그 6개 `bloxdBlockFlag*` 상수는 사라졌다.
 
@@ -657,12 +748,12 @@ struct BloxdFlags {
 
 | 필드 | 분류 | 의미 | 대표적인 대상 | 훅 |
 |---|---|---|---|---|
-| `opaque` | 머티리얼 | 틈이나 구멍 없는 완전한 정육면체 | 돌, 흙, 붙박이 나무 | 전 9개 |
-| `emissive` | 머티리얼 | 빛을 내는 블록 | 용암, 빛나는 광석 | 전 9개 |
-| `vegetation` | 머티리얼 | 나뭇잎, 잔디 블록, 잎 달린 식물 | 나뭇잎, 키 큰 잔디 | 전 9개 |
-| `dirt` | 머티리얼 | 흙 (잔디 블록 포함) | 흙, 잔디 블록, Rocky Dirt (rock 이기도) | 전 9개 |
-| `sand` | 머티리얼 | 모래·사암 계열 | 모래, 붉은 모래, 모든 사암 (rock 이기도) | 전 9개 |
-| `rock` | 머티리얼 | 돌 계열 (+ 자갈, 광석, 마그마) | 돌 변형, 자갈, 광석 | 전 9개 |
+| `opaque` | 머티리얼 | 틈이나 구멍 없는 완전한 정육면체 | 돌, 흙, 붙박이 나무 | Terrain / Liquid / Model 훅 전체 9개 |
+| `emissive` | 머티리얼 | 빛을 내는 블록 | 용암, 빛나는 광석 | Terrain / Liquid / Model 훅 전체 9개 |
+| `vegetation` | 머티리얼 | 나뭇잎, 잔디 블록, 잎 달린 식물 | 나뭇잎, 키 큰 잔디 | Terrain / Liquid / Model 훅 전체 9개 |
+| `dirt` | 머티리얼 | 흙 (잔디 블록 포함) | 흙, 잔디 블록, Rocky Dirt (rock 이기도) | Terrain / Liquid / Model 훅 전체 9개 |
+| `sand` | 머티리얼 | 모래·사암 계열 | 모래, 붉은 모래, 모든 사암 (rock 이기도) | Terrain / Liquid / Model 훅 전체 9개 |
+| `rock` | 머티리얼 | 돌 계열 (+ 자갈, 광석, 마그마) | 돌 변형, 자갈, 광석 | Terrain / Liquid / Model 훅 전체 9개 |
 | `slab` | 형상 | 반 블록 | 반 블록 | Model 훅 |
 | `stairs` | 형상 | 계단·모서리 계단 | 계단 | Model 훅 |
 | `flat` | 형상 | 평면 (교차 평면 포함) | 키 큰 잔디, 꽃, 작물, 거미줄 | Model 훅 |
@@ -746,8 +837,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 입출력 구조체
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-7개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](internals/engine-header.md) 에 있다.
+9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](internals/engine-header.md) 에 있다.
 
 ### BloxdVertexIn (버텍스 훅 입력)
 
@@ -771,7 +863,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -880,9 +972,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+### BloxdSkyIn (Sky 훅 입력)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| 필드 | 형 | 설명 |
+|---|---|---|
+| `position` | `vec3f` | 멀리 있는 지구 하늘 위의 렌더 위치 |
+| `direction` | `vec3f` | 카메라에서 `position` 을 향하는 단위 벡터 |
+| `screenPosition` | `vec2f` | 이 픽셀의 위치. 왼쪽 위부터의 픽셀 수 |
+| `luminance` | `f32` | 노출 (0 보다 큼). 낮을수록 밝다 |
+| `turbidity` | `f32` | 헤이즈. 높을수록 흐리다 |
+| `rayleigh` | `f32` | 공기 산란. 높을수록 채도가 높다 |
+| `yCameraOffset` | `f32` | 하늘을 보는 시점이 카메라보다 몇 블록 아래인가 |
+| `tint` | `vec3f` | 하늘에 곱해지는 RGB 색 |
+| `fogColour` / `fogAlpha` | — | 이 훅 뒤에 하늘 위에 그려지는 포그 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | 이 훅 뒤에 그려지는 태양·달·별의 불투명도 (숨겨져 있으면 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | 게임의 라이트 색. `BloxdLightIn` 이 라이트 블록에 갖는 것과 같다 |
+
+### BloxdSky (Sky 훅 출력)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| 필드 | 형 | 설명 |
+|---|---|---|
+| `colour` | `vec3f` | 하늘의 RGB 출력 (포그와 디더링 이전) |
 
 ### BloxdOpaqueBehind (특수 함수 반환값)
 
@@ -921,11 +1068,11 @@ struct BloxdOpaqueBehind {
 ## 함수
 > 대상 API: 5 · 유형: 기술 참조
 
-헤더의 모든 함수이다. 텍스처 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) 와 `bloxdOpaqueBehind` 는 [텍스처 API](api/texture-api.md) 에서 다룬다.
+헤더가 제공하는 모든 함수를 다룬다. 텍스처 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) 와 특수 함수 `bloxdOpaqueBehind` 는 [텍스처 API](api/texture-api.md) 에서 다룬다.
 
 ### 프레임 함수 (프레임 전체에서 같은 값)
 
-헤더 주석: *"These functions return the same value for the entire frame."* `bloxdPackInputs` uniform 을 읽으므로, 버텍스 훅과 모듈 스코프 함수에서도 호출할 수 있다.
+헤더 자신의 주석: *"These functions return the same value for the entire frame."* `bloxdPackInputs` uniform 을 읽으므로, 버텍스 훅과 모듈 스코프 함수에서도 호출할 수 있다.
 
 #### bloxdEyePosition
 
@@ -934,8 +1081,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **반환값**: 카메라의 렌더 위치
-- **호출 가능 범위**: 전 9개 훅 + 모듈 스코프
-- **용도**: 시선 벡터 (`normalize(l.position - bloxdEyePosition())`), 림 라이트, 거리
+- **호출 가능 범위**: 모든 훅 + 모듈 스코프 함수
+- **용도**: 시선 벡터 (`normalize(l.position - bloxdEyePosition())`), 림 라이트, 거리 계산
 
 #### bloxdRenderOffset
 
@@ -943,9 +1090,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **반환값**: 정수 블록 오프셋. **렌더 위치 + 이 오프셋 = 월드 위치**
-- 플레이어가 이동하면 함께 변한다 (렌더 위치를 0,0,0 근처로 유지한다)
-- `bloxdWorldPosition()` 이 내부에서 사용한다
+- **반환값**: 블록 단위 정수 오프셋. **렌더 위치 + 이 오프셋 = 월드 위치**
+- **의미**: 플레이어가 이동하면 함께 변한다. 렌더 위치를 0,0,0 근처로 유지하는 장치다
+- **용도**: `bloxdWorldPosition()` 이 내부에서 읽는다
 
 #### bloxdSunDirection
 
@@ -953,12 +1100,21 @@ fn bloxdRenderOffset() -> vec3i
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **반환값**: 월드 방향 기준으로 태양을 향하는 단위 벡터. **태양이 없을 때는 제로 벡터**
+- **반환값**: 태양을 향하는 단위 벡터 (월드 방향 기준). **태양이 없을 때는 제로 벡터**
 - **사실**:
-  - **달은 항상 `-bloxdSunDirection()` 에 있다** (엔진이 태양의 반대쪽에 놓는다)
-  - **제로 벡터를 `normalize` 에 넘기지 마라** — `dot(d, d) < 1e-8` 으로 가드하고 상수 방향으로 폴백한다
-  - 현행 빌드에는 낮밤 사이클이 없다. 태양·달·별은 세션 동안 움직이지 않는다 (불투명도 토글만 있다). 기본 지구 하늘에서 태양은 `(−0.56, 0.81, −0.18)` 부근에 있다 (고도 ≈ 54°)
-- **용도**: 색 온도, 광원 방향, 태양 게이팅, 유사 달빛
+  - **달은 항상 `-bloxdSunDirection()` 방향에 있다** (엔진이 달을 태양의 정확히 반대쪽에 놓는다)
+  - **제로 벡터를 `normalize` 에 넘기지 마라** — `dot(d, d) < 1e-8` 으로 태양의 부재를 검사하고 상수 방향으로 폴백한다
+  - 게임에는 낮밤 사이클이 없다. 플레이 중에는 태양·달·별이 움직이지 않는다 (보이고 숨기는 것은 불투명도 설정뿐이다). 기본 지구 하늘에서 태양은 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다
+- **용도**: 색 온도, 광원 방향, 햇빛 판정, 유사 달빛
+
+#### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **반환값**: `bloxdShadow` 의 그림자를 드리우는 빛이 진행하는 방향의 단위 벡터 (월드 방향 기준). 낮에는 태양 (또는 스카이박스), 밤에는 달에서 온다. **절대 위를 향하지 않는다** (태양이 수평선 위에 있으면 0)
+- **용도**: 그림자와 빛의 방향을 맞춘 라이팅 — [섀도](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -966,9 +1122,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **반환값**: 페이지 로드 후의 경과 초 (랩 없음 — f32 는 처음 4.5시간 동안 밀리초 미만 정밀도를 유지한다)
+- **반환값**: 페이지가 로드된 후의 경과 초
+- **정밀도**: f32 이므로 처음 4.5시간 동안은 밀리초 미만 정밀도다
 - **용도**: 애니메이션. `bloxdSeconds() % period` 로 되풀이 타이머
-- **주의**: v2 의 `bloxdTime()` (3600초에서 랩) 과 달리 랩하지 않는다
+- **주의**: v2 의 `bloxdTime()` (3600초에서 랩) 과 달리 절대 랩하지 않는다
 
 #### bloxdLit
 
@@ -979,9 +1136,9 @@ fn bloxdLit() -> bool
 ```
 
 - **반환값**: 블록·하늘 라이팅이 켜져 있는지 여부
-- **v5 신규**: v4 의 `#ifdef BLOXD_LIGHTING` 컴파일 시점 분기를 런타임 검사로 대체한다
+- **v5 신규**: v4 의 `#ifdef BLOXD_LIGHTING` 컴파일 시점 분기를 대체하는 런타임 검사다
 - **꺼져 있을 때의 보증** (헤더 주석): `blockLight` 과 `heldLight` 는 0, `skyLight` 과 라이트 색 (`ambientLightColour` / `skyLightColour`) 은 1
-- **사용법**: 라이팅 의존 코드를 게이트한다:
+- **용도**: 라이팅 코드를 게이트한다:
 
 ```wgsl
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
@@ -1003,8 +1160,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **반환값**: `position + vec3f(bloxdRenderOffset())`
-- **주의**: f32 정밀도 한계로 먼 좌표는 부정확할 수 있다 (헤더: *"with possible f32 inaccuracy"*)
+- **인수**: 렌더 위치
+- **반환값**: 월드 위치 (`position + vec3f(bloxdRenderOffset())`)
+- **주의**: f32 는 정밀도가 유한하므로 먼 좌표에는 오차가 있을 수 있다 (헤더 주석: *"with possible f32 inaccuracy"*)
 
 #### bloxdFragmentBlockPosition — 문서화되지 않았지만 여전히 주입된다
 
@@ -1012,15 +1170,15 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 ```
 
-이 함수는 **더 이상 문서화된 헤더의 일부가 아니다** (v4 에서는 있었다). 그래도 엔진은 여전히 받아들이고 정의한다:
+이 함수는 **더 이상 문서화된 헤더의 일부가 아니다** (v4 까지는 있었다). 그래도 엔진은 여전히 받아들이고 정의를 계속 주입한다:
 
 - **검증기**: 라이브 시그니처 표에 여전히 실려 있어, 모든 훅 (버텍스 훅 포함) 에서 이름 검증을 통과한다
-- **런타임**: 코드 생성기가 terrain/liquid 모듈과 양쪽 모델 프로그램에 정의를 계속 주입한다 — terrain/liquid 는 `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()` 을 쓰고, 모델 파이프라인은 1/64 블록 오프셋을 써서 배치된 블록 모델의 셀에 스냅한다
-- **주의**: 문서화되지 않은 내부물이므로 예고 없이 미래 버전에서 사라질 수 있다 — 연속 좌표에는 `bloxdWorldPosition()` 을, 「어느 블록인가」에는 `flags` 를 쓰는 것이 낫다 (헤더에서의 제거 경위는 [버전 히스토리: v5](history/v5.md))
+- **런타임**: 코드 생성기가 terrain/liquid 모듈과 양쪽 모델 프로그램에 정의를 계속 주입한다 — terrain/liquid 는 `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()` 을 쓰고, 모델은 1/64 블록 오프셋 변형을 써서 배치된 블록 모델을 셀에 스냅한다
+- **주의**: 비공개 내부 함수이므로 예고 없이 미래 버전에서 사라질 수 있다 — 연속 좌표에는 `bloxdWorldPosition()` 을, 「어느 블록인가」에는 `flags` 를 쓰는 것이 낫다 (헤더에서의 제외 경위는 [버전 히스토리: v5](history/v5.md))
 
-이것을 호출하는 v4 용 팩은 계속 동작한다. 새 팩에서 채택하지 마라.
+이것을 호출하는 v4 용 팩은 계속 동작한다. 새 코드에서는 채택하지 마라.
 
-### 기본 함수 (엔진 동작)
+### 기본 함수 (엔진 자신의 동작)
 
 #### bloxdDefaultVertex
 
@@ -1035,7 +1193,7 @@ fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
 fn bloxdDefaultSurface(surface: BloxdSurfaceIn) -> BloxdSurface
 ```
 
-`colour` 를 통과시키고, `enchantColour` / `overlayColour` 를 그대로 통과시키며, `emission` 을 0 으로 한다 (`BLOXD_ALPHA` 베리언트에서는 `alpha` 도 통과). **출력 구조체는 이 함수 경유로만 만들 수 있다.**
+`colour` 를 통과시키고, `enchantColour` / `overlayColour` 를 수정 없이 통과시키며, `emission` 을 0 으로 한다 (`BLOXD_ALPHA` 베리언트에서는 `alpha` 도 통과). **출력 구조체는 이 함수를 통해서만 만들 수 있다.**
 
 #### bloxdDefaultLight
 
@@ -1047,6 +1205,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 ```
 
 말 그대로 「엔진의 레시피를 적용한 뒤, emission 을 더한 결과에 포그를 건다」.
+
+#### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+`sky.position` 에서의 지구 하늘 색을, 게임의 하늘 설정 (`luminance` 부터 `tint` 까지) 에서 엔진이 그리는 것과 정확히 같은 방식으로 계산해 반환한다. 하늘을 직접 만들 때는 이 반환값에서 출발해 색을 덮어쓰면 된다 ([셰이더 훅: Sky 훅](api/hooks.md#sky-훅-bloxdskylight)).
 
 ### 라이팅 레시피 함수
 
@@ -1061,39 +1227,91 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 ### 섀도 함수
 
-`API v5`는 엔진의 태양/달 그림자 시스템을 제공합니다. 블록·플레이어·몹·아이템이 드리우는 투영 그림자는 태양을 따라 움직입니다. 이 두 함수는 `bloxdFragmentBlockPosition`처럼 **컴파일된 팩 모듈에 주입**되며 검증기의 함수표에 기록되지만, 읽을 수 있는 헤더 본문에는 없습니다.
+API v5 는 엔진의 실제 태양/달 그림자 시스템을 팩 API 에 추가했다 — 블록·플레이어·몹·아이템이 드리우는, 태양을 따라 움직이는 투영 그림자다. `bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` 는 (`bloxdFragmentBlockPosition` 처럼) **모든 팩의 컴파일된 모듈에 주입**되고 검증기의 함수 표에 실리지만, 읽을 수 있는 헤더 본문에는 없다.
 
 #### bloxdShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdShadow() -> f32
-\u0060\u0060\u0060
+```
 
 - **반환값**: 이 프래그먼트에 닿는 햇빛 또는 달빛 — **섀도에서 0, 비치면 1** — *API v5 신규*
 - 섀도를 드리우는 것: **블록, 플레이어, 몹, 아이템** (1인칭 손에 든 아이템은 의도적으로 제외 — 몸이 돌면 자기가 자기를 가리기 때문)
 - 동작 (검증기 설명에서 그대로):
   - 해나 달이 지거나 면이 빛에서 돌아설 때 0으로 페이드
-  - **\u0060flags.emissive\u0060 면에서는 1** (스스로 빛나는 면에는 섀도가 없음)
-  - 빛은 \u0060bloxdShadowDirection()\u0060을 따라 이동하므로 태양 없는 하늘 아래에서도 섀도가 생김
+  - **`flags.emissive` 면에서는 1** (스스로 빛나는 면에는 섀도가 없음)
+  - 빛은 `bloxdShadowDirection()` 을 따라 이동하므로 태양 없는 하늘 아래에서도 섀도가 생김
 - **호출 가능**: surface / light 훅
-- 레시피: \u0060let sun = mix(shadowColour, litColour, bloxdShadow());\u0060 — [섀도](guides/shadows.md) 참조
+- 레시피: `let sun = mix(shadowColour, litColour, bloxdShadow());` — [섀도](guides/shadows.md) 참조
 
 #### bloxdAirShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdAirShadow(t: f32) -> f32
-\u0060\u0060\u0060
+```
 
-- **반환값**: \u0060bloxdShadow()\u0060와 같지만 **카메라 (t = 0)와 이 프래그먼트 (t = 1) 사이의 점**에서 평가 — *API v5 신규* — 빛 기둥용
+- **반환값**: `bloxdShadow()` 와 같지만 **카메라 (t = 0) 와 이 프래그먼트 (t = 1) 사이의 점**에서 평가 — *API v5 신규* — 빛 기둥용
 - 특성 (검증기 설명에서 그대로):
   - **블록만 드리움** (플레이어·몹은 제외), **블록 단위로 블러**
-  - \u0060t\u0060는 0–1로 클램프
-- 레시피: 시선을 따라 여러 \u0060t\u0060를 샘플해 누적 — [섀도](guides/shadows.md)
+  - `t` 는 0–1로 클램프
+- 레시피: 시선을 따라 여러 `t` 를 샘플해 누적 — [섀도](guides/shadows.md)
 
-#### bloxdShadowDirection
+#### bloxdAirShadowSteps
 
-개념적으로는 섀도 함수와 함께 있지만 읽을 수 있는 헤더에 있습니다 — [프레임 함수](#bloxdshadowdirection)를 보세요.
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **반환값**: `i = 0` 부터 `count - 1` 까지의 `bloxdAirShadow((i + offset) / count)` 평균을 **한 번의 호출로** 얻는다 — 빛 기둥용 지름길
+- 인수 클램프 (검증기 설명에서 그대로): `offset` 은 0–1, `count` 는 1–2²⁴
+- **호출 가능**: surface / light 훅
+- 레시피: 시선을 `count` 단계로 나눠 `bloxdAirShadowSteps` 호출 한 번으로 샘플링한다 — `bloxdAirShadow` 를 여러 번 부르는 것보다 간단하다
+
+### 하늘·구름·노이즈
+
+#### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **반환값**: 그 방향의 하늘 색 — 예컨대 반사에 쓴다. 지구 하늘에서 `bloxdSkyLight` 가 반환하는 색이고, 스카이박스가 있는 게임에서는 스카이박스의 색이다. 지구 하늘의 작은 태양 원반은 담고 있지만, 하늘 위에 그려지는 태양·달·별·포그는 담지 않는다 (UI 미리보기에서는 낮의 단색)
+- **주의**: `bloxdSkyLight` 가 discard 하는 곳에서는 호출자도 discard 한다
+- **호출 가능**: surface / light 훅 (**`bloxdSkyLight` 자신은 제외**) 과 그 훅들이 부르는 함수
+
+#### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **의미**: 이 하늘 픽셀이 구름으로 덮이는 비율을 0 (맑음, 기본값) 부터 1 까지로 정한다. 마지막 호출이 유효하다. 별·태양·달은 비워둔 몫에만 보인다
+- **호출 가능**: Sky 훅만 (`bloxdSky` 로는 아무것도 하지 않는다)
+
+#### 노이즈 함수 (8)
+
+헤더는 노이즈 텍스처 (`bloxdNoiseTexture` / `bloxdNoiseSampler` — 엔진이 바인딩한다) 를 읽는 노이즈 함수를 제공한다. 모든 훅과 모듈 스코프 함수에서 호출할 수 있다:
+
+| 함수 | 시그니처 | 특징 |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | 매끄러운 밸류 노이즈. 독립된 4채널 (각 0–1). x·y 모두 256 주기로 반복 |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | 정수 좌표에서의 무작위값 (256 단계). 값싼 해시로 쓸 수 있다. 256 주기로 반복 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D 밸류 노이즈. x·y·z 모두 256 주기로 반복 |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` 와 그 기울기 (d/dx, d/dy) 를 한 번의 읽기로 |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | 심플렉스 (그래디언트) 노이즈. 0.5 를 중심으로 0–1. 비스듬한 방향으로 약 209 주기로 반복 |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | period (양쪽 모두 > 0) 마다 타일하는 2D 심플렉스. 독립된 2채널. 이음매 없는 루프에 |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D 심플렉스. 가장 짧은 반복은 비스듬한 방향으로 약 34 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D 심플렉스. 시간을 z·w 의 원에 실으면 이음매 없는 2D 루프 |
+
+#### 구름 텍스처 읽기 (3)
+
+`bloxdCloudTexture` 훅으로 정의한 구름 텍스처를 읽는다 (정의 없이는 쓸 수 없다):
+
+| 함수 | 시그니처 | 역할 |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 그 텍셀에서의 구름 텍스처 값 (래핑 있음) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 가장 가까운 「다른 종류」 텍셀까지의 부호 있는 거리 (텍셀 단위, ±16 에서 잘림) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` 중 앞쪽 텍셀만 세는 버전 — 그 방향으로의 마치에서 다음 `|r| - 1` 걸음을 건너뛸 수 있다 |
 
 ### 특수 함수
 
@@ -1105,14 +1323,16 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **반환값**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **호출 가능 범위**: 서피스 / light 훅만 (깊이 텍스처가 FRAGMENT 전용이다)
-- **가드**: `#ifdef BLOXD_SCENE_DEPTH` (액체 베리언트에서 정의)
-- **의미**: 이 프래그먼트 뒤의 불투명 면 (물 너머로 보이는 지형). 하늘일 때는 `hit == false`
+- **가드**: `#ifdef BLOXD_SCENE_DEPTH` 로 감싼다 (액체 베리언트에서 정의)
+- **의미**: 이 프래그먼트 뒤의 불투명 서피스 (물 너머로 보이는 지형). 하늘에서는 `hit == false`
 - **v2 에서의 개명**: `found` → `hit`
-- **심층 해설**: [버전 히스토리: v3](history/v3.md) 및 [엔진 내부와 연구](internals/rendering-pipeline.md)
+- **심층 해설**: [버전 히스토리: v3](history/v3.md) 의 «bloxdOpaqueBehind: 정확한 구현» 과 [엔진 내부와 연구](internals/rendering-pipeline.md)
 
 ### 관련 문서
 
-- [라이팅](api/lighting.md) · [텍스처 API](api/texture-api.md) · [팩 형식](api/pack-format.md)
+- 라이팅 함수의 사용법과 순서 → [라이팅](api/lighting.md)
+- 텍스처 함수 → [텍스처 API](api/texture-api.md)
+- `bloxdPackInputs` uniform 레이아웃 → [팩 형식](api/pack-format.md)
 
 
 ---
@@ -1304,7 +1524,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## 텍스처 API
 > 대상 API: 5 · 유형: 기술 참조
 
-게임 자신의 텍스처를 읽는 API: 함수 2개, 이름 상수 계열, 입력 필드 4개. 헤더 자신의 한 줄 요약: *"This face's texture. Compare with `bloxdTextureId*`."*
+게임 자신의 텍스처를 읽는 API: 함수 3개, 이름 상수 계열, 입력 필드 4개. 헤더 자신의 한 줄 요약: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ### bloxdTexel
 
@@ -1361,6 +1581,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+### bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **인수**: `bloxdTexel` 과 같다 (텍스처 id, UV, 밉 레벨)
+- **반환값**: `bloxdTexel` 이 읽는 텍셀과 그 주변 3×3 — 총 9개 샘플
+- **호출 가능 범위**: 서피스 / light 훅만
+
+`[(dy + 1) * 3 + dx + 1]` 은 `uv` 에서 `dx`/`dy` 텍셀만큼 떨어진 텍셀이다 (`dx` / `dy` 는 −1, 0 또는 1). `[4]` 는 `uv` 자신이다. 이웃 텍셀을 `bloxdTexel` 호출 하나씩으로 읽는 대신, 한 번의 호출로 전부 얻는다.
+
+이웃 텍셀 간 차이로 만드는 룩 (텍셀 단위 가장자리 강조, 휘도 대비 디테일 등) 에 쓴다.
 
 ### 모델 자체 텍스처 (textureId: 0)
 
@@ -1527,8 +1761,9 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 상수
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-헤더는 세 개의 상수를 제공한다 (텍스처 이름 상수 `bloxdTextureId*` 는 [텍스처 API](api/texture-api.md) 에서 다룬다).
+헤더는 네 개의 상수를 제공한다 (텍스처 이름 상수 `bloxdTextureId*` 는 [텍스처 API](api/texture-api.md) 에서 다룬다).
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -1536,6 +1771,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | 상수 | 형 | 값 | 설명 |
@@ -1543,6 +1781,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | 원주율 |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (주기 계산에 편리) |
 | `bloxdChunkSize` | `i32` | 32 | 청크 한 변의 블록 수 |
+| `bloxdCloudTextureSize` | `i32` | 512 | 구름 텍스처 한 변의 텍셀 수 ([함수: 구름 텍스처 읽기](api/functions.md#구름-텍스처-읽기-3)) |
 
 ### 사용법
 
@@ -1572,7 +1811,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-주의: `bloxdChunkSize` 는 `i32` 이다 — float 와 섞을 때는 `f32(bloxdChunkSize)` 로 캐스트한다.
+주의: `bloxdChunkSize` / `bloxdCloudTextureSize` 는 `i32` 이다 — float 와 섞을 때는 `f32(bloxdChunkSize)` 로 캐스트한다.
 
 ### 관련 문서
 
@@ -1582,6 +1821,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 전처리기
+> 대상 API: 5 · 상태: Analyzed (라이브 검증기에서 복원)
 
 조건부 컴파일이 지원하는 것은 `#define NAME` (값 없음) / `#ifdef` / `#ifndef` / `#else` / `#endif` 뿐이다. `#` 은 행 머리에 붙인다 (함수 안도 상관없다). 플래그명 대조는 대소문자를 구별하지 않으며, 틀린 `#ifdef` 이름을 쓰면 오류 메시지가 공식 목록을 보여준다.
 
@@ -1600,11 +1840,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-지형 / 액체 / 모델의 차이는 **별개의 프로그램이지 매크로가 아니다** — `#ifdef BLOXD_TERRAIN` 은 존재하지 않는다.
+지형 / 액체 / 모델 / 하늘의 차이는 **별개의 프로그램이지 매크로가 아니다** — `#ifdef BLOXD_TERRAIN` 은 존재하지 않는다.
 
 ### 제거된 매크로
 
@@ -1663,6 +1905,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 제한과 예약명
+> 대상 API: 5 · 상태: Verified
 
 팩이 쓸 수 있는 것과, 이름 예약 규칙의 전모.
 
@@ -1676,7 +1919,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 금지 / 주의
 
-- **텍스처 직접 접근 불가**: `texture_*` / `sampler` 형은 선언할 수 없다. 아틀라스 읽기는 [`bloxdTexel`](api/texture-api.md) 경유뿐이다. *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **텍스처 직접 접근 불가**: `texture_*` / `sampler` 형은 선언할 수 없다. 아틀라스 읽기는 [`bloxdTexel`](api/texture-api.md), 노이즈는 노이즈 함수, 구름은 구름 텍스처 훅 경유다. *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **strict 에서 `discard` 금지** — `#ifndef BLOXD_STRICT` 로 감싼다
 - `@attributes` / `enable` / `requires` / `override` 금지 — `enable f16;` 이 없으므로 **f16 형도 없다**
 - `@builtin` 이 없어 `fragCoord` / `vertex_index` 는 손에 닿지 않는다
@@ -1691,11 +1934,11 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### bloxd 접두사 (일반 규칙)
 
-**`/^bloxd/i` (대소문자 무관) 에 맞는 모든 식별자가 예약된다.** 유일한 예외는 9개 훅 함수명이다.
+**`/^bloxd/i` (대소문자 무관) 에 맞는 모든 식별자가 예약된다.** 유일한 예외는 훅 함수명 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight`, `bloxdCloudTexture` 이다.
 
 검증기 문구, 그대로:
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 #### bloxdSp* 네임스페이스 (46 심볼)
 
@@ -1715,7 +1958,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 실제로 보게 되는 진단
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (Sky 훅 바깥에서 구름 덮개를 설정할 때)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."*
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*
@@ -2196,6 +2440,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
@@ -2901,10 +3146,13 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [텍스처팩과의 조합](guides/combinations.md) | 텍스처팩과의 역할 분담 |
 | [디버깅 팁](guides/debugging.md) | 증상 → 원인의 진단 가이드 |
 
+> 대상 API: 5
+
 
 ---
 
 ## 조명이 작동하는 방식
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 엔진 기존의 조명은 곱셈뿐이며, 스페큘러·프레넬·난색-냉색 분리·반구 환경광은 존재하지 않는다. 아래가 재구축 가능한 범위이다:
 
@@ -2941,6 +3189,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | 그림자가 블록 편집에 실시간 추종 | ◎ | LightEngine 이 즉시 재계산 — 자동 |
 | 그림자는 냉색 / 양지는 난색 | ◎ | 2색 시프트 |
 | 태양과 달을 따라 움직이는 그림자 | ◎ | `bloxdShadow()` |
+| 공기 중의 빛 기둥 (god rays) | ◎ | 시선 광선을 따라 `bloxdAirShadow(t)` 를 샘플링하거나, 한 번의 호출로 다수의 샘플을 평균 내는 `bloxdAirShadowSteps(offset, count)` (offset 은 0–1, count 는 1–2²⁴ 로 클램프) |
 | 섀도맵 깊이 데이터 접근 | ✕ | API는 최종 그림자 계수만 제공하며 깊이 데이터는 제공하지 않는다. |
 | 물리적 반음영 | ✕ | 복셀 분해능의 BFS 확산이 상한 |
 | 실시간 AO (SSAO) | ✕ | 버텍스 색에 구워진 AO 뿐 |
@@ -2999,6 +3248,7 @@ let lit = sunL * sky;
 ---
 
 ## 물을 자연스럽게 보이게 하기
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 이 API는 씬색을 샘플링할 수 없으므로, 이것은 **진짜 반사·굴절이 아니라 프레넬풍 색 블렌드와 태양 하이라이트에 의한 유사 스타일링**이다 (깊이 계산에는 액체 한정의 `bloxdOpaqueBehind()`를 쓴다 — 두께 흡수 레시피는 이 페이지의 뒷부분에). 아래 샘플은 베이스 색을 남기면서 얕은 시선 각도에서 하늘빛에 가까운 색을 조금 섞고, 태양이 있을 때만 작은 글린트를 더한다.
 
@@ -3064,6 +3314,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 야간 표현 설계
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 그림자만 어둡게 하면, 태양 없을 때 엔진 완성색 (`engineColour`) 이 밝은 채 남아, 면과 그림자의 차이가 부자연스러워질 수 있다. 그림자의 색조가 아니라 완성색 전체에 감쇠를 걸 필요가 있다.
 
@@ -3094,6 +3345,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 모델과 텍스처
+> 대상 API: 5 · 상태: Analyzed (헤더 · 검증기에서 복원)
 
 v5 의 새 Model 훅이 그리는 것과 읽는 것.
 
@@ -3183,6 +3435,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 셰이더 팩으로 가능한 것과 불가능한 것
+> 대상 API: 5 · 상태: Verified
 
 셰이더 팩의 리얼화 「천장」을 한 페이지에 정리한다: 현재 API가 어디까지 닿는지, 원리적으로 불가능한 것은 무엇인지, 조건부인 것은 무엇인지, 제한이 존재하는 이유, 그리고 가장 가까운 대체 수단. 만들기 시작하기 전에 여기서 구상한 표현이 실현 가능한지 확인한다.
 
@@ -3191,7 +3444,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **면별 색·투명도·발광 제어** — 3개의 `Surface` 훅이 지형·액체·모델에 대해 색 (및 조건부 alpha 와 emission) 을 반환한다
 - **조명의 완전한 재구축** — 3개의 `Light` 훅과 조명 API (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) 가 엔진 자신의 레시피를 조합 가능한 함수로 공개한다 ([조명 API](api/lighting.md))
 - **태양과 달을 따라 움직이는 그림자** — `bloxdShadow()`는 엔진이 계산한 최종 그림자 계수를 반환합니다. `bloxdAirShadow(t)`로 카메라와 프래그먼트 사이를 샘플링하고, `bloxdShadowDirection()`으로 빛의 방향을 얻을 수 있습니다 ([그림자](guides/shadows.md))
-- **게임 자신의 텍스처 읽기** — `bloxdTexel()` 이 블록 텍스처 아틀라스와 모델 고유 텍스처를 엔진 샘플러와 정확히 같은 방식으로 샘플링한다 ([텍스처 API](api/texture-api.md))
+- **블록 단위 가림 효과** — `skyLight`로 나무나 지붕 아래를 어둡게 할 수 있지만, 태양을 따라 회전하지 않는 구형 기법이다 ([그림자](guides/shadows.md))
+- **게임 자신의 텍스처 읽기** — `bloxdTexel()` 이 블록 텍스처 아틀라스와 모델 고유 텍스처를 엔진 샘플러와 정확히 같은 방식으로 샘플링한다 ([텍스처 API](api/texture-api.md)); `bloxdTexelNeighbourhood()` 로 주변 3×3을 한 번에 읽을 수 있다
+- **하늘색과 구름** — Sky 훅 `bloxdSkyLight` 가 지구 하늘의 색을 입히고, `bloxdCloudTexture` 와 구름 텍스처 함수가 구름을 그린다 ([셰이더 훅](api/hooks.md)); 반사 용도로는 surface / light 훅에서 `bloxdSky(direction)` 를 호출할 수 있다
+- **절차적 디테일** — 8종의 노이즈 함수 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 를 자유롭게 쓸 수 있다 ([함수](api/functions.md#하늘구름노이즈))
 - **모델별 효과** — `flags` 가 「손에 든 아이템」「떨어진 아이템」「플레이어」「반 블록」임을 직접 알려준다 ([flags](api/flags.md)); `localPosition` 이 모델 국소 좌표를 준다 ([입출력 구조체](api/structures.md))
 - **인챈트 글린트와 피격 플래시 오버레이** — `enchantTier` / `enchantColour` / `enchantSpeed` 와 `overlayColour` 를 읽고 덮어쓸 수 있다 ([인챈트 효과](recipes/enchant-effects.md))
 - **시간과 애니메이션** — `bloxdSeconds()`, 월드 좌표, 태양 방향이 움직임을 구동한다 ([시간과 애니메이션](recipes/animation.md))
@@ -3202,15 +3458,15 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 |---|---|
 | 픽셀 정밀 섀도맵 (태양 추종 그림자·반음영) | 깊이 텍스처를 참조할 수 없다 (액체 한정의 `bloxdOpaqueBehind()` 는 기하 정보뿐이라 섀도맵으로 쓸 수 없다). 광선 가림 판정도 훅에 입력되지 않는다 |
 | SSAO | 씬 깊이에 접근 불가 (메셔가 구운 정점 AO만 있다; 액체 한정 깊이는 SSAO에 쓸 수 없다) |
-| SSR (반사) | 씬색을 얻을 수 없다. 프레넬으로 하늘색을 섞는 유사 표현만 가능하다 |
+| SSR (반사) | 씬색을 얻을 수 없다. `bloxdSky()` 로 어느 방향이든 하늘색을 읽을 수 있으므로 하늘 유래의 반사는 진짜에 가깝다; 지형끼리의 반사는 여전히 유사 표현뿐이다 |
 | 블룸 / 글레어 | 포스트프로세스에 걸 수 있는 훅이 없다 |
 | 피사계 심도·색수차·그레인 | 풀스크린 후처리가 필요하다 |
-| 체적광 (god rays) | 마찬가지 |
+| 진짜 체적광 (god rays) | 공기 중의 산란을 그리는 데는 풀스크린 후처리가 필요하다. 시선 광선을 따라 `bloxdAirShadow()` / `bloxdAirShadowSteps()` 를 샘플링하여 지형과 수면에 빛 기둥을 겹치는 근사는 가능하다 ([그림자](guides/shadows.md)) |
 | 커스텀 PBR 맵 (노멀 / 거칠기 / 금속도 텍스처) | 팩은 자신의 텍스처를 추가할 수 없다 — API는 `bloxdTexel()` 로 게임의 기존 텍스처를 *읽을* 뿐이며, 그것들은 PBR 채널 없는 평범한 색 텍스처다. 유사 PBR 응답은 색 휘도와 `flags` 에서 추정하는 수밖에 없다 ([텍스처 API](api/texture-api.md)) |
 | 수중 굴절 | 씬색을 얻을 수 없다. 액체 한정 깊이 (`bloxdOpaqueBehind()`) 로 두께 흡수와 바닥 투영은 가능하다 ([물을 자연스럽게 보이게 하기](guides/water.md)) |
 | 수중 베일 (파란 틴트)의 제거·변경 | 베일은 카메라가 들어 있는 액체 블록 정의 color/alpha에서 생성되는 emissive 풀스크린 quad로, 훅 파이프라인 밖 (최전면) 에 그려지므로 팩은 색도 농도도 바꿀 수 없다 |
 | 수중 직접 검출 | 카메라의 잠수를 나타내는 입력이 없고, 수중에서도 fogStart / fogEnd / fogColour 가 변하지 않으므로 fogAlpha 등에서 수중을 추정할 믿을 만한 방법도 없다 |
-| 하늘·구름·태양 원반 자체의 변경 | 훅은 지형/액체/모델 기하의 면마다 실행된다; 스카이박스는 어떤 훅 파이프라인에도 속하지 않는다 |
+| 스카이박스·태양·달·별 자체의 변경 | 지구 하늘의 색과 구름의 양은 Sky 훅으로 바꿀 수 있지만, 스카이박스 (`gloomy` / `interstellar` 등) 와 그 위에 그려지는 태양·달·별은 어떤 훅 파이프라인에도 속하지 않는다 |
 
 ### 조건부 능력
 
@@ -3226,7 +3482,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 1. **씬색 없음** — 훅은 각 면이 그려지는 동안 실행된다; 읽을 프레임버퍼 텍스처가 없으므로 SSR, 굴절, 「내 뒤에 무엇이 있는가」에서 파생되는 모든 계산이 불가능하다
 2. **씬 깊이 없음** — 액체 한정의 `bloxdOpaqueBehind()` 기하 프로브가 유일한 예외; SSAO 와 섀도맵은 완전한 깊이 버퍼를 필요로 한다
 3. **포스트프로세스 단계 없음** — 프레임 합성이 끝난 뒤에 실행되는 훅이 없으므로 블룸, DOF, 색수차, 그레인, god rays 에는 진입점이 없다
-4. **하늘 접근 없음** — 스카이박스, 구름, 태양 원반은 훅 파이프라인 밖에서 그려지며, `bloxdSunDirection()` 외에 그것들을 기술하는 입력이 없다
+4. **스카이박스·태양/달/별 접근 없음** — 지구 하늘의 색은 Sky 훅으로, 임의 방향의 하늘색은 `bloxdSky()` 로 얻을 수 있다. 하지만 스카이박스 자체와 그 위에 그려지는 태양·달·별은 훅 파이프라인 바깥에 있다
 
 수중 베일은 같은 구조의 특수 사례다: 카메라가 들어 있는 액체 블록 정의에서 생성되어 최전면에 그려지는 emissive 풀스크린 quad — 모든 훅 파이프라인의 바깥.
 
@@ -3234,7 +3490,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 | 원하는 것 | 팩 측의 가장 가까운 접근 |
 |---|---|
-| 반사 | 하늘빛에 가까운 색으로의 프레넬 가중 블렌드 + 태양 글린트 ([물을 자연스럽게 보이게 하기](guides/water.md)) |
+| 반사 | `bloxdSky()` 의 하늘색으로 프레넬 가중 블렌드 + 태양 글린트 ([물을 자연스럽게 보이게 하기](guides/water.md)) |
 | PBR 머티리얼 | 휘도 기반 스페큘러/거칠기 추정 + `flags` 기반 머티리얼 분류 ([색](recipes/colors.md), [리얼화](recipes/realism.md)) |
 | 블룸 / 발광 | emission 출력 — 더없이 진짜 가산 발광이지만 면 단위이지 포스트프로세스 블러가 아니다 ([발광](recipes/emission.md)) |
 | 앰비언트 오클루전 | `surface.colour` 에 이미 구워 들어간 메셔 정점 AO; skyLight 감소는 대규모 AO를 겸한다 ([그림자](guides/shadows.md)) |
@@ -3266,6 +3522,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 퍼포먼스
+> 대상 API: 5 · 상태: Verified (실측 기반 실천)
 
 팩의 훅은 모든 프래그먼트 (지형 / 액체 / 모델의 모든 픽셀) 에서 돌므로, 스타일 선택이 프레임 레이트를 크게 움직인다.
 
@@ -3296,7 +3553,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **밉을 쓴다** — `bloxdTexel(id, uv, mipLevel + 1.0)` 은 1/4 해상도 평균이다 ([작동 예시](api/texture-api.md#작동-예시))
 4. **색 조정은 서피스 훅 우선** — light 훅은 전 픽셀 최종 단계다
 5. **디테일을 조금씩 넣고 FPS 를 비교한다** ([테스팅](guides/testing.md))
-6. **`#ifdef` 가드는 런타임을 줄이지 않는다** — 베리언트는 컴파일 단위다. 런타임 절약은 플래그와 거리에서 나온다
+6. **`#ifdef` 가드는 런타임을 줄이지 않는다** — 8개의 베리언트는 컴파일 단위다. 런타임 절약은 플래그와 거리에서 나온다
 
 ### 측정
 
@@ -3312,11 +3569,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 게임 내 테스트 체크리스트
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 컴파일 성공과 「보기 좋다」는 별개다. 다음 순서로 확인한다.
 
 1. **읽기:** `pack.json` 이 ZIP 루트에 있을 것. 선택 직후는 `Ready. Reload the page to use it.` 이 표시되고, **페이지 재읽기로 유효화**된다. 재읽기 후 `Ready to use` 가 되는지 확인한다. 한번 저장한 팩은 다음 페이지 읽을 때 자동으로 재검증된다: 엔진측의 사양 헤더가 갱신되면 헤더 내용의 지문 대조가 이루어지고 (합격이면 그대로 / 불합격이면 blocked 표시), 망가진 낡은 팩이 조용히 유효한 채 남는 일은 없다.
-2. **6 베리언트:** strict / allow, 조명 on / off, terrain / liquid 각 조건에서 타입 가드 누락이 없을 것. 게임이 일부 조건만 쓰더라도, 배포용 팩은 8가지를 전제한다.
+2. **8 베리언트:** strict / allow × terrain / liquid / model / sky 각 조건에서 타입 가드 누락이 없을 것. 게임이 일부 조건만 쓰더라도, 배포용 팩은 8가지를 전제한다.
 3. **주간:** 풀·돌·모래·목재 등 소재마다 색이 날지 않았는가, 윗면과 측면의 명암차가 부자연스럽지 않은가를 본다.
 4. **야간:** 해가 비출 때와 같은 소재, 그림자, 횃불 근처를 비교한다. 밝은 면만 남으면 노출 감쇠, 전부가 어두워지면 국소광 보호를 조정한다.
 5. **물:** 바로 위·얕은 시선 각도·기슭·수중·밤을 따로 본다. 알파 거동과 수중 보기는 게임측 합성 방식에 의존하므로, 하나의 시점만으로 판단하지 않는다. 수중은 액체 정의색 베일이 최전면에 걸린다 ([셰이더 팩으로 가능한 것과 불가능한 것](guides/constraints.md#수중의-실상) 참조) — 팩 유무의 차이는 주로 수면과 베일 너머의 지형에서 확인된다.
@@ -3335,6 +3593,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 텍스처 팩과의 조합
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 셰이더 팩측에서 텍스처를 추가·샘플링할 수 없다는 제약이 있으므로, 소재 그 자체의 미세한 요철이나 하늘의 화상을 바꾸고 싶으면 셰이더만으로 해결하려 하지 않는다. Bloxd.io용 공개 텍스처팩 리포지토리 [Bloxdy/texture-packs](https://github.com/Bloxdy/texture-packs) 에는 텍스처, skybox, 모델 등을 다루는 별도 방식이 있다.
 
@@ -3348,6 +3607,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 디버깅 요령
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 - 동굴이 너무 밝다 → `skyLight` 의 비선형 커브가 부족하다 (R2 동굴 레시피 / R9.9)
 - 낮이 하얗게 날린다 → ACES 앞의 노출을 낮춘다
@@ -3365,7 +3625,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 레시피
-목적 지향적 코드 예시집. 「어떻게 동작하는가」는 [가이드](guides/) 에 있다. 여기의 모든 것은 v5 어휘 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 로 이식되었고, 6베리언트 (strict × terrain / liquid / model) 를 통과하도록 가드되어 있다.
+목적 지향적 코드 예시집. 「어떻게 동작하는가」는 [가이드](guides/) 에 있다. 여기의 모든 것은 v5 어휘 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 로 이식되었고, 8베리언트 (strict / allow × terrain / liquid / model / sky) 를 통과하도록 가드되어 있다.
 
 ### 구성
 
@@ -3383,10 +3643,13 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [모델 셰이더](recipes/model-shaders.md) | v5 — 손에 든 아이템, 스킨, 식물 흔들림 |
 | [인챈트 효과](recipes/enchant-effects.md) | v5 — 글린트 제거·증폭·재색 |
 
+> 대상 API: 5 · 상태: Verified (원본 레시피의 v5 이식 — 배포 전에는 게임 내 컴파일로 재확인할 것)
+
 
 ---
 
 ## 색
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 ### 단색 틴트 (가장 기본)
 
@@ -3467,6 +3730,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## 조명
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 ### 콘트라스트 S자 커브
 
@@ -3580,6 +3844,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 발광
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 > `emission` 은 조명 계산 후에 가산되지만, 기존 처리에서는 **포그량 (`fogAlpha`) 이 곱해져 감쇠한다. 즉 완전히 안개에 잠긴 원경에서는 emission 도 사라진다. 원경에서도 빛나게 하고 싶은 성분은 emission 에 더하지 말고, light 훅 안에서 `out.colour += ...` 로 직접 가산한다** (기본 출력은 이미 포그된 상태이므로, 원경에서는 안개색 위에 빛이 얹힌다)
 
 ### 등불의 맥동 (횃불이 숨쉰다)
@@ -3630,6 +3895,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 좌표
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 ### 월드 좌표
 
@@ -3684,6 +3950,7 @@ let fresnel = pow(1.0 - facing, 3.0);
 ---
 
 ## 시간과 애니메이션
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 > `bloxdSeconds()` 은 3600초 (1시간) 마다 감긴다. 셰이더 경과 시간이며 게임 안의 태양 · 낮밤과 동기된다는 보장은 없다. 겉보기 주기 애니메이션에는 쓸 수 있지만 실제 밤 판정에는 `bloxdSunDirection()` 이나 조명 입력을 우선한다.
 
 ### 낮밤 사이클 (1시간에 1일)
@@ -3722,6 +3989,7 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## 액체
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 ### 수면의 잔물결 (색의 명멸)
 
@@ -3783,6 +4051,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 버텍스 (allow 전용)
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 > 전부 `#ifndef BLOXD_STRICT` 로 감쌀 것.
 > 정확한 조건 (allow 타이틀 일람; Custom Games 는 strict) 은 [게임별 셰이더 팩 정책](internals/policy.md) 참조
 
@@ -3847,6 +4116,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 수식 도구 상자
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
 
 ```wgsl
@@ -3878,6 +4148,7 @@ let phase = t * 0.15;
 ---
 
 ## 리얼화
+> 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 > 「바닐라의 겉모습을 소재에서 다시 짜는」 물리계 레시피집. 먼저 이 전제들을 읽을 것:
 > 1. **light 훅은 프래그먼트의 최종단에서 불린다**. 반환한 colour 가 그대로 최종색. **직접 포그를 다시 걸 필요가 있다** (R9.10)  
 > 2. **엔진 기존의 조명은 곱셈뿐**. 스페큘러 / 프레넬 / 난색-냉색 분리 / 반구 환경광은 제로에서 만든다  
@@ -4178,6 +4449,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 모델 셰이더
+> 대상 API: 5 · 상태: Analyzed (v5 헤더 사양에 맞춰 작성)
 
 v5 Model 훅과 새 플래그로, **v5 이전에는 불가능했던 「지금 무엇을 보고 있는가」 선택**을 하는 레시피. 기초: [모델과 텍스처](guides/models.md).
 
@@ -4329,6 +4601,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 인챈트 효과
+> 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 복원)
 
 v5 는 인챈트 파이프라인을 입력과 출력 양쪽으로 열었다. 엔진의 수식을 보존하면서 인챈트 아이템과 방어구의 글린트를 제어하는 레시피.
 
@@ -4473,6 +4746,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | 느림 / 실기기 검사에서 탈락 | [퍼포먼스](troubleshooting/performance.md) |
 | 법적·안전·자주 묻는 질문 | [FAQ](troubleshooting/faq.md) |
 
+> 대상 API: 5 · 상태: Verified (메시지는 라이브 검증기 · 로더에서 그대로 기록)
 
 ### 오류가 나타나는 곳
 
@@ -4549,6 +4823,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## API 버전 오류
+> 대상 API: 5 · 상태: Verified (라이브 i18n 사전에서 그대로)
 
 `apiVersion` 관련 오류. 현행 게임은 **`5` 만** 받는다.
 
@@ -4640,6 +4915,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 게임 참가 시 팩이 떨어진다 / 실기기 검사가 끝나지 않는다
 
 - **원인**: 실기기 검사 실패, 또는 60초 강제 타임아웃 (`skipped`) 도달 — 저사양 기기와 무거운 월드에서 흔하다
+- **확인**: 8개 베리언트 전체에서 타입 가드 누락이 없는지 검토한다 ([베리언트 고유 문제](troubleshooting/variants.md))
 - **해결**: 무거운 버텍스 연산과 복잡한 루프를 줄인다. [퍼포먼스](troubleshooting/performance.md) 참조
 
 ### 관련 문서
@@ -4662,13 +4938,13 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **원인**: `bloxd` 로 시작하는 식별자 (대소문자 무관)
-- **해결**: 이름을 바꾼다 (예: `packTint`). 허용되는 것은 9개 훅명뿐이다
+- **해결**: 이름을 바꾼다 (예: `packTint`). 허용되는 것은 훅 함수명 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) 뿐이다
 - **예방**: 자신의 이름에는 `pack` / `my` 등의 접두사를 붙인다
 
 ### "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **원인**: uniform 을 직접 참조함
-- **해결**: 헤더 함수를 통해 쓴다 ([팩 형식](api/pack-format.md#프레임별-uniform-bloxdpackinputs))
+- **해결**: 헤더 함수를 통해 쓴다 ([팩 형식](api/pack-format.md#팩-uniform))
 
 ### "... reaches bloxdTexel, which only surface and light hooks can use."
 
@@ -4713,7 +4989,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## 베리언트 고유 문제
 > 대상 API: 5 · 상태: Verified
 
-6개 베리언트 (`strict|allow` × `terrain|liquid|model`) 중 일부에서만 일어나는 문제. v5 는 라이팅 축 (옛 `BLOXD_LIGHTING`) 을 없앴고, 로더는 로드 시 **6개 베리언트 전부를 한꺼번에** 검증한다.
+8개 베리언트 (`strict|allow` × `terrain|liquid|model|sky`) 중 일부에서만 일어나는 문제. v5 는 라이팅 축 (옛 `BLOXD_LIGHTING`) 을 없앴고, 로더는 로드 시 **8개 베리언트 전부를 한꺼번에** 검증한다.
 
 ### 비strict 게임에서만 로드됨 / strict 에서 떨어짐
 
@@ -4748,9 +5024,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **원인**: v5 이전에는 관할 밖. 이제 `bloxdModel*` 훅이 필요하다
 - **해결**: `bloxdModelSurface` / `bloxdModelLight` 를 정의한다 ([모델과 텍스처 가이드](guides/models.md))
 
-### 6베리언트 검증에 대해
+### 8베리언트 검증에 대해
 
-로더는 로드 시 **6개 베리언트 전부를 한꺼번에** 검증한다 (라이팅 축은 더 이상 따로 컴파일되지 않는다). 어떤 게임이 일부 조건만 쓰더라도, 배포 팩은 여섯 가지 모두를 예상해야 한다.
+로더는 로드 시 **8개 베리언트 전부를 한꺼번에** 검증한다 (라이팅 축은 더 이상 따로 컴파일되지 않는다). 어떤 게임이 일부 조건만 쓰더라도, 배포 팩은 여덟 가지 모두를 예상해야 한다.
 
 | 베리언트 | 정의되는 매크로 |
 |---|---|
@@ -4879,6 +5155,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 게임 업데이트 후 원시 id 가 깨졌다
 
 - **원인**: **id 는 스냅샷이다** — 실측으로, 두 빌드 사이에서 생존 이름 905 중 334개가 id 를 바꿨다
+- **해결**: `19` 이 아니라 `bloxdTextureIdLava` 를 쓴다 ([이름이 API](api/texture-catalog.md#읽는-법))
 
 ### 관련 문서
 
@@ -4942,6 +5219,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 모델 문제
+> 대상 API: 5 · 상태: Analyzed (v5 의 새 영역)
 
 새로운 v5 Model 훅 관련 문제.
 
@@ -5069,6 +5347,7 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 
 #### Q. API 는 또 바뀌나?
 
+엔진 내부는 업데이트로 바뀔 수 있다 — 내부 구조에 의존하는 서술은 「엔진 내부와 연구」 카테고리로 정리되어 있다. 헤더나 레지스트리가 바뀌면 저장 팩은 자동 재검증된다 ([호환성](api/compatibility.md#저장된-팩-재검증)).
 
 #### Q. 「시네마틱 셰이더」 배포물은 뭔가?
 
@@ -5078,6 +5357,7 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 
 - 이것은 비공식 가이드이며 개발사의 견해를 대변하지 않는다. API 는 예고 없이 바뀔 수 있다
 - AI 지원으로 작성되었으며 정확성은 보장되지 않는다. 실제 게임 동작으로 검증하라
+- 실측값 (텍스처 id 등) 은 특정 빌드의 스냅샷이며 빌드마다 바뀐다 ([이름이 API](api/texture-catalog.md#읽는-법))
 
 ### 관련 문서
 
@@ -5123,7 +5403,7 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 - **`l.ambient` 의 내용**은 `material.ambient × sceneAmbient` 로 소재마다 다른 값이다. 씬측은 그래픽 설정 「Ambient Lighting Intensity」 (기본 0.5) 에 직결되어 있으므로, 기본값 때려박기를 하지 않는다
 - **씬의 방위광은 2등 구성**: 주광 (방향은 스카이 설정의 태양 위치에 유래·강도 1.0) 과 필광 (방향 `[-0.5, -1, -1]`·강도 0.35) 의 Lambert 합이 `l.directional` 로 도착한다. 필광은 방향이 아래를 향하므로 윗면에는 기여하지 않고, 아래를 향한 면 (동굴 천장 등) 을 집는다. 지형이 고려하는 것은 `_initScene` 으로 추가된 등뿐이며, 기동 후에 씬에 추가한 등은 지형·블록 모델에서 무시된다 (공식 경고 문구가 있다)
 - **`bloxdSeconds()` 의 정체는 `performance.now()`** 이다: 브라우저의 기동 경과 시간을 1시간으로 감은 값. 게임 안 낮밤이나 월드 경과 시간과 무관하다. 게임 안 시계와 동기된 애니메이션을 만들고 싶으면, 낮밤 사이클 구현 월드의 `bloxdSunDirection()` 방위각에서 추정하는 것이 현실적이다
-- **헤더 함수는 uniform 하나를 읽는다**: 엔진은 `@group(3) @binding(0)` 에 64바이트 `bloxdPackInputs` uniform (seconds / lit / renderOffset / sunDirection / eyePosition 의 5슬롯·little-endian) 을 두고 있으며, `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` 이 각 슬롯의 읽기에 해당한다 ([팩 형식: 프레임당 uniform](api/pack-format.md#프레임별-uniform-bloxdpackinputs)). 팩에서 이 uniform 을 고쳐 쓸 수는 없고, 팩과 엔진의 WGSL은 같은 모듈로 합성되므로, 같은 group/binding 을 자신이 선언할 수도 없다. `@group(3) @binding(1)` 에는 액체의 씬 깊이 텍스처가, `@binding(2)` 에는 `bloxdSpTextureLayers` 스토리지 버퍼가 실린다.
+- **헤더 함수는 uniform 하나를 읽는다**: 엔진은 `@group(3) @binding(0)` 에 80바이트 `bloxdPackInputs` uniform (seconds / lit / renderOffset / sunDirection / eyePosition / shadowDirection 의 6슬롯·little-endian) 을 두고 있으며, `bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` / `bloxdShadowDirection()` 이 각 슬롯의 읽기에 해당한다 ([팩 형식: 팩 uniform](api/pack-format.md#팩-uniform)). 팩에서 이 uniform 을 고쳐 쓸 수는 없고, 팩과 엔진의 WGSL은 같은 모듈로 합성되므로, 같은 group/binding 을 자신이 선언할 수도 없다. `@group(3) @binding(1)` 에는 액체의 씬 깊이 텍스처가, `@binding(2)` 에는 `bloxdSpTextureLayers` 스토리지 버퍼가 실린다.
 - **정점 데이터는 메셔 (Web Worker) 가 만든다**: 블록의 지형을 1정점 28바이트 (아틀라스 있음은 32바이트) 의 인터리브로 정리하고, 위치 = float32×3 / 법선 = 8bit 신호 정수×4 / 색 = 8bit 준정수×4 (`s.colour` 의 실체 — tint × AO 가 메셔 시점에 8bit 로 구워져, 팩에서 분리·복원은 원리적으로 불가) / UV = float32×2 / atlasIndex = float32. 라이트 레벨만은 독립된 4바이트 정점 버퍼로 운반된다 (실측값: [엔진 데이터 장부](internals/engine-data.md)). 정점은 청크 단위의 instancing 으로 그려진다
 - 로딩 때 청크 경계의 미세 체크무늬는 엔진의 화면 공간 Bayer 4×4 디더 청크 페이드이며, 팩 유래 버그가 아니다 (그래픽 설정의 `chunkFadeIn` 을 끄면 무효화할 수 있다)
 - **`mod` 는 예약어**: `pack.wgsl:3 'mod' is a reserved word in WGSL.` 로 거부된다. 나머지는 `%` 연산자로 쓴다
@@ -5221,7 +5501,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - `BloxdLightIn` 이 `diffuse` / `emissive` 를 얻었고, `bloxdShading()` 이 머티리얼 응답을 재구축한다 ([라이팅](api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`), 인챈트 입력 (`bloxdSpEnchant`), `overlayColour` 의 전달 ([모델 렌더링](internals/model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (반전)
-- Model 프로그램이 베리언트 매트릭스에 합류 (3 프로그램 × 2 모드 = 6베리언트)
+- Model 프로그램이 베리언트 매트릭스에 합류했고, 지구 하늘을 그리는 Sky 프로그램 (`shaderPackSky` — `bloxdSkyLight` 훅) 과 구름 텍스처 굽기 (`bloxdCloudTexture`) 가 뒤따랐다 (4 프로그램 × 2 모드 = 8베리언트). 스카이박스와 태양·달·별은 여전히 훅 없이 그려진다
 
 ### BloxdLightIn 에 무엇이 흐르는가 (필드별)
 
@@ -5256,10 +5536,12 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - 플래그 (BloxdFlags) → [플래그](api/flags.md)
 - `bloxdTextureId*` 블록은 이 헤더에 **없다** — 참조된 이름에서 팩마다 생성된다 ([텍스처 API](api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` 는 조건부 필드를 표시한다 ([전처리기](api/preprocessor.md))
-- v4 헤더 (6,021B) 와의 차분 → [버전 히스토리: v5](history/v5.md)
+- 노이즈 함수 (bloxdValueNoise* / bloxdGradientNoise*) → [함수](api/functions.md#하늘구름노이즈)
+- v4 와의 차분 → [버전 히스토리: v5](history/v5.md)
 - 헤더가 검증에 쓰이는 구조 (HEADER_VERSION) → [셰이더 검증](internals/shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -5288,10 +5570,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -5334,6 +5614,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -5421,6 +5919,35 @@ struct BloxdOpaqueBehind {
     distance: f32,   // From the camera; 0 when !hit.
 }
 
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {
     return BloxdVertex(vertex.position);
 }
@@ -5494,7 +6021,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 단계들
 
 1. **로더 제한** (zip / pack.json 형태) → [팩 형식](api/pack-format.md)
-2. **정적 검증 (분석기)** — 이 페이지. 구문, 형, 예약명, 6베리언트 전체의 훅 계약
+2. **정적 검증 (분석기)** — 이 페이지. 구문, 형, 예약명, 8베리언트 전체의 훅 계약
 3. **브라우저의 진짜 컴파일** → [WGSL 컴파일](internals/wgsl-compilation.md)
 4. **게임 참가 시점의 런타임 재검증** — 실제로 모든 기존 지형 머티리얼을 컴파일한다 (설정 화면 검사보다 엄격). 실패하면 그 게임에서 팩이 떨어진다
 
@@ -5508,6 +6035,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -5520,7 +6053,7 @@ const Jq = new Map([
 
 ### 예약명 진단
 
-- **`/^bloxd/i` 일반 규칙**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- **`/^bloxd/i` 일반 규칙**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 - **텍스처/샘플러 직접 선언**: *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 
 ### 텍스처명 해석과 진단
@@ -5548,11 +6081,11 @@ const Jq = new Map([
 
 ### HEADER_VERSION
 
-`HEADER_VERSION` 은 `9.<fnv1a32(header)>.<fnv1a32(텍스처 레지스트리)>` (선두 정수는 v4 에서 8 → 9). 두 fnv1a32 접미사가 헤더 소재와 정렬된 이름-id 레지스트리를 지문화한다. 저장 팩 재검증은 이 지문으로 「재확인 필요」를 판정한다 ([호환성](api/compatibility.md#저장-팩-재검증-재확인-필요)).
+`HEADER_VERSION` 은 `9.<fnv1a32(header)>.<fnv1a32(텍스처 레지스트리)>` (선두 정수는 v4 에서 8 → 9). 두 fnv1a32 접미사가 헤더 소재와 정렬된 이름-id 레지스트리를 지문화한다. 저장 팩 재검증은 이 지문으로 「재확인 필요」를 판정한다 ([호환성](api/compatibility.md#저장된-팩-재검증)).
 
 ### 검증 스텁
 
-정적 검증을 통과한 코드에는, 브라우저의 진짜 WGSL 검사 전에 스텁 코드가 합성된다: `var<private> bloxdValidationP: vec4f` 와 `bloxdValidateVertex` / `bloxdValidateFragment` — 형 스텁 표 (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) 가 입력 구조체를 구축해 훅을 부른다. 상세: [WGSL 컴파일](internals/wgsl-compilation.md).
+정적 검증을 통과한 코드에는, 브라우저의 진짜 WGSL 검사 전에 스텁 코드가 합성된다: `var<private> bloxdValidationP: vec4f` 와 `bloxdValidateVertex` / `bloxdValidateFragment`, 그리고 구름 텍스처용 컴퓨트 셰이더 `bloxdValidateSkyCells` — 형 스텁 표 (`bool` → `p.x > 0.0`, `vec3f` → `p.xyz`, …) 가 입력 구조체를 구축해 훅을 부른다. 상세: [WGSL 컴파일](internals/wgsl-compilation.md).
 
 ### 관련 문서
 
@@ -5660,7 +6193,7 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 
 ### 팩 수준 규칙
 
-이 네임스페이스보다 넓다: **`/^bloxd/i` (대소문자 무관) 에 맞는 전부**. 선언할 수 있는 것은 9개 훅 함수명뿐이다 ([검증 오류](troubleshooting/validation.md)).
+이 네임스페이스보다 넓다: **`/^bloxd/i` (대소문자 무관) 에 맞는 전부**. 선언할 수 있는 것은 훅 함수명 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` 과 `bloxdSkyLight` / `bloxdCloudTexture` 뿐이다 ([검증 오류](troubleshooting/validation.md)).
 
 `bloxdTextureId` 접두 식별자는 텍스처 이름으로 해석되며, 전용 오류 계열이 붙는다 ([텍스처 문제](troubleshooting/textures.md)).
 
@@ -5758,7 +6291,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### 애니메이션 프레임 사다리
 
-애니메이션 텍스처 (42 계열) 는 계열별 고정 간격 (200 / 250 / 300 ms — [텍스처 카탈로그](api/texture-catalog.md#애니메이션-계열-43-이름) 의 간격 열) 으로 진행된다. 애니메이션 계열 id 를 `bloxdTexel` 에 넘기면 현재 프레임이 샘플된다.
+애니메이션 텍스처 ([텍스처 카탈로그](api/texture-catalog.md) 에서 「anim」 표시가 붙은 이름) 는 계열별 고정 간격 (200–800 ms) 으로 진행된다. 애니메이션 계열 id 를 `bloxdTexel` 에 넘기면 현재 프레임이 샘플된다.
 
 ### 샘플러 설정
 
@@ -5853,8 +6386,8 @@ Model 프로그램은 베리언트 매트릭스의 한 축을 이룬다: `strict
 | 항목 | 사양 |
 |---|---|
 | API 버전 | `5` |
-| 훅 | 9개 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| 베리언트 | 6개 (allow / strict × terrain / liquid / model) |
+| 훅 | 10개 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), 구름 텍스처 훅 `bloxdCloudTexture` 포함 |
+| 베리언트 | 8개 (allow / strict × terrain / liquid / model / sky) |
 | 매크로 | `BLOXD_STRICT`, `BLOXD_ALPHA`, `BLOXD_SCENE_DEPTH`. `BLOXD_LIGHTING`은 사용할 수 없습니다 |
 | 팩 uniform | 80바이트. 필드 오프셋은 [팩 형식](api/pack-format.md) 참조 |
 | 텍스처 | `bloxdTextureId<Name>` 형식의 이름 상수를 사용하세요. 숫자 ID를 고정하지 마세요 |
@@ -5874,8 +6407,11 @@ ZIP 루트에 매니페스트를 하나만 두고 파일은 UTF-8로 저장하�
 
 ### API v5 주요 기능
 
-- `bloxdShadow()` 및 `bloxdAirShadow(t)`로 태양광과 달빛에 의한 그림자 정보를 가져올 수 있습니다.
+- `bloxdShadow()` 및 `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)`로 태양광과 달빛에 의한 그림자 정보를 가져올 수 있습니다.
 - `bloxdShadowDirection()`은 그림자를 만드는 빛의 방향을 반환합니다.
+- Sky 훅 `bloxdSkyLight`가 지구 하늘을 채색하고, `bloxdCloudTexture`와 구름 텍스처 함수가 구름을 그립니다. 반사 용도로는 surface / light 훅에서 `bloxdSky(direction)`를 호출할 수 있습니다.
+- 8종의 노이즈 함수 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 로 절차적 디테일을 만들 수 있습니다.
+- `bloxdTexelNeighborhood`는 텍셀 주변의 3×3을 한 번에 읽습니다.
 - 그림자 API를 사용하면서 기존 원형 그림자를 유지하려면 `pack.json`의 선택 항목 `keepCircleShadows`를 `true`로 설정하세요.
 - 광원 활성 상태는 `BLOXD_LIGHTING`이 아니라 `bloxdLit()`으로 런타임에 확인하세요.
 
@@ -6007,7 +6543,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | v2 | [v2](history/v2.md) | 식별자 이름 변경, `blockId`, 씬 깊이 접근 |
 | v3 | [v3](history/v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau`, Liquid 훅 |
 | v4 | [v4](history/v4.md) | 텍스처 API, strict 게임 제한 |
-| **v5** | [v5](history/v5.md) | **현재 버전** — `BloxdFlags`, Model 훅, 라이팅 및 그림자 API |
+| **v5** | [v5](history/v5.md) | **현재 버전** — `BloxdFlags`, Model 훅, 라이팅·그림자 API, 하늘/구름/노이즈 API, 인게임 목록 |
 
 ### 이전 버전의 처리
 
@@ -6052,7 +6588,7 @@ v1 은 최초의 셰이더 팩 API 다. v2 가 식별자를 전면 개명했으�
 3. [§33 제거된 필드의 행선지](history/v2.md)
 4. [§37 v1 → v2 체크리스트](history/v2.md)
 
-이어서 v3 → v4 → v5 를 순서대로 적용한다 ([지름길](history/index.md#체크리스트로-가는-지름길)).
+이어서 v3 → v4 → v5 를 순서대로 적용한다 ([마이그레이션 경로](history/index.md#마이그레이션-경로)).
 
 ### 관련 문서
 
@@ -6976,9 +7512,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 변화 없이 살아남는 v4 시대 함수들: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, 텍스처 API 전체 (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79가 레지스트리를 재측정한다), 그리고 액체 배리언트 시맨틱을 그대로 가진 `BloxdOpaqueBehind` / `bloxdSceneDepth`.
 
-### 76. 기본 팩이 아홉 훅 전부를 싣고 나온다
+### 76. 기본 팩이 열 훅 전부를 싣고 나온다
 
-새 팩의 출발점이 되는 템플릿에 이제 light 훅이 포함된다 — v4 템플릿은 6개 (프로그램당 vertex+surface) 였고 light 훅은 문서에서 복사해야 했다. v5의 것, 그대로 완전하게 (출시 형태 1,633 바이트):
+새 팩의 출발점이 되는 템플릿에 이제 light 훅이 포함된다 — v4 템플릿은 6개 (프로그램당 vertex+surface) 였고 light 훅은 문서에서 복사해야 했다. Sky 훅 (§79) 이 나중에 합류하며 열 개가 되었다. v5의 현재 템플릿, 그대로 완전하게:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -7031,6 +7567,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 주석은 새 문장이고, 삭제 모델의 문서로서 읽을 가치가 있다: *"Modify the return values to start building a shader pack. If you delete a hook, the default is used instead."* 액체 주석도 바뀌었다 — v4는 "If deleted, water uses your terrain hooks instead"라 했고, v5는 "To share code with another hook, define a function and call it from both places" — 그리고 strict 주석은 이제 `#ifndef`를 한 문장으로 설명한다: *"Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there."*
@@ -7046,7 +7588,7 @@ strict 게임 계약 자체 (v4 §60) 는 불변이다: 가드 없는 버텍스 
 5. **새 입력/출력 결정** *(임의)*: `flags.slab/stairs/flat/placed/held/dropped/thrown/lifeform` (§71), `localPosition` (§72), 인챈트 4중항 + `overlayColour` (§72–§73). `bloxdDefaultSurface` 경유의 통과는 v4 겉모습을 정확히 유지한다.
 6. **엔진 레시피 헬퍼 채택** *(임시이지만 권장)*: 손으로 굴린 라이트 색을 `bloxdLitColour(surface, light)`로 대체 — 또는 `bloxdShading` / `bloxdWorldLight`와 섞어 맞추고 (§74) — 그다음 `bloxdDefaultLight`가 하듯 `surface.emission`과 `bloxdApplyFog`를 더한다.
 7. **strict 감사** (v4에서 불변): 버텍스 훅과 도달 가능한 모든 `discard`에 `#ifndef BLOXD_STRICT`.
-8. **게임 내 컴파일 확인**: 로더는 **6** 배리언트 전부를 한 번에 검증한다 (strict × terrain/liquid/model — 조명 축은 더 이상 따로 컴파일되지 않는다, §74). 그리고 allow 게임 하나와 strict 게임 하나를 눈으로 확인한다.
+8. **게임 내 컴파일 확인**: 로더는 **8** 배리언트 전부를 한 번에 검증한다 (strict × terrain/liquid/model/sky — 조명 축은 더 이상 따로 컴파일되지 않는다, §74, §79). 그리고 allow 게임 하나와 strict 게임 하나를 눈으로 확인한다.
 9. **자신의 버전 메타데이터를 올리고 재배포**: 플레이어 기계에 저장된 v4 사본은 조용히 비활성이며 (§69), 이유를 말해 주는 것은 설정 탭뿐이다.
 
 #### 77.1 완전한 v4 → v5 이식, 전과 후
@@ -7113,7 +7655,34 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **`bloxdChunkSize`가 헤더에 합류** — `const bloxdChunkSize: i32 = 32;` ("Blocks along each side of a chunk"). 그동안 엔진 쪽 매직 넘버였던 것이, 이제 분기에 쓸 수 있는 명명 상수다. `bloxdPi`/`bloxdTau`는 불변.
 - **헤더의 프레임 함수 절에 공유 주석이 붙었다** — "These functions return the same value for the entire frame" (v4: "return 1 value per frame, the same for every call site") — 순수하게 문구 차이.
 - **Y 도함수는 팩 코드에서 자동으로 부호 반전된다.** 분석기는 `dpdy`, `dpdyCoarse`, `dpdyFine` 호출을 모두 `(-dpdy(...))`로 다시 쓴다 — 스크린 공간 y축은 아래를 향하므로, 반전이 「위쪽으로 갈 때의 변화율」을 직관에 맞춰 준다. `dpdy(h)`를 「높아질 때 h가 어떻게 변하나」로 쓰면, 출력된 코드가 대신 부호를 뒤집는다. `dpdx`와 `fwidth` 패밀리는 무손상. (검증기의 토큰 재작성 패스에서 실측; dpdy 패밀리가 특별히 반전 집합으로 지정되어 있다.)
-- **텍스처 이름 진단에 철자 엔진이 붙었다.** `bloxdTextureId`로 시작하지만 해석되지 않는 이름은 이제 레벤슈타인 기반 제안을 받는다: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"* — 프레임 표기 (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) 와 회전 표기 (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*) 에도 전용 메시지가 있다. 일반 예약 규칙이 진단에 재진술되어 있다: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*, 그리고 *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **텍스처 이름 진단에 철자 엔진이 붙었다.** `bloxdTextureId`로 시작하지만 해석되지 않는 이름은 이제 레벤슈타인 기반 제안을 받는다: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"* — 프레임 표기 (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) 와 회전 표기 (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*) 에도 전용 메시지가 있다. 일반 예약 규칙이 진단에 재진술되어 있다: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."* (예외 목록은 Sky 훅과 함께 늘어났다), 그리고 *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **참조된 텍스처 상수만 출력된다.** 헤더의 `bloxdTextureId*` 블록은 실제로 참조한 이름으로 팩마다 생성된다 — 상수 3개를 쓰는 팩에는 3줄의 `const`가 앞에 붙고, 약 900줄 전체가 아니라.
 - **`HEADER_VERSION`가 `9.<hash>.<hash>`로 이동** — v4와 같은 이중 접미사 구조 (헤더 재료의 fnv1a32, 정렬된 이름-id 레지스트리의 fnv1a32), 선행 정수만 8에서 9로. 저장 팩 재검사 논리 ([v4 마이그레이션 가이드](history/v4.md)의 §55) 는 불변: 헤더/레지스트리가 바뀌면 저장 팩이 「재확인 필요」로 넘어간다.
 - **i18n 면**: 셰이더 팩 키 패밀리는 형태가 불변 (v4 가이드 §62의 `load*`, `status*`, 배리언트 라벨 키가 모두 재측정되어 존재; `loadNoWgsl`/`loadNotZip`도 여전히 그대로).
+
+### 79. v5 추가: Sky 훅과 구름
+
+`apiVersion`은 5인 채로, v5 도중에 하늘·구름 API가 합류했다.
+
+- **`bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky`** — 지구 하늘 (대부분의 게임이 보여 주는 하늘) 을 그리는 Sky 훅. 스카이박스와 태양·달·별은 훅 대상이 아니며, 훅 뒤에 포그 → 별 → 태양과 달 순으로 그 위에 겹쳐 그려진다. 기본 지구 하늘은 `bloxdDefaultSkyLight(sky)`가 반환하는 것 (게임의 하늘 설정 `luminance`부터 `tint`까지로 계산). `BloxdSkyIn` / `BloxdSky`의 모든 필드는 [입출력 구조체](api/structures.md)에 있다.
+- **`bloxdSky(direction: vec3f) -> vec3f`** — 임의 방향의 하늘색. 반사 등에 쓸 수 있다. surface / light 훅에서 호출할 수 있다 (`bloxdSkyLight` 자신은 제외). 지구 하늘의 작은 태양 원반은 포함하지만, 태양·달·별·포그는 포함하지 않는다.
+- **`bloxdSetCloudCover(cover: f32)`** — Sky 훅 전용. 이 하늘 픽셀이 구름으로 덮이는 비율을 0–1로 설정한다 (마지막 호출이 유효). 별·태양·달은 남은 맑은 몫에만 보인다.
+- **`bloxdCloudTexture(texel: vec2i) -> f32`** — 512×512 구름 텍스처 (`bloxdCloudTextureSize`) 를 한 텍셀씩, 모든 그리기의 바깥에서 한 번만 굽는 훅. 내부에서는 노이즈 함수를 읽을 수 있지만, 접근자·도함수·`discard`·프레임 전체에서 같은 값을 반환하는 함수·`bloxdWorldPosition`은 쓸 수 없다.
+- **구름 텍스처 읽기 3함수** — `bloxdCloudTexel` (값), `bloxdCloudSignedDistance` (다른 종류의 가장 가까운 텍셀까지의 부호 있는 거리), `bloxdCloudSignedDistanceAhead` (전방 한정 변형 — 마치 스텝을 건너뛰는 데 쓴다). `bloxdCloudTexture`를 정의하지 않으면 쓸 수 없다.
+- **배리언트 행렬이 6에서 8로** — 프로그램 축에 `sky`가 더해져 `{strict, allow} × {terrain, liquid, model, sky}`가 되었다. Sky 훅에는 버텍스 단계가 없으므로 버텍스 애니메이션에 관한 `BLOXD_STRICT` 주의는 적용되지 않는다; Sky 훅은 모든 배리언트에서 정의할 수 있다.
+
+### 80. v5 추가: 노이즈 함수와 텍셀 근방
+
+- **8종의 노이즈 함수** — 엔진이 바인드하는 노이즈 텍스처 (256×256 rgba8unorm) 를 읽는 `bloxdValueNoise2d` / `bloxdValueNoise2dLattice` / `bloxdValueNoise3d` / `bloxdValueNoise2dSlope` / `bloxdGradientNoise2d` / `bloxdGradientNoise2dPeriodic` / `bloxdGradientNoise3d` / `bloxdGradientNoise4d`. 모든 훅과 모듈 스코프 함수에서 호출할 수 있다. `bloxdGradientNoise2dPeriodic`는 주기마다 타일링되므로 이음새 없는 루프 텍스처에 쓸 수 있다 ([함수](api/functions.md#하늘구름노이즈)).
+- **`bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>`** — `bloxdTexel`이 읽는 텍셀의 주변 3×3을 한 번의 호출로 반환한다. `[(dy + 1) * 3 + dx + 1]`이 `uv`에서 dx/dy 텍셀만큼 떨어진 텍셀, `[4]`가 `uv` 자신이다. surface / light 훅 한정.
+- **`bloxdAirShadowSteps(offset: f32, count: u32) -> f32`** — `bloxdAirShadow((i + offset) / count)`의 평균을 한 번의 호출로 낸다 (offset은 0–1, count는 1–2²⁴로 클램프). 시선 광선의 빛 기둥 레시피가 이제 호출 하나로 들어맞는다.
+
+### 81. v5 추가: 인게임 팩 목록과 프리셋
+
+- **Shader Packs (인게임 목록)** — 설정의 Shader Pack 화면에서 팩을 둘러보고 공개할 수 있다. 정렬 (Popular / Updated / Newest), 필터 (Terrain / Water / Sky / Models / Shadows), 적용 전후 비교 스크린샷, Use Pack으로 원클릭 설치, 즐겨찾기. 공개는 로그인 상태에서 Publish Pack으로 이루어진다 — 업로드는 **512 KB**, 팩 이름은 3–32자, 설명은 300자까지. 스크린샷은 자동 생성된다 (재생성은 최대 30분에 한 번). Unlist / Rename / Upload New Version을 지원한다. 자세한 것은 [배포](getting-started/distribution.md).
+- **내장 프리셋** — 공식 Low / High 프리셋 팩이 게임에 동봉되며, 처음 방문하는 일부 사용자에게는 테스트로 Low 프리셋이 자동 제안된다 (A/B 테스트 `shader_pack_preset_v1`). 프리셋은 일반 저장 팩과 같은 메커니즘으로 유지되며, 설정에서 교체·제거할 수 있다.
+
+### 82. v5 추가: 매니페스트 `description`과 새 텍스처
+
+- **`pack.json` `description`** (임의) — 문자열이며, 앞뒤 공백을 제거한 뒤 비어 있지 않아야 한다. 인게임 목록의 공개 폼 (300자 설명 필드) 에서 쓰인다.
+- **`flowing_water`가 텍스처 카탈로그에 합류** — 파일 8개와 보간 슬롯으로 이루어진 계열로, 300 ms 간격의 16 상태 ([텍스처 카탈로그](api/texture-catalog.md)). 흐르는 물의 겉모습에 연동된 새 애니메이션 텍스처이며, `bloxdTextureIdFlowingWater`로 참조할 수 있다.

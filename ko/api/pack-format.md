@@ -22,6 +22,7 @@
 | `apiVersion` | number | 예 | 숫자 `5`를 지정합니다. 문자열은 허용되지 않습니다 |
 | `name` | string | 예 | 앞뒤 공백을 제거한 뒤 비어 있지 않은 이름 |
 | `author` | string | 아니요 | 작성자 이름 |
+| `description` | string | 아니요 | 팩 설명; 존재할 때는 비어 있지 않은 문자열입니다 |
 | `keepCircleShadows` | boolean | 아니요 | `true`로 설정하면 그림자 API를 사용할 때도 기존 원형 그림자를 유지합니다 |
 
 ## 로더 제한
@@ -49,7 +50,7 @@
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 바인딩은 Liquid 베리언트용 씬 깊이 텍스처와 `bloxdSpTextureLayers` 스토리지 버퍼입니다.
+uniform의 최소 바인딩 크기는 80바이트입니다. 그룹 3의 다른 바인딩은 Liquid 베리언트용 씬 깊이 텍스처, 노이즈 텍스처 (`bloxdNoiseTexture` 와 `bloxdNoiseSampler`), 구름 텍스처 (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`), `bloxdSpTextureLayers` 스토리지 버퍼입니다. 이들은 모두 엔진이 바인딩하며, 팩은 선언할 수 없습니다.
 
 ## 관련 문서
 

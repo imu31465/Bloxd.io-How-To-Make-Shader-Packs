@@ -1,6 +1,6 @@
 # pack.json (매니페스트)
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` (2026-11-20, 프로덕션·preprod 확인) · 상태: Verified
+> 대상 API: 5 · 상태: Verified
 
 `pack.json` 은 팩의 매니페스트다 — zip 루트에 정확히 하나의 JSON 객체.
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,8 +21,10 @@
 | `apiVersion` | number | 필수 | **`5` 와 정확히 같아야 한다** (엄격 `===`). 문자열 `"5"` 나 다른 형은 실패하며, JSON 철자 그대로 보고된다 |
 | `name` | string | 필수 | 트림 후 비어 있지 않을 것. 설정 UI 에 표시된다 |
 | `author` | string | 선택 | 생략 가능. 있으면 string 이어야 한다 |
+| `description` | string | 선택 | 생략 가능. 있으면 트림 후 비어 있지 않은 string 이어야 한다 |
+| `keepCircleShadows` | boolean | 선택 | `true` 로 설정하면 그림자 API 를 쓰는 팩에서도 기존 원형 그림자를 유지한다 ([그림자](../guides/shadows.md)) |
 
-나머지 필드는 로더가 무시한다.
+그 외의 모든 필드는 로더가 무시한다.
 
 ## 버전 불일치 시 일어나는 일
 

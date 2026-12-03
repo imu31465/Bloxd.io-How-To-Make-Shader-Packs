@@ -52,7 +52,7 @@
 ## 게임 업데이트 후 원시 id 가 깨졌다
 
 - **원인**: **id 는 스냅샷이다** — 실측으로, 두 빌드 사이에서 생존 이름 905 중 334개가 id 를 바꿨다
-- **해결**: `19` 이 아니라 `bloxdTextureIdLava` 를 쓴다 ([이름이 API](../api/texture-catalog.md#실측-드리프트-cnty9--ab90qa))
+- **해결**: `19` 이 아니라 `bloxdTextureIdLava` 를 쓴다 ([이름이 API](../api/texture-catalog.md#읽는-법))
 
 ## 관련 문서
 

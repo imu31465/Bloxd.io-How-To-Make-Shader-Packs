@@ -1,21 +1,23 @@
 # 베리언트와 가드
 
-> 대상 API: 5 · 대상 빌드: `bbb6l5` (2026-11-20, 프로덕션·preprod 확인) · 상태: Analyzed
+> 대상 API: 5 · 상태: Analyzed
 
-## 6개 베리언트
+## 8개 베리언트
 
-코드 본체는 하나지만, **6개 베리언트** 모두에서 컴파일되어야 한다: `{strict, allow} × {terrain, liquid, model}`. 로더는 로드 시 여섯 개 전부를 검증한다.
+코드 본체는 하나지만, **8개 베리언트** 모두에서 컴파일되어야 한다: `{strict, allow} × {terrain, liquid, model, sky}`. 로더는 로드 시 여덟 개 전부를 검증한다.
 
-v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 는 8베리언트였다). 라이팅 상태는 이제 [`bloxdLit()`](../api/lighting.md) 의 런타임 질문이지, 컴파일 시점 분기가 아니다.
+v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언트였지만 축이 달랐다). 라이팅 상태는 이제 [`bloxdLit()`](../api/lighting.md) 의 런타임 질문이지, 컴파일 시점 분기가 아니다.
 
 | 베리언트 | 예 | 정의되는 매크로 |
 |---|---|---|
 | `allow.terrain` | allow 게임의 지형 | `BLOXD_ALPHA` |
 | `allow.liquid` | allow 게임의 물 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | allow 게임의 모델 | `BLOXD_ALPHA` |
+| `allow.sky` | allow 게임의 하늘 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict 게임의 지형 | — |
 | `strict.liquid` | strict 게임의 물 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict 게임의 모델 | — |
+| `strict.sky` | strict 게임의 하늘 | — |
 
 ## 조건부
 
