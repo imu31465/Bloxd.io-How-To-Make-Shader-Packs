@@ -1,6 +1,6 @@
 # 制限と予約名
 
-> 対象API: 5 · 対象ビルド: `bbb6l5` · 検証状況: Verified (v4 実測の制限が v5 でバイト同一であることを再確認)
+> 対象API: 5 · 検証状況: Verified
 
 パックが書ける言語機能と、名前の予約規則の全体です。
 
@@ -15,7 +15,7 @@
 
 ## 禁止・注意
 
-- **テクスチャ不可 (直接)**: `texture_*` / `sampler` 型は宣言できない。アトラス読み取りは [`bloxdTexel`](texture-api.md) のみ。*"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **テクスチャ不可 (直接)**: `texture_*` / `sampler` 型は宣言できない。アトラス読み取りは [`bloxdTexel`](texture-api.md) のみ、ノイズはノイズ関数、雲は雲テクスチャフック経由。*"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **`discard` は strict で禁止** (`#ifndef BLOXD_STRICT` で囲む)
 - `@属性` / `enable` / `requires` / `override` は禁止。`enable f16;` が書けないため **f16系の型は使えない**
 - `@builtin` 属性も禁止のため、`fragCoord` (画面座標) や `vertex_index` は取得できない
@@ -30,11 +30,11 @@
 
 ### bloxd 接頭辞 (一般則)
 
-**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外が9つのフック関数名です。
+**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外がフック関数名です。
 
 バリデータの文言 (逐語):
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 ### bloxdSp* 名前空間 (46シンボル)
 
@@ -56,7 +56,8 @@
 
 予約名・機能制限に触れたときの実メッセージ (ライブバリデータから):
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (Sky フック以外から雲の被覆を設定したとき)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."* (vertex フックから特殊関数を呼んだとき)
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*

@@ -18,8 +18,8 @@ Bloxd.io の WebGPU レンダラー向けシェーダーパックについて、
 3. [最短手順](getting-started/quick-start.md) — 5分で最初のパックを動かす
 4. [パックの構成](getting-started/pack-structure.md) — zip の中身とサイズ上限
 5. [pack.json](getting-started/manifest.md) — マニフェストの全フィールド
-6. [シェーダーフック](getting-started/hooks.md) — 9つのフックの役割分担
-7. [バリアント](getting-started/variants.md) — 6バリアントとマクロガード
+6. [シェーダーフック](getting-started/hooks.md) — 10のフックと雲テクスチャフックの役割分担
+7. [バリアント](getting-started/variants.md) — 8バリアントとマクロガード
 8. [検証と動作確認](getting-started/validation.md) — 読み込み時の3段階検証と実機チェック
 9. [配布](getting-started/distribution.md) — zip の固め方と運用
 
@@ -40,17 +40,18 @@ Bloxd.io のシェーダーパックは、ゲームの **WebGPU レンダラー�
 
 ### 何を変更できるか
 
-シェーダーパックが差し込めるのは、レンダラーが各面を描くときの **3段階パイプライン**です。対象は3つに分かれ、合計 **9つのフック** になります:
+シェーダーパックが差し込めるのは、レンダラーが各面を描くときの **3段階パイプライン**です。対象は4つに分かれ、合計 **10つのフック** になります (plus 雲テクスチャを焼き込む `bloxdCloudTexture`):
 
 | 対象 | フック (Vertex / Surface / Light) | 何が描かれるか |
 |---|---|---|
 | **Terrain (地形)** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 水とブロックモデル以外のすべてのブロック |
 | **Liquid (液体)** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 水 |
 | **Model (モデル)** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | ブロックモデル (ハーフブロック・階段・植物等)、アイテム、プレイヤー、モブ、NPC、防具、コスメティック |
+| **Sky (空)** | `bloxdSkyLight` | 地球空 (スカイボックス・太陽・月・星は対象外) |
 
-- **できること**: 色・透明度・発光の変更、ライティングの調整 ([ライティングAPI](api/lighting.md))、テクスチャのサンプリング (`bloxdTexel`)、`flags` によるモデル別の演出、(一部ゲーム限定で) 頂点移動
-- **できないこと**: 独自テクスチャの追加、ポストプロセス (ブルーム等)、独自シャドウマップの生成や深度データの直接取得、本物の反射 (SSR)、空・雲・太陽円盤そのものへのシェーダー適用
-- **影の表現**: `bloxdShadow()` でエンジンが計算した太陽・月の影を取得し、`bloxdShadowDirection()` で影を作る光の進行方向を取得できます。`bloxdAirShadow(t)` はカメラからフラグメントまでの区間上の点で影を評価します。従来の `skyLight` によるボクセル天空遮蔽も利用できます ([影のガイド](guides/shadows.md))
+- **できること**: 色・透明度・発光の変更、ライティングの調整 ([ライティングAPI](api/lighting.md))、テクスチャのサンプリング (`bloxdTexel`)、`flags` によるモデル別の演出、空の色と雲 ([Sky フック](getting-started/hooks.md))、ノイズ関数による手続き的なディテール、(一部ゲーム限定で) 頂点移動
+- **できないこと**: 独自テクスチャの追加、ポストプロセス (ブルーム等)、独自シャドウマップの生成や深度データの直接取得、本物の反射 (SSR)。太陽・月・星やスカイボックスそのものへのシェーダー適用はできません (地球空の色と雲の被覆は Sky フックで変更できます)
+- **影の表現**: `bloxdShadow()` でエンジンが計算した太陽・月の影を取得し、`bloxdShadowDirection()` で影を作る光の進行方向を取得できます。`bloxdAirShadow(t)` と `bloxdAirShadowSteps(offset, count)` はカメラからフラグメントまでの区間上の影を評価します。従来の `skyLight` によるボクセル天空遮蔽も利用できます ([影のガイド](guides/shadows.md))
 
 ### strict モードと allow モード
 
@@ -102,6 +103,7 @@ URLパラメータや localStorage にレンダラーオーバーライドが残
 ---
 
 ## 最短手順
+> 対象API: 5 · 検証状況: Verified
 
 5分で最初のパックを動かします。
 
@@ -154,12 +156,13 @@ zip に固めて配布します。詳細は [配布](getting-started/distributio
 
 - エラーの意味と直し方 → [トラブルシューティング](troubleshooting/)
 - フックの書き方 → [シェーダーフック](getting-started/hooks.md)
-- 最初から全部の9フックを含むテンプレート → 次の [シェーダーフック](getting-started/hooks.md) に全文があります
+- 最初から全部の10フックを含むテンプレート → 次の [シェーダーフック](getting-started/hooks.md) に全文があります
 
 
 ---
 
 ## パックの構成
+> 対象API: 5 · 検証状況: Verified
 
 ### 配布形態
 
@@ -190,6 +193,7 @@ zip に固めて配布します。詳細は [配布](getting-started/distributio
 ---
 
 ## pack.json (マニフェスト)
+> 対象API: 5 · 検証状況: Verified
 
 `pack.json` はパックのマニフェストで、zip ルートにただ1つ置く JSON オブジェクトです。
 
@@ -197,7 +201,9 @@ zip に固めて配布します。詳細は [配布](getting-started/distributio
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -208,15 +214,17 @@ zip に固めて配布します。詳細は [配布](getting-started/distributio
 | `apiVersion` | 数値 | 必須 | **`5` と厳密に (`===`) 一致させる**。文字列 `"5"` や数値以外は失敗し、JSON 上の表記つきで報告される |
 | `name` | 文字列 | 必須 | 空文字不可 (トリミング後非空)。設定画面に表示される |
 | `author` | 文字列 | 任意 | 省略可。存在するなら文字列であること (数値等はエラー) |
+| `description` | 文字列 | 任意 | 省略可。存在するなら文字列で、トリミング後非空であること |
+| `keepCircleShadows` | 真偽値 | 任意 | `true` にすると、シャドウAPIを使うパックでも従来の円形影を残す ([影の表現](guides/shadows.md)) |
 
-その他のフィールドはローダーに無視されます。
+上記以外のフィールドはローダーに無視されます。
 
 ### API バージョン不一致時の挙動
 
 ローダーは `manifest.apiVersion !== 5` を厳密比較し、不一致なら**ロードのその瞬間に失敗**します。ライブ i18n 辞書からメッセージは逐語で:
 
 - `pack.json needs "apiVersion": {{version}}.` — キー自体が存在しない場合
-- `This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}.` — キーは存在するが 5 に等しくない場合
+- `This pack is for shader pack API version {{packVersion}}. Bloxd supports version {{version}}.` — キーは存在するが 5 に等しくない場合
 
 保存されていた (以前は動いていた) 旧バージョンのパックは例外を投げず、`{kind: "none", reason: "otherApiVersion"}` に解決して**暗黙に不活性化**します。シェーダーパック設定タブのステータス行が理由を説明します:
 
@@ -228,8 +236,9 @@ v1〜v4 からの移行手順は [バージョン履歴](history/) を参照し�
 ---
 
 ## シェーダーフック
+> 対象API: 5 · 検証状況: Verified
 
-シェーダーパックがレンダラーに差し込めるのは **9つのフック** です。3つの描画対象 (Terrain / Liquid / Model) × 3つのパイプライン段階 (Vertex / Surface / Light) の組み合わせで、すべて任意定義です (定義しなければエンジンのデフォルト挙動が使われます)。
+シェーダーパックがレンダラーに差し込めるのは **10つのフック** です。3つの描画対象 (Terrain / Liquid / Model) × 3つのパイプライン段階 (Vertex / Surface / Light) に空を描く Sky フックが加わり、すべて任意定義です (定義しなければエンジンのデフォルト挙動が使われます)。雲テクスチャを焼き込む `bloxdCloudTexture` フックは、雲テクスチャ関数を使うときにだけ必要です。
 
 ### フックの一覧
 
@@ -244,6 +253,8 @@ v1〜v4 からの移行手順は [バージョン履歴](history/) を参照し�
 | `bloxdModelVertex` | モデル・頂点 | ブロックモデル・アイテム・エンティティの頂点移動。**strict では使用不可** |
 | `bloxdModelSurface` | モデル・表面 | モデルの色・透明度・発光・エンチャント・オーバーレイ |
 | `bloxdModelLight` | モデル・光 | モデルの最終色 |
+| `bloxdSkyLight` | 空 | 地球空の色。スカイボックスと太陽・月・星は対象外 |
+| `bloxdCloudTexture` | 雲テクスチャ | 512×512 の雲テクスチャを1テクセルずつ焼き込む (雲テクスチャ関数を使うなら必須) |
 
 シグネチャ (型まで正確に一致させること。引数名は自由):
 
@@ -256,11 +267,12 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 
 ### 描画対象の分担
 
-v5 では3系統のフックの分担が明確です:
+v5 では4系統のフックの分担が明確です:
 
 - **Terrain** — 水とブロックモデル**以外**のすべてのブロック
 - **Liquid** — 水
 - **Model** — ブロックモデル (ハーフブロック・階段・草花などの交差平面)、ドロップされた/手に持った/投げられたアイテム、プレイヤー、モブ、NPC、防具、コスメティック
+- **Sky** — 地球空 (ほとんどのゲームの空)。スカイボックスと太陽・月・星は Sky フックの対象外
 
 **重要**: パックに Liquid Hook がない場合、**水には Terrain Hook は実行されません** (水は Liquid Hook だけで処理される)。Terrain Hook だけで水も変わるとした旧バージョンの説明とは異なります。
 
@@ -285,9 +297,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### デフォルトパック (9フック同梱の公式テンプレート)
+### デフォルトパック (10フック同梱の公式テンプレート)
 
-新しいパックの出発点となるテンプレートに、v5 では light フックも入りました。出荷形態で 1,683 バイト、全文逐語:
+新しいパックの出発点となるテンプレートに、v5 では light フックと Sky フックも入りました。全文逐語:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -340,6 +352,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 テンプレートのコメントがそのまま設計指針です:
@@ -347,13 +365,14 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - *«Modify the return values to start building a shader pack. If you delete a hook, the default is used instead.»* — 戻り値をいじってパックを作り始める。フックを削除すればデフォルトに戻る
 - *«Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there.»* — strict ゲームは地形を動かさない。`#ifndef` ガードなしに vertex フックを置くと、その strict ゲームではパック全体が無効になる
 - *«To share code with another hook, define a function and call it from both places.»* — コード共有は関数定義で
+- *«The Earth sky, which most games show, uses the sky hook. Skyboxes and the sun, moon and stars don't use hooks.»* — 地球空だけが Sky フックの対象。スカイボックス・太陽・月・星は対象外
 
 ### 書くときの作法
 
 - 出力構造体は**直接構築しない** (`BloxdSurface(...)` は検証エラー)。必ず `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` から作ってフィールドを書き換える。例外として light フックの第 1 引数 `s: BloxdSurface` は出力と同型なので `var out = s;` で始めることもできる
 - 未初期化の `var x: BloxdSurface;` (型注釈だけの宣言) も検証エラーになる
 - フックの引数は**読み取り専用**。書き換えたい場合は `var sv = s;` のようにコピーしてから
-- 自分の識別子に `bloxd` 接頭辞 (大小文字無視) は使えない (9つのフック関数名を除く)
+- 自分の識別子に `bloxd` 接頭辞 (大小文字無視) は使えない (フック関数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture` を除く)
 - 定数は `const` で書く (`#define` に値は書けない)
 
 各フックで読み書きできる入力・出力構造体の全フィールドは [API Reference の構造体](api/structures.md) を参照してください。
@@ -362,10 +381,11 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## バリアントとマクロガード
+> 対象API: 5 · 検証状況: Analyzed
 
-### 6バリアント
+### 8バリアント
 
-書くコードは1つですが、コンパイルは `{strict, allow} × {terrain, liquid, model}` の **6通りすべて**で通る必要があります。ローダは読み込み時にこの6バリアントを一度に検証します。
+書くコードは1つですが、コンパイルは `{strict, allow} × {terrain, liquid, model, sky}` の **8通りすべて**で通る必要があります。ローダは読み込み時にこの8バリアントを一度に検証します。
 
 v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアントでした)。ライティング状態はコンパイル時分岐 (`#ifdef BLOXD_LIGHTING`) ではなく、実行時の [`bloxdLit()`](api/lighting.md) 関数で問い合わせます。
 
@@ -374,9 +394,11 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 | `allow.terrain` | 頂点移動可のゲームの地形 | `BLOXD_ALPHA` |
 | `allow.liquid` | 頂点移動可のゲームの水 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | 頂点移動可のゲームのモデル | `BLOXD_ALPHA` |
+| `allow.sky` | 頂点移動可のゲームの空 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict ゲームの地形 | — |
 | `strict.liquid` | strict ゲームの水 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict ゲームのモデル | — |
+| `strict.sky` | strict ゲームの空 | — |
 
 ### 条件分岐に使えるもの
 
@@ -400,13 +422,14 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 ---
 
 ## 検証と動作確認
+> 対象API: 5 · 検証状況: Verified
 
 ### 読み込み時の3段階検証
 
 パックを読み込むと、ゲーム側で次の順に検査されます:
 
 1. **ローダー制限チェック** — サイズ・形式・`pack.json` の妥当性 ([パックの構成](getting-started/pack-structure.md) の上限)
-2. **静的コンパイル (アナライザ)** — 全6バリアントの構文・型・予約名・strict 契約の検証
+2. **静的コンパイル (アナライザ)** — 全8バリアントの構文・型・予約名・strict 契約の検証
 3. **ブラウザでの WebGPU を用いた実コンパイル検証** — 静的検証は型チェックが不完全なため、この段階でしか失敗しない記述が存在する
 
 エラーメッセージの読み方と対処法は [トラブルシューティング](troubleshooting/) の各ページに症状別にまとめてあります。
@@ -434,20 +457,49 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 
 1. `pack.json` をルートに配置した zip に圧縮する ([パックの構成](getting-started/pack-structure.md) のサイズ上限内であること)
 2. zip の中で `pack.json` が直下に来ることを確認する (ルートフォルダ1階層は自動で剥がされる)
-3. `pack.json` の `name` / `author` を配布用に整える
+3. `pack.json` の `name` / `author` / `description` を配布用に整える
+
+### ゲーム内シェーダーパック一覧 (Shader Packs)
+
+設定の Shader Pack 画面から **Shader Packs** を開くと、投稿されたパックの一覧を閲覧・利用できます。
+
+- **並び替え**: Popular / Updated / Newest
+- **絞り込み**: Terrain / Water / Sky / Models / Shadows / All Games
+- **プレビュー**: パック適用前後の比較スクリーンショット (Forest / Desert / Water / Night / Cave の各シーン)、ラグ率・サイズ・ファイル数・更新日
+- **利用**: Use Pack ボタンで即座に自分のパックとしてインストール (ダウンロードはゲーム側が行う)
+- **お気に入り**: Favourite したパックは「My Packs」に表示されます
+
+#### パックの公開 (Publish Pack)
+
+同じ画面から自分のパックを公開できます。公開に関する主なルール:
+
+| 項目 | 制限 |
+|---|---|
+| アップロードサイズ | **512 KB** (ファイル一式を含む JSON ペイロード) |
+| パック名 | 3〜32 文字 |
+| 説明 | 300 文字まで |
+
+- 公開するとすぐに一覧へ掲載され、**スクリーンショットは自動生成**されます (フルサイズ 3840×2160、サムネイル 640×360。生成には数分かかることがあり、再生成は最大30分に1回)
+- スクリーンショット生成に失敗した版は、修正版をアップロードするまで自分にだけ表示されます
+- **Unlist** で一覧から外せます (利用中のプレイヤーの手元には残ります)
+- 新バージョンのアップロード (Upload New Version) では、名前変更・説明編集も同じ画面から行えます
+- 公開にはログインが必要です
+- ゲーム更新で動かなくなったパック (API 仕様変更で検証に失敗したパック) は、作者が修正版を上げるまで一覧から隠されます
 
 ### 配布前の最終チェック
 
 - [ ] `apiVersion: 5` (数値)
-- [ ] 6バリアントすべてで検証が通る (読み込み画面のエラー一覧が空)
+- [ ] 8バリアントすべてで検証が通る (読み込み画面のエラー一覧が空)
 - [ ] allow ゲームと strict ゲームの両方で目視確認した
 - [ ] 頂点移動・`discard` を使うパックは allow ゲーム限定と明記した
 - [ ] 動作確認済みのゲーム名と対象時期 (ビルドは変わる) を README 等に書いた
+- [ ] ゲーム内一覧で公開するなら、スクリーンショットの各シーン (Forest / Desert / Water / Night / Cave) でも見た目を確認した
 
 ### 配布後の運用
 
 - プレイヤー機器に保存されたパックは、ゲーム更新でエンジンのヘッダーやテクスチャレジストリが変わると「要再チェック」になり、ページ読み込み時に自動で再検証される
 - **旧バージョン (v1〜v4) として配布したパックは、v5 環境では暗黙に不活性化**される ([pack.json](getting-started/manifest.md) の節を参照)。プレイヤーには設定タブのステータス行で理由が表示されるだけなので、バージョンを上げた新版の再配布と案内を
+- ゲーム内一覧で配布したパックがゲーム更新で壊れた場合、ステータス行は「Bloxd の更新後に動かなくなったので、作者の修正を待つか削除して」と案内します — 修正版のアップロードを
 - API が更新されたら [バージョン履歴](history/) の移行手順でパックを更新し、バージョンを上げて再配布する
 
 
@@ -461,7 +513,7 @@ v4 以前の「照明 on/off」軸は廃止されました (v4 は8バリアン�
 | ページ | 内容 |
 |---|---|
 | [パック形式](api/pack-format.md) | `pack.json` の全フィールド、ローダ制限、uniform レイアウト |
-| [シェーダーフック](api/hooks.md) | 9フックのシグネチャ・対象・実行条件の比較表 |
+| [シェーダーフック](api/hooks.md) | 10フック + 雲テクスチャフックのシグネチャ・対象・実行条件 |
 | [フラグ](api/flags.md) | `BloxdFlags` の14フィールド完全解説 |
 | [入出力構造体](api/structures.md) | 全構造体の全フィールド (条件付きフィールド含む) |
 | [関数](api/functions.md) | フレーム関数・デフォルト関数・特殊関数の全シグネチャ |
@@ -503,6 +555,7 @@ v4からの移行が必要な場合は [バージョン履歴: v5](history/v5.md
 | `apiVersion` | number | 必須 | 数値の `5` を指定します。文字列は使用できません |
 | `name` | string | 必須 | 前後の空白を除いて空でない名前 |
 | `author` | string | 任意 | 作者名 |
+| `description` | string | 任意 | パックの説明。空でない文字列を指定します |
 | `keepCircleShadows` | boolean | 任意 | `true` にすると、シャドウAPIを使う場合も従来の円形影を残します |
 
 ### ローダーの制限
@@ -530,7 +583,7 @@ v4からの移行が必要な場合は [バージョン履歴: v5](history/v5.md
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniformの最小バインドサイズは80バイトです。グループ3には、このほかに液体バリアント用のシーン深度テクスチャと、`bloxdSpTextureLayers` ストレージバッファがあります。
+uniformの最小バインドサイズは80バイトです。グループ3には、このほかに液体バリアント用のシーン深度テクスチャ、ノイズテクスチャ (`bloxdNoiseTexture` と `bloxdNoiseSampler`)、雲テクスチャ (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`)、そして `bloxdSpTextureLayers` ストレージバッファがあります。いずれもエンジンがバインドするもので、パックが自分で宣言することはできません。
 
 ### 関連
 
@@ -542,10 +595,11 @@ uniformの最小バインドサイズは80バイトです。グループ3には�
 ---
 
 ## シェーダーフック
+> 対象API: 5 · 検証状況: Verified
 
-パックが定義できるフックは **9つ** です。3つの描画対象 (プログラム) × 3つのパイプライン段階の組み合わせで、すべて任意定義です (未定義ならエンジンのデフォルト)。
+パックが定義できるフックは **10つ** です。4つの描画対象 (プログラム) のうち3つ (Terrain / Liquid / Model) は3つのパイプライン段階の組み合わせで、すべて任意定義です (未定義ならエンジンのデフォルト)。残る1つ Sky は単独のフックです。加えて、雲テクスチャを焼き込む専用フック `bloxdCloudTexture` があります (任意定義)。
 
-### 9フック比較表
+### 10フック + 雲テクスチャ比較表
 
 | フック | プログラム | 段階 | 引数 | 戻り値 | 実行条件 |
 |---|---|---|---|---|---|
@@ -558,6 +612,8 @@ uniformの最小バインドサイズは80バイトです。グループ3には�
 | `bloxdModelVertex` | Model | 頂点 | `BloxdVertexIn` | `BloxdVertex` | allow のみ (同上) |
 | `bloxdModelSurface` | Model | 表面 | `BloxdSurfaceIn` | `BloxdSurface` | 常に |
 | `bloxdModelLight` | Model | 光 | `BloxdSurface`, `BloxdLightIn` | `BloxdLight` | 常に |
+| `bloxdSkyLight` | Sky | 空 | `BloxdSkyIn` | `BloxdSky` | 常に |
+| `bloxdCloudTexture` | (雲テクスチャ焼き込み) | — | `vec2i` | `f32` | 雲テクスチャ関数を使うなら必須 |
 
 ### 各プログラムが描くもの
 
@@ -566,6 +622,7 @@ uniformの最小バインドサイズは80バイトです。グループ3には�
 | **Terrain** | 水とブロックモデル以外のすべてのブロック | — |
 | **Liquid** | 水 | **Terrain Hook は実行されない** (水はデフォルト描画のまま) |
 | **Model** | ブロックモデル (ハーフブロック・階段・草花・作物・クモの巣)、手に持った/ドロップ/投げられたアイテム、プレイヤー、モブ、NPC、防具、コスメティック | — |
+| **Sky** | 地球空 (ほとんどのゲームで表示される空)。スカイボックス、および太陽・月・星は**フックの対象外** | — |
 
 パックに Liquid Hook がない場合、水には **Terrain Hook も Liquid Hook も実行されません** (v4 以前の「liquid がなければ terrain が代行」する挙動は廃止)。
 
@@ -574,6 +631,7 @@ uniformの最小バインドサイズは80バイトです。グループ3には�
 - **Vertex** — 頂点位置の変更。`position` を動かす (草の揺れ、波など)。頂点移動は strict ゲームでパック全体を無効化するため、`#ifndef BLOXD_STRICT` ガードが必須
 - **Surface** — 面のマテリアル出力。`colour` / `alpha` (条件付き) / `emission` / `enchantColour` / `overlayColour` を決める
 - **Light** — 最終色。surface の出力と `BloxdLightIn` から最終的な色を計算する、フラグメントの最終段。戻り値がそのまま画面の色
+- **Sky** — 空の色。`BloxdSkyIn` から空の色を計算する (詳細は下記)
 
 ### シグネチャ
 
@@ -592,7 +650,30 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
 // bloxdLiquid* / bloxdModel* も同じ引数型・戻り値型
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // 雲テクスチャを 1 テクセルずつ焼き込む (下記参照)
+    return 0.0;
+}
 ```
+
+### Sky フック (`bloxdSkyLight`)
+
+地球空 (大半のゲームの空) を描くときに呼ばれます。既定の地球空は `bloxdDefaultSkyLight(sky)` が返す通りで、ゲームの空設定 (`luminance` / `turbidity` / `rayleigh` / `tint` 等) から計算されます。空を自作するときはこの戻り値から出発して色を上書きします。
+
+- **対象外**: スカイボックス (`gloomy` / `interstellar` / `space_*` 等)、太陽・月・星。これらはフックの後に描画され、`bloxdSetCloudCover` で空けた部分にだけ重ねて表示されます
+- **フォグ・星・太陽・月の重なり**: フォグ → 星 → 太陽と月の順でフックの後に描画されます (`BloxdSkyIn` の各 opacity で確認できます)
+- **反射としての空**: surface / light フックからは [`bloxdSky(direction)`](api/functions.md#bloxdsky) で任意の方向の空の色を読めます
+
+### 雲テクスチャフック (`bloxdCloudTexture`)
+
+`bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` を使うには、雲テクスチャを定義するこのフックが**必須**です。雲テクスチャは 512×512 (`bloxdCloudTextureSize`) で、1テクセルにつき1回、描画の外で一度だけ焼き込まれます (パターンを動かすには読み出すテクセルをオフセットします。継ぎ目を消すには、このフックが `bloxdCloudTextureSize` の周期で繰り返すように書きます)。
+
+このフックの内部では**ノイズ関数は読めますが**、アクセサ (`bloxdTexel` 等)・導関数・`discard`・「フレーム全体で同じ値を返す関数」(`bloxdEyePosition` 等)・`bloxdWorldPosition` は使えません。
 
 ### 特殊関数の呼び出し制限
 
@@ -602,13 +683,16 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 |---|---|---|
 | `bloxdTexel` | Surface / Light のみ | — |
 | `bloxdTextureSize` | Surface / Light のみ | — |
+| `bloxdTexelNeighbourhood` | Surface / Light のみ | — |
+| `bloxdSky` | Surface / Light のみ (Sky フックを除く) | — |
 | `bloxdOpaqueBehind` | Surface / Light のみ (Liquid バリアントで意味を持つ) | `#ifdef BLOXD_SCENE_DEPTH` |
+| `bloxdSetCloudCover` | Sky フックのみ | — |
 
 > `bloxdFragmentBlockPosition` はドキュメントされたヘッダーから外れましたが、エンジンは今も注入して受け入れています — [関数: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--非公開だが今も注入される) を参照。Vertex フックから呼べる唯一の特殊関数でした。新規コードでは「どのブロックか」に `flags` を使ってください。
 
 ### フォールバックとコード共有
 
-- フックが未定義なら、その段階はエンジンのデフォルト (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` と同じ挙動)
+- フックが未定義なら、その段階はエンジンのデフォルト (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` と同じ挙動)
 - **複数フックで同じ処理を共有する**には、モジュールスコープの関数を定義して両方から呼ぶ (デフォルトパックテンプレートのコメントがまさにこれを説明している):
 
 ```wgsl
@@ -629,14 +713,16 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### 関連
 
-- 9フックを同梱した公式デフォルトテンプレート → [Getting Started: シェーダーフック](getting-started/hooks.md)
+- 10フック + 雲テクスチャを同梱した公式デフォルトテンプレート → [Getting Started: シェーダーフック](getting-started/hooks.md)
 - 各構造体の全フィールド → [入出力構造体](api/structures.md)
+- ノイズ関数と雲テクスチャの読み取り → [関数](api/functions.md)
 - フック呼び出しの内部処理 → [エンジン内部: Hook Invocation](internals/hook-invocation.md)
 
 
 ---
 
 ## フラグ (BloxdFlags)
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから逐語復元)
 
 v5 は面の識別を名前付き boolean 構造体で行います。v4 の `blockFlags: u32` ビットマスクと 6 個の `bloxdBlockFlag*` 定数は廃止されました。
 
@@ -671,12 +757,12 @@ struct BloxdFlags {
 
 | フィールド | 分類 | 意味 | 主な当該オブジェクト | 利用できる Hook |
 |---|---|---|---|---|
-| `opaque` | 材質 | 隙間や穴のないフルブロック (不透明) | 石、土、木材のフルブロック | 全9フック |
-| `emissive` | 材質 | 光を放つブロック | 溶岩、輝く鉱石 | 全9フック |
-| `vegetation` | 材質 | 葉・草ブロック・草本 | 葉、草ブロック、背の高い草 | 全9フック |
-| `dirt` | 材質 | 土壌 (草ブロックを含む) | 土、草ブロック、Rocky Dirt (これは rock も true) | 全9フック |
-| `sand` | 材質 | 砂・サンドストーン系 | 砂、赤砂、すべてのサンドストーン (rock も true) | 全9フック |
-| `rock` | 材質 | 石系 (+礫・鉱石・マグマ) | 石系バリアント、砂利、鉱石、マグマ | 全9フック |
+| `opaque` | 材質 | 隙間や穴のないフルブロック (不透明) | 石、土、木材のフルブロック | Terrain / Liquid / Model の全9フック |
+| `emissive` | 材質 | 光を放つブロック | 溶岩、輝く鉱石 | Terrain / Liquid / Model の全9フック |
+| `vegetation` | 材質 | 葉・草ブロック・草本 | 葉、草ブロック、背の高い草 | Terrain / Liquid / Model の全9フック |
+| `dirt` | 材質 | 土壌 (草ブロックを含む) | 土、草ブロック、Rocky Dirt (これは rock も true) | Terrain / Liquid / Model の全9フック |
+| `sand` | 材質 | 砂・サンドストーン系 | 砂、赤砂、すべてのサンドストーン (rock も true) | Terrain / Liquid / Model の全9フック |
+| `rock` | 材質 | 石系 (+礫・鉱石・マグマ) | 石系バリアント、砂利、鉱石、マグマ | Terrain / Liquid / Model の全9フック |
 | `slab` | 形状 | ハーフブロック | 各種スラブ | Model フック (ブロックモデルとして描画) |
 | `stairs` | 形状 | 階段・角階段 | 各種階段 | Model フック |
 | `flat` | 形状 | 平面 (交差平面を含む) | 背の高い草、花、作物、クモの巣 | Model フック |
@@ -767,8 +853,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 入出力構造体
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから逐語復元)
 
-パックから読み書きできる構造体は7つです。すべてのフィールドを以下に掲載します (`#ifdef` で囲まれたフィールドはバリアントにより存在が変わる条件付きフィールド)。ヘッダー全文は [エンジン内部: Engine Header](internals/engine-header.md) を参照。
+パックから読み書きできる構造体は9つです。すべてのフィールドを以下に掲載します (`#ifdef` で囲まれたフィールドはバリアントにより存在が変わる条件付きフィールド)。ヘッダー全文は [エンジン内部: Engine Header](internals/engine-header.md) を参照。
 
 ### BloxdVertexIn (頂点フックの入力)
 
@@ -905,6 +992,61 @@ struct BloxdLight {
 }
 ```
 
+### BloxdSkyIn (Sky フックの入力)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `position` | `vec3f` | 地球空上のレンダー座標 (遠方) |
+| `direction` | `vec3f` | カメラから `position` への単位ベクトル |
+| `screenPosition` | `vec2f` | このピクセルの画面座標 (左上基準・ピクセル単位) |
+| `luminance` | `f32` | 露出 (0 より大)。低いほど明るい |
+| `turbidity` | `f32` | かすみ。高いほど霞む |
+| `rayleigh` | `f32` | 空気散乱。高いほど彩りが強い |
+| `yCameraOffset` | `f32` | 空を見る視点のカメラからの下向きオフセット (ブロック単位) |
+| `tint` | `vec3f` | 空に掛ける RGB 色 |
+| `fogColour` / `fogAlpha` | — | フックの後に描画されるフォグの色と濃度 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | フックの後に重ねられる太陽・月・星の不透明度 (非表示時 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | ブロックの `BloxdLightIn` と同じ意味の光の色 |
+
+### BloxdSky (Sky フックの出力)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `colour` | `vec3f` | 空の RGB 出力 (フォグとディザの前) |
+
 ### BloxdOpaqueBehind (特殊関数の戻り値)
 
 ```wgsl
@@ -944,7 +1086,7 @@ struct BloxdOpaqueBehind {
 ## 関数
 > 対象API: 5 · 種別: 技術資料
 
-ヘッダーが提供する全関数を掲載します。テクスチャAPI (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) は [テクスチャAPI](api/texture-api.md) で、特殊関数 `bloxdOpaqueBehind` も含めて個別に詳説します。
+ヘッダーが提供する全関数を掲載します。テクスチャAPI (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) は [テクスチャAPI](api/texture-api.md) で、特殊関数 `bloxdOpaqueBehind` も含めて個別に詳説します。
 
 ### フレーム関数 (フレーム全体で同じ値を返す)
 
@@ -957,7 +1099,7 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **戻り値**: カメラのレンダー座標
-- **使用可能なフック**: 全9フック + モジュールスコープ関数
+- **使用可能なフック**: 全フック + モジュールスコープ関数
 - **用途**: 視線ベクトル (`normalize(l.position - bloxdEyePosition())`)、リムライト、距離計算
 
 #### bloxdRenderOffset
@@ -982,6 +1124,15 @@ fn bloxdSunDirection() -> vec3f
   - **零ベクトルを `normalize` に渡さないこと** — `dot(d, d) < 1e-8` で太陽の不在を検査し、定数方向へフォールバックするのが安全
   - ゲーム内には昼夜サイクルの実装がなく、太陽・月・星はゲーム実行中に移動しない (表示 ON/OFF は不透明度設定のみ)。既定の地球空では太陽はほぼ `(−0.56, 0.81, −0.18)` (高度約 54°) に静止
 - **用途**: 色温度、光源方向、日光の当たり判定、月光の擬似表現
+
+#### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **戻り値**: `bloxdShadow` の影を落とす光の進行方向の単位ベクトル (ワールド方位)。昼は太陽 (またはスカイボックス)、夜は月の方向。**決して上向きにはならない** (太陽が地平線上にあるときは 0)
+- **用途**: 影と光の方向をそろえたライティング、[影の表現](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -1073,6 +1224,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 文字通り «エンジンのレシピを適用し、emission 加算の結果にフォグをかける»。
 
+#### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+`sky.position` での地球空の色を、ゲームの空設定 (`luminance` から `tint` まで) からエンジンと同じように計算して返します。空を自作するときは、この戻り値から出発して色を上書きするのが安全です ([シェーダーフック: Sky](api/hooks.md#sky-フック-bloxdskylight))。
+
 ### ライティングレシピ関数
 
 v4 作者が手で再導出し続けてきたエンジン自身のライティングが、呼び出し可能な WGSL として文書化されました。各関数の解説と処理フロー図は [ライティング](api/lighting.md) を参照。
@@ -1086,39 +1245,91 @@ v4 作者が手で再導出し続けてきたエンジン自身のライティ�
 
 ### シャドウ関数
 
-`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。この2関数は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
+`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
 
 #### bloxdShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdShadow() -> f32
-\u0060\u0060\u0060
+```
 
 - **戻り値**: このフラグメントに届く太陽光または月光 — **影の中で 0、照っていれば 1** — *API v5 の追加*
 - 何が影を落とすか: **ブロック・プレイヤー・モブ・アイテム** (一人称視点の手持ちアイテムは意図的に除外 — 体が回ると自分が自分に影を落とすため)
 - 挙動 (バリデータの説明から逐語):
   - 太陽・月の沈み込みや、面が光から背くにつれて 0 へフェード
-  - **\u0060flags.emissive\u0060 の面では 1** (自ら光る面に影はない)
-  - 光は \u0060bloxdShadowDirection()\u0060 に沿って進むため、太陽のない空の下でも影は出る
+  - **`flags.emissive` の面では 1** (自ら光る面に影はない)
+  - 光は `bloxdShadowDirection()` に沿って進むため、太陽のない空の下でも影は出る
 - **呼び出し可能**: surface / light フック
-- レシピ: \u0060let sun = mix(shadowColour, litColour, bloxdShadow());\u0060 — [影の表現](guides/shadows.md) を参照
+- レシピ: `let sun = mix(shadowColour, litColour, bloxdShadow());` — [影の表現](guides/shadows.md) を参照
 
 #### bloxdAirShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdAirShadow(t: f32) -> f32
-\u0060\u0060\u0060
+```
 
-- **戻り値**: \u0060bloxdShadow()\u0060 と同様だが、**カメラ (t = 0) とこのフラグメント (t = 1) の間の点**で評価 — *API v5 の追加* — 光のシャフト (god ray) 用
+- **戻り値**: `bloxdShadow()` と同様だが、**カメラ (t = 0) とこのフラグメント (t = 1) の間の点**で評価 — *API v5 の追加* — 光のシャフト (god ray) 用
 - 特徴 (バリデータの説明から逐語):
   - **ブロックのみが落とす** (プレイヤー・モブは落とさない)、**ブロック単位にぼかされる**
-  - \u0060t\u0060 は 0〜1 にクランプ
-- レシピ: 視線に沿って複数の \u0060t\u0060 をサンプルして累積 — [影の表現](guides/shadows.md)
+  - `t` は 0〜1 にクランプ
+- レシピ: 視線に沿って複数の `t` をサンプルして累積 — [影の表現](guides/shadows.md)
 
-#### bloxdShadowDirection
+#### bloxdAirShadowSteps
 
-概念としてはシャドウ関数と並びますが、可読ヘッダーに存在するため [フレーム関数](#bloxdshadowdirection) を参照してください。
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **戻り値**: `bloxdAirShadow((i + offset) / count)` の `i = 0 〜 count - 1` の平均を**1回の呼び出しで** — 光のシャフト用の簡易版
+- 引数のクランプ (バリデータの説明から逐語): `offset` は 0〜1、`count` は 1〜2²⁴
+- **呼び出し可能**: surface / light フック
+- レシピ: 視線を `count` 等分して `bloxdAirShadowSteps` 1回で済ませる — 複数の `bloxdAirShadow` 呼び出しより簡潔
+
+### 空・雲・ノイズ
+
+#### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **戻り値**: その方向の空の色 — 反射などに使える。地球空のゲームでは `bloxdSkyLight` が返す色、スカイボックスのゲームではスカイボックスの色。地球空の小さな太陽円盤を含みますが、空の上に描画される太陽・月・星・フォグは含みません (UI プレビューでは昼の単色)
+- **注意**: `bloxdSkyLight` が `discard` する場所では、呼び出し側も `discard` します
+- **呼び出し可能**: surface / light フック (**`bloxdSkyLight` 自身を除く**) と、それらが呼ぶ関数
+
+#### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **意味**: この空ピクセルが雲で覆われる割合を 0 (晴れ・既定) 〜 1 で設定。**最後の呼び出しが有効**。星・太陽・月は残された晴れ部分にだけ表示されます
+- **呼び出し可能**: Sky フックのみ (`bloxdSky` 経由では何もしません)
+
+#### ノイズ関数 (8種)
+
+ヘッダーはノイズテクスチャ (`bloxdNoiseTexture` / `bloxdNoiseSampler` — エンジンがバインド) を読むノイズ関数を提供します。すべてのフックとモジュールスコープ関数から呼べます:
+
+| 関数 | シグネチャ | 特徴 |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | 滑らかなバリューノイズ。独立4チャンネル (各 0〜1)。x・y とも 256 ごとに反復 |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | 整数座標での乱数値 (256 レベル)。安いハッシュとして使える。256 ごとに反復 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D バリューノイズ。xyz とも 256 ごとに反復 |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` とその傾き (d/dx, d/dy) を 1 回の読み取りで |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | シンプレックス (グラジエント) ノイズ。0.5 を中心に 0〜1。約 209 の斜め方向で反復 |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | period (両方 > 0) ごとにタイルする 2D シンプレックス。独立2チャンネル。継ぎ目のないループに |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D シンプレックス。最短約 34 の斜め方向で反復 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D シンプレックス。時間を z・w の円に載せた継ぎ目のない 2D ループに |
+
+#### 雲テクスチャの読み取り (3種)
+
+`bloxdCloudTexture` フックで定義した雲テクスチャを読みます (定義がないと使えません):
+
+| 関数 | シグネチャ | 役割 |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | そのテクセルの雲テクスチャの値 (ラップあり) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | テクセルから最も近い「別種」テクセルまでの符号付き距離 (テクセル単位、±16 で頭打ち) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` の前方のみを数える版 — その方向へのマーチで次の `|r| - 1` ステップを省略できる |
 
 ### 特殊関数
 
@@ -1580,8 +1791,9 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 定数
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから逐語復元)
 
-ヘッダーが提供する定数は3つです (テクスチャ名定数 `bloxdTextureId*` は [テクスチャAPI](api/texture-api.md) を参照)。
+ヘッダーが提供する定数は4つです (テクスチャ名定数 `bloxdTextureId*` は [テクスチャAPI](api/texture-api.md) を参照)。
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -1589,6 +1801,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | 定数 | 型 | 値 | 説明 |
@@ -1596,6 +1811,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | 円周率 |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (周期計算に便利) |
 | `bloxdChunkSize` | `i32` | 32 | チャンクの1辺のブロック数 |
+| `bloxdCloudTextureSize` | `i32` | 512 | 雲テクスチャの1辺のテクセル数 ([関数: 雲テクスチャの読み取り](api/functions.md#雲テクスチャの読み取り-3種)) |
 
 ### 使い方
 
@@ -1627,7 +1843,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-注意: `bloxdChunkSize` は `i32` です。`f32` との演算には `f32(bloxdChunkSize)` の変換を使います。
+注意: `bloxdChunkSize` / `bloxdCloudTextureSize` は `i32` です。`f32` との演算には `f32(bloxdChunkSize)` の変換を使います。
 
 ### 関連
 
@@ -1638,6 +1854,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## プリプロセッサ
+> 対象API: 5 · 検証状況: Analyzed (ライブバリデータから復元)
 
 条件付きコンパイルに使えるのは `#define 名前` (値なし) / `#ifdef` / `#ifndef` / `#else` / `#endif` のみです。`#` は行の先頭に置きます (関数の中でも可)。フラグ名の照合は大小文字を区別しません。`#ifdef` に誤った名前を書くと、エラー文言が正式一覧を表示します。
 
@@ -1656,11 +1873,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-地形 / 液体 / モデルの違いは**マクロではなく別プログラム**です。`#ifdef BLOXD_TERRAIN` のような分岐は書けません (そのようなマクロは存在しない)。
+地形 / 液体 / モデル / 空の違いは**マクロではなく別プログラム**です。`#ifdef BLOXD_TERRAIN` のような分岐は書けません (そのようなマクロは存在しない)。
 
 ### 廃止されたマクロ
 
@@ -1722,6 +1941,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 制限と予約名
+> 対象API: 5 · 検証状況: Verified
 
 パックが書ける言語機能と、名前の予約規則の全体です。
 
@@ -1736,7 +1956,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 禁止・注意
 
-- **テクスチャ不可 (直接)**: `texture_*` / `sampler` 型は宣言できない。アトラス読み取りは [`bloxdTexel`](api/texture-api.md) のみ。*"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **テクスチャ不可 (直接)**: `texture_*` / `sampler` 型は宣言できない。アトラス読み取りは [`bloxdTexel`](api/texture-api.md) のみ、ノイズはノイズ関数、雲は雲テクスチャフック経由。*"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **`discard` は strict で禁止** (`#ifndef BLOXD_STRICT` で囲む)
 - `@属性` / `enable` / `requires` / `override` は禁止。`enable f16;` が書けないため **f16系の型は使えない**
 - `@builtin` 属性も禁止のため、`fragCoord` (画面座標) や `vertex_index` は取得できない
@@ -1751,11 +1971,11 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### bloxd 接頭辞 (一般則)
 
-**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外が9つのフック関数名です。
+**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外がフック関数名です。
 
 バリデータの文言 (逐語):
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 #### bloxdSp* 名前空間 (46シンボル)
 
@@ -1777,7 +1997,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 予約名・機能制限に触れたときの実メッセージ (ライブバリデータから):
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (Sky フック以外から雲の被覆を設定したとき)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."* (vertex フックから特殊関数を呼んだとき)
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*
@@ -2259,6 +2480,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
@@ -2964,10 +3186,13 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [テクスチャパックとの組み合わせ](guides/combinations.md) | テクスチャパックとの役割分担 |
 | [デバッグのコツ](guides/debugging.md) | 症状から原因への診断ガイド |
 
+> 対象API: 5
+
 
 ---
 
 ## ライティングの仕組み
+> 対象API: 5 · 検証状況: Verified (現在のAPIに移植済み — 実機での再確認を推奨)
 エンジンのデフォルトライティングは「乗算のみ」です。スペキュラ、フレネル、暖色/冷色の分離、半球環境光はいずれも存在しません。以下の機能は再構築できます。
 
 | 機能 | デフォルト | パックで再構築可能? |
@@ -3000,6 +3225,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | 太陽・月に追従する影 | `bloxdShadow()` | このフラグメントに届く光の割合。影の中では 0、光が当たっていれば 1 |
 | 光の進行方向を取得 | `bloxdShadowDirection()` | 影を落とす光の方向を表す単位ベクトル |
 | 視線上の空間をサンプリング | `bloxdAirShadow(t)` | カメラとフラグメントの間の点で影を評価。光の筋を表現するときに使う |
+| 視線上の影を一括サンプリング | `bloxdAirShadowSteps(offset, count)` | `bloxdAirShadow((i + offset) / count)` の平均を 1 回の呼び出しで。`offset` は 0〜1、`count` は 1〜2²⁴ にクランプ |
 | 従来の円形影も残す | `pack.json` の `keepCircleShadows` | 既定では置き換えられるプレイヤー・モブの円形影を、リアルな影と併用する |
 
 #### bloxdShadow()
@@ -3084,6 +3310,7 @@ let sky = smoothstep(shTh - shSoft, shTh + shSoft, skyRaw);
 ---
 
 ## 水を自然に見せる方法
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 フレネル風の色ブレンドと太陽グリントによる疑似表現 (統合レシピ) と、水中の3層構造の実情。
 
@@ -3152,6 +3379,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 夜間表現の設計
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 「影は暗いのに表面だけ明るい」問題の構造と、完成色全体への減衰パターン。
 
@@ -3185,6 +3413,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## モデルの描画とテクスチャ
+> 対象API: 5 · 検証状況: Analyzed (ヘッダー・バリデータから復元)
 
 v5 の新しい Model フック (`bloxdModelVertex` / `bloxdModelSurface` / `bloxdModelLight`) が何を描き、何が読めるかを説明します。
 
@@ -3275,6 +3504,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## シェーダーパックにできること・できないこと
+> 対象API: 5 · 検証状況: Verified
 
 シェーダーパックで実現できる表現と、APIの制約で難しい表現をまとめています。実装に取りかかる前に、目的の効果が使える入力やフックの範囲にあるかを確認してください。
 
@@ -3284,7 +3514,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **ライティングの全面的な再構築** — 3つの `Light` フックとライティングAPI (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) がエンジン自身のレシピを合成可能な関数として公開している ([ライティング](api/lighting.md))
 - **太陽・月に追従する影** — `bloxdShadow()` がエンジンの計算した影の係数を返します。`bloxdAirShadow(t)` で視線上の影を調べ、`bloxdShadowDirection()` で光の方向も取得できます ([影の表現](guides/shadows.md))
 - **ブロック単位の遮蔽表現** — `skyLight` を加工すると、木の下や屋根の下を暗くできます。太陽や月の動きには追従しない旧方式です ([影の表現](guides/shadows.md))
-- **ゲーム側テクスチャの読み取り** — `bloxdTexel()` はエンジンのサンプラと同じ仕組みでブロックテクスチャアトラスやモデル固有テクスチャをサンプリングする ([テクスチャAPI](api/texture-api.md))
+- **ゲーム側テクスチャの読み取り** — `bloxdTexel()` はエンジンのサンプラと同じ仕組みでブロックテクスチャアトラスやモデル固有テクスチャをサンプリングする ([テクスチャAPI](api/texture-api.md))。`bloxdTexelNeighbourhood()` で周辺 3×3 を一度に読める
+- **空の色と雲** — Sky フック `bloxdSkyLight` が地球空の色を、`bloxdCloudTexture` と雲テクスチャ関数が雲を描く ([シェーダーフック](api/hooks.md))。反射には surface / light フックから `bloxdSky(direction)` を使える
+- **手続き的なディテール** — 8種のノイズ関数 (`bloxdValueNoise*` / `bloxdGradientNoise*`) が使える ([関数](api/functions.md#空雲ノイズ))
 - **モデル単位の演出** — `flags` に「これは手に持ったアイテム」「これはドロップ品」「これはプレイヤー」「これはスラブ」が入る ([フラグ](api/flags.md))。`localPosition` でモデルローカル座標も直接分かる ([入出力構造体](api/structures.md))
 - **エンチャントきらめきと被弾フラッシュの制御** — `enchantTier` / `enchantColour` / `enchantSpeed` と `overlayColour` は読み取りも上書きもできる ([エンチャント効果](recipes/enchant-effects.md))
 - **時間とアニメーション** — `bloxdSeconds()`・ワールド座標・太陽方向で動きを作る ([時間とアニメーション](recipes/animation.md))
@@ -3296,15 +3528,15 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | 独自のシャドウマップ・深度データへのアクセス | `bloxdShadow()` でエンジンが計算した影の係数は取得できるが、シャドウマップの深度や独自の遮蔽判定は取得できない。液体専用の `bloxdOpaqueBehind()` もシャドウマップには使えない |
 | ピクセル単位で調整する半影 | `bloxdAirShadow()` はブロック単位にぼかされる。任意の解像度で半影を生成する入力はない |
 | SSAO | シーンの深度にアクセスできない (AO はメシャーが頂点カラーにベイクしたもののみ。液体専用の深度は SSAO には利用できない) |
-| SSR (反射) | シーンの色を取得できない。フレネル効果により空色を乗せる擬似的な処理のみ可能 |
+| SSR (反射) | シーンの色を取得できない。`bloxdSky()` でその方向の空の色を読めるため、空由来の反射は本物に近い。地形どうしの反射は擬似的な処理のみ |
 | ブルーム / グレア | ポストプロセスにフックが存在しない |
 | 被写界深度・色収差・グレイン | フルスクリーンの後処理が必要 |
-| 体積光 (ゴッドレイ) | 同上 |
+| 本物の体積光 (ゴッドレイ) | 空気中の散乱を描くフルスクリーン後処理が必要。`bloxdAirShadow()` / `bloxdAirShadowSteps()` で視線上の影をサンプルし、地形・水面側に光のシャフトを重ねる近似は可能 ([影の表現](guides/shadows.md)) |
 | 独自の PBR マップ (法線 / ラフネス / メタリックテクスチャ) | パックは独自のテクスチャを追加できない — APIはゲーム側の既存テクスチャの「読み取り」のみで、しかもそれらは PBR チャンネルを持たないプレーンなカラーテクスチャである。擬似PBRは色の輝度と `flags` から推定するしかない ([テクスチャAPI](api/texture-api.md)) |
 | 水中屈折 | シーン色は取れない。液体限定の深度 (`bloxdOpaqueBehind()`) で厚み吸収・底面投影は可能 ([水を自然に見せる方法](guides/water.md)) |
 | 水中ヴェール (青色のティント) の除去・変更 | ヴェールは「カメラが入っている液体ブロックの定義された color/alpha」から生成されるエミッシブなフルスクリーンクワッドであり、フックのパイプライン外 (最前面) に描画されるため、パックからは色も濃度も変更できない |
 | 水中の直接検出 | カメラが水中にあるかどうかを示す入力がなく、水中でも fogStart / fogEnd / fogColour が変化しないため、fogAlpha などから水中を信頼できる形で推定する方法がない |
-| 空・雲・太陽円盤そのものの変更 | フックは地形・液体・モデルのジオメトリについて面単位で走る。スカイボックスはどのフックパイプラインにも含まれない |
+| スカイボックス・太陽・月・星そのものの変更 | 地球空の色と雲の被覆は Sky フックで変えられるが、スカイボックス (`gloomy` / `interstellar` 等) とその上に描かれる太陽・月・星はどのフックパイプラインにも含まれない |
 
 ### 条件付きでできること
 
@@ -3320,7 +3552,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 1. **シーン色がない** — フックは各面の描画中に走る。読めるフレームバッファテクスチャがないため、SSR・屈折・「背後に何があるか」由来の表現は計算できない
 2. **シーン深度やシャドウマップにアクセスできない** — `bloxdShadow()` はエンジンが計算した最終係数を返すだけです。液体専用の `bloxdOpaqueBehind()` もシャドウマップの深度ではありません。SSAO や独自のシャドウマップにはフルの深度バッファが必要です
 3. **ポストプロセス段階がない** — フレーム合成後に走るフックは存在しない。ブルーム・被写界深度・色収差・グレイン・ゴッドレイに入り口がない
-4. **空へのアクセスがない** — スカイボックス・雲・太陽円盤はフックパイプラインの外で描画され、`bloxdSunDirection()` 以外に入力がない
+4. **スカイボックスと太陽・月・星へのアクセスがない** — 地球空の色は Sky フックで、任意の方向の空の色は `bloxdSky()` で読める。しかしスカイボックスと、その上に描かれる太陽・月・星のテクスチャ・形状そのものはフックパイプラインの外にある
 
 水中ヴェールは同じ構造の特殊ケース: カメラが入っている液体ブロックの定義から生成されるエミッシブなフルスクリーンクワッドが最前面に描かれ、どのフックパイプラインの外でもある。
 
@@ -3328,7 +3560,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 | 実現したいこと | パック側での最善策 |
 |---|---|
-| 反射 | フレネル重み付きで空色へ混ぜる + 太陽グリント ([水を自然に見せる方法](guides/water.md)) |
+| 反射 | `bloxdSky()` の空色をフレネル重み付きで混ぜる + 太陽グリント ([水を自然に見せる方法](guides/water.md)) |
 | PBR マテリアル | 輝度ベースのスペキュラ/ラフネス推定 + `flags` による材質クラス分け ([色](recipes/colors.md)・[リアル化](recipes/realism.md)) |
 | ブルーム / グロー | emission 出力 — 本物の加算グローだが、ポストプロセスのブラーではなく面単位 ([発光](recipes/emission.md)) |
 | アンビエントオクルージョン | `surface.colour` に既にベイク済みの頂点AO。skyLight 減光が大スケールAOを兼ねる ([影の表現](guides/shadows.md)) |
@@ -3362,6 +3594,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## パフォーマンス
+> 対象API: 5 · 検証状況: Verified (計測ベースの実践指針)
 
 シェーダーパックはすべてのフラグメント (terrain / liquid / model の全ピクセル) で実行されるため、書き方次第でフレームレートが大きく変わります。ここでは計測に基づく指針をまとめます。
 
@@ -3392,7 +3625,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **mip を使う** — `bloxdTexel(id, uv, mipLevel + 1.0)` は 1/4 解像度の平均として機能する ([テクスチャAPIの実働例](api/texture-api.md#実働例))
 4. **1つのフックで済むなら surface で** — light フックは最終段で全ピクセル。色調整だけなら surface フックに置く方が呼ばれ方が同じでも処理の性質上まとめやすい
 5. **段階的に追加して FPS を比較する** — ディテールを少しずつ足し、実機で確認する ([実機テスト](guides/testing.md))
-6. **`#ifdef` ガードは実行コストに効かない** — 6バリアントはコンパイル単位。実行時の節約は距離・フラグ分岐で作る
+6. **`#ifdef` ガードは実行コストに効かない** — 8バリアントはコンパイル単位。実行時の節約は距離・フラグ分岐で作る
 
 ### 計測の作法
 
@@ -3410,10 +3643,11 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 実機テストのチェックリスト
+> 対象API: 5 · 検証状況: Verified (現在のAPIに移植済み — 実機での再確認を推奨)
 コンパイルの成功と「見た目の良さ」は別物です。次の順で確認します:
 
 1. **読み込み:** `pack.json` が ZIP のルートにあること。選択直後に `Ready. Reload the page to use it.` と表示され、パックは**ページ再読み込みで**有効化されます。その後 `Ready to use` になることを確認します。保存済みのパックは次回のページ読み込み時に自動で再検証されます。エンジン側の仕様ヘッダーが更新されるたびにヘッダー内容のフィンガープリント照合が行われ (合格 = そのまま維持 / 不合格 = blocked 表示)、壊れた古いパックが黙って有効であり続けることはありません。
-2. **6バリアント:** strict / allow、ライティング on / off、テレイン / 液体のすべてで型ガードの漏れがないこと。ゲームが一部の条件しか使用しない場合でも、配布用パックは8通りすべてを想定すべきです。
+2. **8バリアント:** strict / allow × テレイン / 液体 / モデル / 空のすべてで型ガードの漏れがないこと。ゲームが一部の条件しか使用しない場合でも、配布用パックは8通りすべてを想定すべきです。
 3. **日中:** 素材 (草・石・砂・木材) ごとに色飛びがないこと。上面と側面の明暗差が自然であること。
 4. **夜間:** 同じ素材を、かつての日光下・影の中・松明の近くで比較します。明るい面だけが残る場合は露出減衰を、全体が暗くなる場合は局所光保護を調整します。
 5. **水:** 真上・浅い視線角度・岸辺・水中・夜をそれぞれ別々に確認します。アルファの挙動と水中の見た目はゲーム側の合成処理に依存するため、ひとつの視点だけで判断してはいけません。水中では液体定義のヴェールが最前面を覆うため ([シェーダーパックにできること・できないこと](guides/constraints.md#水中の正体) 参照)、パックの差は主に水面とヴェール越しのテレインに現れます。
@@ -3432,6 +3666,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## テクスチャパックとの組み合わせ
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 シェーダーパックとテクスチャパックの役割分担と併用の考え方。
 
@@ -3448,6 +3683,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## デバッグのコツ
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 見た目の問題を症状から原因へたどるガイド。エラー (検証・コンパイル) については [トラブルシューティング](troubleshooting/) を参照。
 
@@ -3470,7 +3706,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## レシピ
-目的別のコード例集です。仕組みや考え方の解説は[ガイド](guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、6バリアント (strict × terrain / liquid / model) を通す前提のガード付きです。
+目的別のコード例集です。仕組みや考え方の解説は[ガイド](guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、8バリアント (strict / allow × terrain / liquid / model / sky) を通す前提のガード付きです。
 
 ### このカテゴリーの構成
 
@@ -3488,10 +3724,13 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [モデルシェーダーのレシピ](recipes/model-shaders.md) | v5 新設 — 保持アイテム・スキン・植物の揺れ |
 | [エンチャント効果](recipes/enchant-effects.md) | v5 新設 — きらめきの消去・強化・差し替え |
 
+> 対象API: 5 · 検証状況: Verified (旧レシピの v5 移植 — 配布前にゲーム内コンパイルで検証を)
+
 
 ---
 
 ## 色
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 surface フックで色を加工する基本レシピ集。すべて [APIリファレンス: 構造体](api/structures.md) の `colour` 出力を書き換える形で動きます。
 
@@ -3575,6 +3814,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## 照明
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 light フックで照明を組み替えるレシピ集。v5 では `bloxdLit()` / `bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()` が使えます ([ライティングAPI](api/lighting.md))。
 
@@ -3691,6 +3931,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 発光
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 `emission` 出力と light フック加算による発光表現。v5 でも emission は**ライティング後・フォグ前**に加算されます ([処理順序](api/lighting.md#全体の処理フロー))。
 
@@ -3745,6 +3986,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 座標
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 ワールド座標・ブロック座標・視線ベクトルを扱う部品集。レンダー座標系は `bloxdRenderOffset()` でワールドへ変換します。
 
@@ -3802,6 +4044,7 @@ let fresnel = pow(1.0 - facing, 3.0);
 ---
 
 ## 時間とアニメーション
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 `bloxdSeconds()` と座標を組み合わせたアニメーション部品。周期タイマーは `bloxdSeconds() % period` でも作れます。
 
@@ -3844,6 +4087,7 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## 液体
+> 対象API: 5 · 検証状況: Verified (現在のAPIに移植済み — 実機での再確認を推奨)
 ### 水面のさざ波 (色の明滅)
 
 ```wgsl
@@ -3904,6 +4148,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 頂点 (allow 限定)
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 vertex フックによる頂点移動。**すべて `#ifndef BLOXD_STRICT` で囲むこと** (無防備な vertex フックは strict ゲームでパック全体を無効化します)。
 
@@ -3972,6 +4217,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 数式小技集
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 レシピの部品になる数式断片。`smoothstep`・`pow`・三角波など。
 
@@ -4005,6 +4251,7 @@ let phase = t * 0.15;
 ---
 
 ## リアル化
+> 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 「バニラの見た目を素材から組み直す」物理系レシピ集。v5 では `bloxdLitColour()` / `bloxdShading()` / `bloxdWorldLight()` を部品に使えます ([ライティングAPI](api/lighting.md))。
 
@@ -4312,6 +4559,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## モデルシェーダー
+> 対象API: 5 · 検証状況: Analyzed (実装は v5 ヘッダー仕様に基づく)
 
 v5 の Model フックと新しいフラグで、**旧バージョンでは不可能だった「何を見ているか」の判別を使ったレシピ集**です。モデルパイプラインの基礎は [モデルの描画とテクスチャ](guides/models.md) を参照。
 
@@ -4474,6 +4722,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## エンチャント効果
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから復元)
 
 v5 でエンチャントパイプラインが入出力双方に開かれました。エンチャントされたアイテム・防具のきらめきを、エンジンの計算を保ったまま制御するレシピ集です。
 
@@ -4632,6 +4881,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | 遅い / 実機チェックで外れる | [パフォーマンス](troubleshooting/performance.md) |
 | 権利・安全性・よくある質問 | [FAQ](troubleshooting/faq.md) |
 
+> 対象API: 5 · 検証状況: Verified (エラーメッセージはライブバリデータ・ローダから逐語採録)
 
 ### エラーが表示される場所
 
@@ -4711,6 +4961,7 @@ zip・`pack.json` など、**ローダー段階** (最初の門) で弾かれる
 ---
 
 ## APIバージョンエラー
+> 対象API: 5 · 検証状況: Verified (ライブ i18n 辞書から逐語)
 
 `apiVersion` まわりのエラーです。現行ゲームは **`5` のみ**を受け付けます。
 
@@ -4811,7 +5062,7 @@ zip・`pack.json` など、**ローダー段階** (最初の門) で弾かれる
 
 - **症状**: ゲーム開始時の実機チェックで失敗・または `This device couldn't check …` 等で外れる
 - **原因**: 実機チェックに失敗したか、60 秒の強制タイムアウトで `skipped` 扱いになった (低スペック端末・重いワールドで出やすい)
-- **確認方法**: 6バリアントの型ガード漏れを見直す ([バリアント固有の問題](troubleshooting/variants.md))
+- **確認方法**: 8バリアントの型ガード漏れを見直す ([バリアント固有の問題](troubleshooting/variants.md))
 - **解決方法**: 負荷の高い vertex 処理や複雑なループ構造を減らして再試行する ([パフォーマンス](troubleshooting/performance.md))
 
 ### 関連
@@ -4837,13 +5088,13 @@ zip・`pack.json` など、**ローダー段階** (最初の門) で弾かれる
 
 - **原因**: 自分の識別子に `bloxd` 接頭辞 (大小文字無視) を使った
 - **確認方法**: 宣言した定数・関数・構造体名を確認
-- **解決方法**: 接頭辞を外す (`packTint` 等)。定義できるのは9つのフック関数名のみ
+- **解決方法**: 接頭辞を外す (`packTint` 等)。定義できるのはフック関数名 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) のみ
 - **再発防止**: パック独自の名前は `pack` / `my` 等の接頭辞で統一する
 
 ### 「bloxdPackInputs isn't part of the bloxd_ header」
 
 - **原因**: PackInputs uniform をパックから直接参照した
-- **解決方法**: `bloxdSeconds()` / `bloxdLit()` 等のヘッダー関数経由で使う ([パック形式](api/pack-format.md#per-frame-uniform-bloxdpackinputs))
+- **解決方法**: `bloxdSeconds()` / `bloxdLit()` 等のヘッダー関数経由で使う ([パック形式](api/pack-format.md#パック-uniform))
 
 ### 「... reaches bloxdTexel, which only surface and light hooks can use.」
 
@@ -4891,7 +5142,7 @@ v5 のアナライザは `blockFlags` を読み続けるパックや light フ�
 ## バリアント固有の問題
 > 対象API: 5 · 検証状況: Verified
 
-6バリアント (`strict|allow` × `terrain|liquid|model`) のうち一部だけで発生する問題です。v5 ではライティング軸 (旧 `BLOXD_LIGHTING`) が消え、**6バリアントすべてが読み込み時に一括検証**されます。
+8バリアント (`strict|allow` × `terrain|liquid|model|sky`) のうち一部だけで発生する問題です。v5 ではライティング軸 (旧 `BLOXD_LIGHTING`) が消え、**8バリアントすべてが読み込み時に一括検証**されます。
 
 ### strict のゲームでだけ読み込めない / 外される
 
@@ -4932,9 +5183,9 @@ v5 のアナライザは `blockFlags` を読み続けるパックや light フ�
 - **原因**: v4 以前はパックの対象外だった。v5 では `bloxdModel*` フックが必要
 - **解決方法**: `bloxdModelSurface` / `bloxdModelLight` を定義する ([モデルの描画](guides/models.md))
 
-### 6バリアントの検証について
+### 8バリアントの検証について
 
-ローダは読み込み時に**6バリアントすべてを一度に検証**します (ライティング軸はもはや別コンパイルされない)。ゲームが一部の条件しか使用しない場合でも、配布用パックは6通りすべてを想定する必要があります。
+ローダは読み込み時に**8バリアントすべてを一度に検証**します (ライティング軸はもはや別コンパイルされない)。ゲームが一部の条件しか使用しない場合でも、配布用パックは8通りすべてを想定する必要があります。
 
 | バリアント | 定義されるマクロ |
 |---|---|
@@ -5137,6 +5388,7 @@ v5 のアナライザは `blockFlags` を読み続けるパックや light フ�
 ---
 
 ## モデルの問題
+> 対象API: 5 · 検証状況: Analyzed (v5 の新領域)
 
 Model フックまわりの問題です。
 
@@ -5279,6 +5531,7 @@ WebGPU 対応が限定される環境では動きません ([動作環境](getti
 
 #### Q. API はまた変わる?
 
+エンジン内部の仕様はアップデートで変わりうるため、内部構造に依存する記述は「エンジン内部と研究」カテゴリに整理しています。保存パックはヘッダーやレジストリが変わると自動で再検証されます ([互換性](api/compatibility.md#保存パックの再検証))。
 
 #### Q. 「cinematic shader」として出回っている配布物は?
 
@@ -5331,7 +5584,7 @@ WebGPU 対応が限定される環境では動きません ([動作環境](getti
 - **`l.ambient` の中身**は `material.ambient × sceneAmbient` で、マテリアルごとに異なります。シーン側はグラフィック設定「Ambient Lighting Intensity」(既定 0.5) に直結しているため、既定値を決め打ちしないこと
 - **シーンの方位光は 2 灯構成**: 主光 (方向はスカイ設定の太陽位置に由来、強度 1.0) とフィル光 (方向 `[-0.5, -1, -1]`、強度 0.35) の Lambert 和が `l.directional` に届きます。フィル光は下向きのため天面には寄与せず、下向きの面 (洞窟の天井など) を拾います。テレインが考慮するのは `_initScene` で追加された光のみで、起動後にシーンへ追加された光はテレインとブロックモデルから無視されます (公式の警告メッセージがそう述べています)
 - **`bloxdSeconds()` の正体は `performance.now()`**: ブラウザの稼働時間を 1 時間で折り返したものです。ゲーム内の昼夜やワールドの経過時間とは無関係です。ゲームの時計に同期したアニメーションを作るには、昼夜サイクルのあるワールドで `bloxdSunDirection()` の方位角から時刻を推定します
-- **ヘッダー関数は 1 つの uniform を読む**: エンジンは 64 バイトの uniform `bloxdPackInputs` を `@group(3) @binding(0)` に置いており (5 スロット — seconds / lit / renderOffset / sunDirection / eyePosition、little-endian)、`bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` はこれらのスロットの読み出しに相当します ([パック形式: フレームごとの uniform](api/pack-format.md#per-frame-uniform-bloxdpackinputs))。パックからこの uniform を書き込むことはできず、パックとエンジンの WGSL は単一モジュールに合成されるため、同じ group/binding を自分で宣言することも不可能です。`@group(3) @binding(1)` には液体用の scene-depth テクスチャ、`@binding(2)` には `bloxdSpTextureLayers` ストレージバッファが来ます
+- **ヘッダー関数は 1 つの uniform を読む**: エンジンは 80 バイトの uniform `bloxdPackInputs` を `@group(3) @binding(0)` に置いており (6 スロット — seconds / lit / renderOffset / sunDirection / eyePosition / shadowDirection、little-endian)、`bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` / `bloxdShadowDirection()` はこれらのスロットの読み出しに相当します ([パック形式: パック uniform](api/pack-format.md#パック-uniform))。パックからこの uniform を書き込むことはできず、パックとエンジンの WGSL は単一モジュールに合成されるため、同じ group/binding を自分で宣言することも不可能です。`@group(3) @binding(1)` には液体用の scene-depth テクスチャ、`@binding(2)` には `bloxdSpTextureLayers` ストレージバッファが来ます
 - **頂点データはメッシャー (Web Worker) が構築する**: ブロックのテレインは 1 頂点 28 バイト (アトラス有効時は 32 バイト) のインターリーブで並べられます — position = float32×3 / normal = 符号付き 8bit 整数×4 / colour = 正規化 8bit 整数×4 (`s.colour` の実体 — tint × AO がメッシャー段階で 8bit に焼き込まれるため、パック側で分離・復元するのは原理的に不可能です) / UV = float32×2 / atlasIndex = float32。ライトレベルだけは別個の 4 バイト頂点バッファで運ばれます (実測値: [エンジンデータ台帳](internals/engine-data.md))。頂点はチャンク単位の instancing で描かれます
 - ロード時のチャンク境界に見える細かい市松模様は、エンジンの画面空間 Bayer 4×4 ディザによるチャンクフェードであり、パックのバグではありません (グラフィック設定 `chunkFadeIn` で無効化できます)
 - **`mod` は予約語**: `pack.wgsl:3 'mod' is a reserved word in WGSL.` で拒否されます。剰余は `%` 演算子で書いてください
@@ -5429,7 +5682,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - `BloxdLightIn` に `diffuse` / `emissive` が加わり、`bloxdShading()` が材質応答を再構築 ([ライティング](api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`)、エンチャント入力 (`bloxdSpEnchant`)、`overlayColour` の配送が追加 ([モデル描画の内部](internals/model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (意味反転)
-- Model プログラムがバリアント行列に加わった (3 プログラム × 2 モード = 6 バリアント)
+- Model プログラムがバリアント行列に加わり、さらに Earth sky を描く Sky プログラム (`shaderPackSky` — `bloxdSkyLight` フック) と雲テクスチャの焼き込み (`bloxdCloudTexture`) が加わった (4 プログラム × 2 モード = 8 バリアント)。スカイボックスと太陽・月・星はフックなしのまま描かれる
 
 ### BloxdLightIn への供給元 (フィールド別)
 
@@ -5465,12 +5718,14 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - 各フィールドの解説 → [入出力構造体](api/structures.md)
 - 各関数の解説 → [関数](api/functions.md) / [ライティング](api/lighting.md)
 - フラグ (BloxdFlags) の解説 → [フラグ](api/flags.md)
+- ノイズ関数 (bloxdValueNoise* / bloxdGradientNoise*) の解説 → [関数](api/functions.md#空雲ノイズ)
 - テクスチャ名定数 (`bloxdTextureId*`) はこのヘッダーには含まれません — 参照された名前だけがパック毎に生成されます ([テクスチャAPI](api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` はバリアントにより存在が変わる条件付きフィールドです ([プリプロセッサ](api/preprocessor.md))
-- v4 のヘッダー (6,021B) との差分 → [バージョン履歴: v5](history/v5.md)
+- v4 との差分 → [バージョン履歴: v5](history/v5.md)
 - ヘッダーが検証に使われる仕組み (HEADER_VERSION) → [シェーダー検証の内部](internals/shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -5499,10 +5754,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -5545,6 +5798,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -5632,6 +6103,35 @@ struct BloxdOpaqueBehind {
     distance: f32,   // From the camera; 0 when !hit.
 }
 
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {
     return BloxdVertex(vertex.position);
 }
@@ -5705,7 +6205,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 検証の段階
 
 1. **ローダー制限** (zip / pack.json の形) → [パック形式](api/pack-format.md)
-2. **静的検証 (アナライザ)** — このページ。6バリアントすべての構文・型・予約名・フック契約を検証
+2. **静的検証 (アナライザ)** — このページ。8バリアントすべての構文・型・予約名・フック契約を検証
 3. **ブラウザ実コンパイル** → [WGSLコンパイルの内部](internals/wgsl-compilation.md)
 4. **ゲーム参加時のランタイム再検証** — 実在する全地形マテリアルで実際にコンパイルする (設定画面の静的検証より厳しい)。失敗するとそのゲームで除外される
 
@@ -5718,6 +6218,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -5730,7 +6236,7 @@ const Jq = new Map([
 
 ### 予約名の診断
 
-- **`/^bloxd/i` 一般則**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- **`/^bloxd/i` 一般則**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 - **テクスチャ・サンプラ直接宣言**: *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 
 ### テクスチャ名の解決と診断
@@ -5758,11 +6264,11 @@ const Jq = new Map([
 
 ### HEADER_VERSION
 
-`HEADER_VERSION` は `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` 構造 (v4 から先頭整数が 8 → 9 へ)。2 つの fnv1a32 接尾辞はヘッダー素材とソート済み名前-id レジストリの指紋です。保存パックの再検証ロジックはこの指紋照合で「要再チェック」を判定します ([互換性](api/compatibility.md#保存パックの再検証-再チェック))。
+`HEADER_VERSION` は `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` 構造 (v4 から先頭整数が 8 → 9 へ)。2 つの fnv1a32 接尾辞はヘッダー素材とソート済み名前-id レジストリの指紋です。保存パックの再検証ロジックはこの指紋照合で「要再チェック」を判定します ([互換性](api/compatibility.md#保存パックの再検証))。
 
 ### 検証スタブ
 
-静的検証を通したコードは、ブラウザ WGSL コンパイラでの実検証に回る前にスタブコードを合成されます: `var<private> bloxdValidationP: vec4f` と `bloxdValidateVertex` / `bloxdValidateFragment` — 型スタブ表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz` 等) から入力構造体を構築してフックを実行します。詳細は [WGSLコンパイルの内部](internals/wgsl-compilation.md)。
+静的検証を通したコードは、ブラウザ WGSL コンパイラでの実検証に回る前にスタブコードを合成されます: `var<private> bloxdValidationP: vec4f` と `bloxdValidateVertex` / `bloxdValidateFragment`、そして雲テクスチャ用の compute シェーダー `bloxdValidateSkyCells` — 型スタブ表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz` 等) から入力構造体を構築してフックを実行します。詳細は [WGSLコンパイルの内部](internals/wgsl-compilation.md)。
 
 ### 関連
 
@@ -5874,7 +6380,7 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 
 ### パックレベルの予約則
 
-生成器が注入し得る名前空間より広い一般則がパックに適用されます: **`/^bloxd/i` に一致するすべて (大小文字無視)**。定義できるのは9つのフック関数 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` のみです ([検証エラー](troubleshooting/validation.md))。
+生成器が注入し得る名前空間より広い一般則がパックに適用されます: **`/^bloxd/i` に一致するすべて (大小文字無視)**。定義できるのはフック関数 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` と `bloxdSkyLight` / `bloxdCloudTexture` のみです ([検証エラー](troubleshooting/validation.md))。
 
 `bloxdTextureId` で始まる識別子はテクスチャ名定数として解決を試みられ、専用のエラーファミリーを持ちます ([テクスチャの問題](troubleshooting/textures.md))。
 
@@ -5984,7 +6490,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### アニメーションのフレームラダー
 
-アニメーションテクスチャ (42族) は、エンジンが族ごとの固定間隔 (200 / 250 / 300 ms) でフレームを進めます ([テクスチャカタログ](api/texture-catalog.md#アニメ族-43-名) の間隔列)。`bloxdTexel` にアニメ族の id を渡すと現在のフレームのサンプリングになります。
+アニメーションテクスチャ ([テクスチャカタログ](api/texture-catalog.md) で「anim」付きの名前) は、エンジンが族ごとの固定間隔 (200〜800 ms) でフレームを進めます。`bloxdTexel` にアニメ族の id を渡すと現在のフレームのサンプリングになります。
 
 ### サンプラの設定
 
@@ -6084,8 +6590,8 @@ Model プログラムはバリアント行列の1軸を構成します: `strict.
 | 項目 | 仕様 |
 |---|---|
 | APIバージョン | `5` |
-| フック | 9種類 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| バリアント | 6種類 (allow / strict × terrain / liquid / model) |
+| フック | 10種類 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky) と雲テクスチャフック `bloxdCloudTexture` |
+| バリアント | 8種類 (allow / strict × terrain / liquid / model / sky) |
 | マクロ | `BLOXD_STRICT`、`BLOXD_ALPHA`、`BLOXD_SCENE_DEPTH`。`BLOXD_LIGHTING` は使用できません |
 | パック uniform | 80 バイト。フィールド配置は[パック形式](api/pack-format.md)を参照 |
 | テクスチャ | `bloxdTextureId<Name>` 形式の名前付き定数を使用。数値IDを固定しないでください |
@@ -6105,8 +6611,11 @@ Model プログラムはバリアント行列の1軸を構成します: `strict.
 
 ### API v5の主な機能
 
-- `bloxdShadow()` と `bloxdAirShadow(t)` で、太陽光・月光による影の情報を取得できます。
+- `bloxdShadow()` と `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` で、太陽光・月光による影の情報を取得できます。
 - `bloxdShadowDirection()` で、影を落とす光の方向を取得できます。
+- Sky フック `bloxdSkyLight` で地球空の色を、`bloxdCloudTexture` と雲テクスチャ関数で雲を描けます。反射には surface / light フックから `bloxdSky(direction)` を使えます。
+- 8種のノイズ関数 (`bloxdValueNoise*` / `bloxdGradientNoise*`) で手続き的なディテールを作れます。
+- `bloxdTexelNeighbourhood` でテクセルの周辺 3×3 を一度に読めます。
 - `pack.json` の任意の `keepCircleShadows` を `true` にすると、影APIを使うパックでも従来の円形影を残せます。
 - ライティングの有効状態は `BLOXD_LIGHTING` ではなく、`bloxdLit()` で実行時に判定します。
 
@@ -6243,7 +6752,7 @@ API v1からv5までの変更内容、移行手順、廃止されたAPIをまと
 | v2 | [v2](history/v2.md) | 識別子の改名、`blockId`、シーン深度API |
 | v3 | [v3](history/v3.md) | `blockFlags`、`bloxdPi` / `bloxdTau`、液体フック |
 | v4 | [v4](history/v4.md) | テクスチャAPI、strictゲームの制約 |
-| **v5** | [v5](history/v5.md) | **現行** — `BloxdFlags`、Modelフック、ライティングAPI、影API |
+| **v5** | [v5](history/v5.md) | **現行** — `BloxdFlags`、Modelフック、ライティングAPI、影API、Sky/雲/ノイズAPI、ゲーム内一覧 |
 
 ### 各バージョンの扱い
 
@@ -7206,9 +7715,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **`bloxdSpLitColour`** — その役割が公開の `bloxdLitColour()` (§74) になったエンジン内部シンボル。`bloxdSp*` 名前空間から去るが、名前空間自体は増える一方である (§79)。
 
 
-### 76. デフォルトパックは 9 フックすべてを同梱
+### 76. デフォルトパックは 10 フックすべてを同梱
 
-新しいパックの出発点となるテンプレートに light フックが入った — v4 のテンプレートは 6 フック (プログラム毎に vertex+surface) で、light フックは文書からコピーするものだった。v5 のものを完全かつ逐語に (出荷形態で 1,633 バイト):
+新しいパックの出発点となるテンプレートに light フックが入った — v4 のテンプレートは 6 フック (プログラム毎に vertex+surface) で、light フックは文書からコピーするものだった。後に Sky フック (§79) も加わり、テンプレートは 10 フックになった。v5 の現行版を完全かつ逐語に:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -7261,6 +7770,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 コメントは新しい文言で、削除モデルの文書として読む価値がある: *«Modify the return values to start building a shader pack. If you delete a hook, the default is used instead.»* liquid の注記も変わった — v4 は «If deleted, water uses your terrain hooks instead» と言い、v5 は «To share code with another hook, define a function and call it from both places» と言う — そして strict の注記は `#ifndef` を 1 文で説明するようになった: *«Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there.»*
@@ -7275,7 +7790,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 5. **新入力/新出力の検討** *(任意)*: `flags.slab/stairs/flat/placed/held/dropped/thrown/lifeform` (§71)、`localPosition` (§72)、エンチャント四点セット + `overlayColour` (§72–§73)。`bloxdDefaultSurface` 経由のパススルーで v4 の見た目が正確に保たれる。
 6. **エンジンレシピヘルパーの採用** *(任意だが推奨)*: 手書きの光カラーを `bloxdLitColour(surface, light)` に置き換える — あるいは `bloxdShading` / `bloxdWorldLight` と組み合わせる (§74) — それから `bloxdDefaultLight` がそうするように `surface.emission` と `bloxdApplyFog` を加える。
 7. **strict 監査** (v4 から不変): vertex フックと到達可能な `discard` を `#ifndef BLOXD_STRICT` で括る。
-8. **ゲーム内コンパイル検証**: ローダは**6** バリアントすべてを一度に検証する (strict × terrain/liquid/model — ライティング軸はもはや別コンパイルされない、§74)。それから allow ゲームと strict ゲームを 1 個ずつ目視確認する。
+8. **ゲーム内コンパイル検証**: ローダは**8** バリアントすべてを一度に検証する (strict × terrain/liquid/model/sky — ライティング軸はもはや別コンパイルされない、§74・§79)。それから allow ゲームと strict ゲームを 1 個ずつ目視確認する。
 9. **自パックのバージョンメタデータを上げて再配布**: プレイヤー機器に保存された v4 コピーは暗黙に不活性 (§69) で、理由を言うのは設定タブだけである。
 
 #### 77.1 v4 → v5 の完全移植、Before / After
@@ -7342,6 +7857,34 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **`bloxdChunkSize` がヘッダーに参加** — `const bloxdChunkSize: i32 = 32;` («Blocks along each side of a chunk») 。以前はエンジン側のマジックナンバーだったのが、分岐に使える名前付き定数になった。`bloxdPi`/`bloxdTau` は不変。
 - **ヘッダーのフレーム関数節に共有コメント** — «These functions return the same value for the entire frame» (v4: «return 1 value per frame, the same for every call site») — 純粋に文言。
 - **パックコード内の Y 導関数が自動符号反転される。** アナライザは `dpdy`、`dpdyCoarse`、`dpdyFine` のすべての呼び出しを `(-dpdy(...))` に書き換える — スクリーン空間の y 軸は下向きなので、この反転によって «上方向への変化率» が直観と一致する。`dpdy(h)` は «h は上へ行くとどう変わるか» という意図で書けばよく、出力コードが反転を引き受ける。`dpdx` と `fwidth` 系は手つかずである (バリデータのトークン書き換えパスで計測。dpdy 系が反転セットとして明示列挙されている)。
-- **テクスチャ名診断にスペル補正エンジン。** `bloxdTextureId` で始まるが解決できない名前には Levenshtein 距離による提案が付く: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?"* — さらにフレーム綴り (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) と回転綴り (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*) の専用メッセージがある。予約の一般則も診断で言い直された: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*、そして *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **テクスチャ名診断にスペル補正エンジン。** `bloxdTextureId` で始まるが解決できない名前には Levenshtein 距離による提案が付く: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?"* — さらにフレーム綴り (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) と回転綴り (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*) の専用メッセージがある。予約の一般則も診断で言い直された: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."* (Sky フックの追加に伴い例外リストが拡張された)、そして *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **参照されたテクスチャ定数だけが出力される。** ヘッダーの `bloxdTextureId*` ブロックは、パックが実際に参照した名前からパック毎に生成される — 3 個の定数を使うパックには 3 行の `const` が先頭に付くのであって、約 900 行ではない。
 - **`HEADER_VERSION` は `9.<hash>.<hash>` へ** — v4 と同じ 2 接尾辞構造 (ヘッダー素材の fnv1a32、ソート済み名前-id レジストリの fnv1a32) で、先頭整数が 8 から 9 へ上がった。保存パックの再検証ロジック ([v4 移行ガイド](history/v4.md) §55) は不変: ヘッダー/レジストリの変化は保存パッチを «要再チェック» にする。
+
+
+### 79. v5 追加: Sky フックと雲
+
+`apiVersion` は 5 のまま、v5 の途中で空と雲のAPIが追加された。
+
+- **`bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky`** — 地球空 (ほとんどのゲームの空) を描く Sky フック。スカイボックスと太陽・月・星はフックの対象外で、フックの後にフォグ → 星 → 太陽と月の順で重ねて描かれる。既定の地球空は `bloxdDefaultSkyLight(sky)` が返す (ゲームの空設定 `luminance`〜`tint` から計算)。`BloxdSkyIn` / `BloxdSky` の全フィールドは[入出力構造体](api/structures.md)を参照。
+- **`bloxdSky(direction: vec3f) -> vec3f`** — その方向の空の色。反射などに使える。surface / light フックから呼べる (`bloxdSkyLight` 自身を除く)。地球空の小さな太陽円盤を含み、太陽・月・星・フォグは含まない。
+- **`bloxdSetCloudCover(cover: f32)`** — Sky フック専用。この空ピクセルの雲の被覆 0〜1 を設定 (最後の呼び出しが有効)。星・太陽・月は残された晴れ部分にだけ表示される。
+- **`bloxdCloudTexture(texel: vec2i) -> f32`** — 512×512 の雲テクスチャ (`bloxdCloudTextureSize`) を 1 テクセルずつ描画の外で一度だけ焼き込むフック。内部ではノイズ関数は読めるが、アクセサ・導関数・`discard`・フレーム定数関数・`bloxdWorldPosition` は使えない。
+- **雲テクスチャの読み取り 3 関数** — `bloxdCloudTexel` (値)、`bloxdCloudSignedDistance` (別種テクセルまでの符号付き距離)、`bloxdCloudSignedDistanceAhead` (前方のみ版 — マーチの省略に)。`bloxdCloudTexture` の定義がないと使えない。
+- **バリアント行列は 6 → 8** — プログラム軸に `sky` が加わり `{strict, allow} × {terrain, liquid, model, sky}` の 8 バリアントになった。Sky に vertex 段階はないため `BLOXD_STRICT` の注意 (頂点移動) はそのまま、Sky フックは全バリアントで定義できる。
+
+### 80. v5 追加: ノイズ関数とテクセル近傍
+
+- **ノイズ関数 8 種** — エンジンがバインドするノイズテクスチャ (256×256 rgba8unorm) を読む `bloxdValueNoise2d` / `bloxdValueNoise2dLattice` / `bloxdValueNoise3d` / `bloxdValueNoise2dSlope` / `bloxdGradientNoise2d` / `bloxdGradientNoise2dPeriodic` / `bloxdGradientNoise3d` / `bloxdGradientNoise4d`。全フックとモジュールスコープ関数から呼べる。`bloxdGradientNoise2dPeriodic` は period ごとにタイルするので、継ぎ目のないループテクスチャに使える ([関数](api/functions.md#空雲ノイズ))。
+- **`bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>`** — `bloxdTexel` が読むテクセルの周辺 3×3 を一度に返す。`[(dy + 1) * 3 + dx + 1]` が `uv` から dx・dy テクセルオフセットの位置、`[4]` が `uv` 自身。surface / light フックのみ。
+- **`bloxdAirShadowSteps(offset: f32, count: u32) -> f32`** — `bloxdAirShadow((i + offset) / count)` の平均を 1 回の呼び出しで (`offset` は 0〜1、`count` は 1〜2²⁴ にクランプ)。光のシャフトを視線方向に複数サンプルするレシピが 1 呼びしで書けるようになった。
+
+### 81. v5 追加: ゲーム内パック一覧とプリセット
+
+- **Shader Packs (ゲーム内一覧)** — 設定の Shader Pack 画面からパックを閲覧・公開できるようになった。並び替え (Popular / Updated / Newest)、絞り込み (Terrain / Water / Sky / Models / Shadows)、適用前後の比較スクリーンショット、Use Pack でのワンクリック導入、お気に入り。公開はログイン状態で Publish Pack から — アップロードは **512 KB**、パック名 3〜32 文字、説明 300 文字まで。スクリーンショットは自動生成 (再生成は最大30分に1回)。Unlist / Rename / Upload New Version に対応。詳細は[配布](getting-started/distribution.md)。
+- **内蔵プリセット** — 公式の Low / High プリセットパックがゲームに同梱され、初次訪問時のテストで自動的に Low が提案されることがある (A/B テスト `shader_pack_preset_v1`)。プリセットは通常の保存パックと同じ機構で保持され、設定から差し替え・削除できる。
+
+### 82. v5 追加: マニフェストの `description` とテクスチャの追加
+
+- **`pack.json` の `description`** (任意) — 文字列で、トリミング後非空であること。ゲーム内一覧の公開フォーム (説明欄 300 文字) で使われる。
+- **テクスチャカタログに `flowing_water` が追加** — 8 ファイル + 補間スロットの 16 ステート、300 ms 間隔のアニメーション族 ([テクスチャカタログ](api/texture-catalog.md))。流水の見た目に関連する新しいアニメーションテクスチャで、`bloxdTextureIdFlowingWater` として参照できる。

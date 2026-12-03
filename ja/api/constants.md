@@ -1,8 +1,8 @@
 # 定数
 
-> 対象API: 5 · 対象ビルド: `bbb6l5` · 検証状況: Analyzed (ライブヘッダーから逐語復元)
+> 対象API: 5 · 検証状況: Analyzed (ライブヘッダーから逐語復元)
 
-ヘッダーが提供する定数は3つです (テクスチャ名定数 `bloxdTextureId*` は [テクスチャAPI](texture-api.md) を参照)。
+ヘッダーが提供する定数は4つです (テクスチャ名定数 `bloxdTextureId*` は [テクスチャAPI](texture-api.md) を参照)。
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -10,6 +10,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | 定数 | 型 | 値 | 説明 |
@@ -17,6 +20,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | 円周率 |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (周期計算に便利) |
 | `bloxdChunkSize` | `i32` | 32 | チャンクの1辺のブロック数 |
+| `bloxdCloudTextureSize` | `i32` | 512 | 雲テクスチャの1辺のテクセル数 ([関数: 雲テクスチャの読み取り](functions.md#雲テクスチャの読み取り-3種)) |
 
 ## 使い方
 
@@ -48,7 +52,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-注意: `bloxdChunkSize` は `i32` です。`f32` との演算には `f32(bloxdChunkSize)` の変換を使います。
+注意: `bloxdChunkSize` / `bloxdCloudTextureSize` は `i32` です。`f32` との演算には `f32(bloxdChunkSize)` の変換を使います。
 
 ## 関連
 

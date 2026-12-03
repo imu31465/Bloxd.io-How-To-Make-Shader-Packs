@@ -7,7 +7,7 @@
 ## 検証の段階
 
 1. **ローダー制限** (zip / pack.json の形) → [パック形式](../api/pack-format.md)
-2. **静的検証 (アナライザ)** — このページ。6バリアントすべての構文・型・予約名・フック契約を検証
+2. **静的検証 (アナライザ)** — このページ。8バリアントすべての構文・型・予約名・フック契約を検証
 3. **ブラウザ実コンパイル** → [WGSLコンパイルの内部](wgsl-compilation.md)
 4. **ゲーム参加時のランタイム再検証** — 実在する全地形マテリアルで実際にコンパイルする (設定画面の静的検証より厳しい)。失敗するとそのゲームで除外される
 
@@ -21,6 +21,12 @@ const Jq = new Map([
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
   ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -33,7 +39,7 @@ const Jq = new Map([
 
 ## 予約名の診断
 
-- **`/^bloxd/i` 一般則**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- **`/^bloxd/i` 一般則**: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 - **テクスチャ・サンプラ直接宣言**: *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 
 ## テクスチャ名の解決と診断
@@ -61,11 +67,11 @@ const Jq = new Map([
 
 ## HEADER_VERSION
 
-`HEADER_VERSION` は `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` 構造 (v4 から先頭整数が 8 → 9 へ)。2 つの fnv1a32 接尾辞はヘッダー素材とソート済み名前-id レジストリの指紋です。保存パックの再検証ロジックはこの指紋照合で「要再チェック」を判定します ([互換性](../api/compatibility.md#保存パックの再検証-再チェック))。
+`HEADER_VERSION` は `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` 構造 (v4 から先頭整数が 8 → 9 へ)。2 つの fnv1a32 接尾辞はヘッダー素材とソート済み名前-id レジストリの指紋です。保存パックの再検証ロジックはこの指紋照合で「要再チェック」を判定します ([互換性](../api/compatibility.md#保存パックの再検証))。
 
 ## 検証スタブ
 
-静的検証を通したコードは、ブラウザ WGSL コンパイラでの実検証に回る前にスタブコードを合成されます: `var<private> bloxdValidationP: vec4f` と `bloxdValidateVertex` / `bloxdValidateFragment` — 型スタブ表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz` 等) から入力構造体を構築してフックを実行します。詳細は [WGSLコンパイルの内部](wgsl-compilation.md)。
+静的検証を通したコードは、ブラウザ WGSL コンパイラでの実検証に回る前にスタブコードを合成されます: `var<private> bloxdValidationP: vec4f` と `bloxdValidateVertex` / `bloxdValidateFragment`、そして雲テクスチャ用の compute シェーダー `bloxdValidateSkyCells` — 型スタブ表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz` 等) から入力構造体を構築してフックを実行します。詳細は [WGSLコンパイルの内部](wgsl-compilation.md)。
 
 ## 関連
 

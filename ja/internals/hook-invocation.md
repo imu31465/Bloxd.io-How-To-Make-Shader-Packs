@@ -31,7 +31,7 @@
 - `BloxdLightIn` に `diffuse` / `emissive` が加わり、`bloxdShading()` が材質応答を再構築 ([ライティング](../api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`)、エンチャント入力 (`bloxdSpEnchant`)、`overlayColour` の配送が追加 ([モデル描画の内部](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (意味反転)
-- Model プログラムがバリアント行列に加わった (3 プログラム × 2 モード = 6 バリアント)
+- Model プログラムがバリアント行列に加わり、さらに Earth sky を描く Sky プログラム (`shaderPackSky` — `bloxdSkyLight` フック) と雲テクスチャの焼き込み (`bloxdCloudTexture`) が加わった (4 プログラム × 2 モード = 8 バリアント)。スカイボックスと太陽・月・星はフックなしのまま描かれる
 
 ## BloxdLightIn への供給元 (フィールド別)
 
