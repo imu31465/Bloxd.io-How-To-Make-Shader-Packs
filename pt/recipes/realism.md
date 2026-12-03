@@ -4,9 +4,9 @@
 
 > Receitas físicas para "reconstruir o visual baunilha a partir dos materiais". Leia estas premissas primeiro:
 >
-> 1. **O hook light é chamado na etapa final do fragmento**. Sua cor devolvida vira a cor final como está. **Você deve reaplicar a névoa** (R9.10)  
-> 2. **A iluminação padrão do motor é só multiplicação**. Especular / fresnel / separação quente-frio / ambiente hemisférico se constroem do zero  
-> 3. `l.engineColour` é a cor terminada (já com névoa). Reconstruir de `s.colour` (albedo) é a abordagem completa  
+> 1. **O hook light é chamado na etapa final do fragmento**. Sua cor devolvida vira a cor final como está. **Você deve reaplicar a névoa** (R9.10)
+> 2. **A iluminação padrão do motor é só multiplicação**. Especular / fresnel / separação quente-frio / ambiente hemisférico se constroem do zero
+> 3. `l.engineColour` é a cor terminada (já com névoa). Reconstruir de `s.colour` (albedo) é a abordagem completa
 > 4. Texturas são proibidas → todo detalhe deve ser **procedural** (hash/ruído) (R9.8)
 
 ## R9.1 Tochas quentes × céu frio
@@ -67,7 +67,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.4 Ambiente hemisférico (céu em cima / rebote do chão embaixo)
+## R9.4 Iluminação hemisférica
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -102,9 +102,9 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.6 Perspectiva aérea ("atmosfera" por dessaturação com distância)
+## R9.6 Perspectiva aérea
 
-> Ao contrário da névoa (troca de cor), sobrepor "dessaturação com distância" deixa vistas longes bem mais realistas.  
+> Ao contrário da névoa (troca de cor), sobrepor "dessaturação com distância" deixa vistas longes bem mais realistas.
 > Cuidado: reduza só a saturação — nunca toque a luminância.
 
 ```wgsl
@@ -119,7 +119,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.7 Normais de onda + brilho solar ("estrada do sol" na água)
+## R9.7 Normais de onda e brilho solar
 
 ```wgsl
 fn pack_waveNormal(p: vec3f, t: f32) -> vec3f {
@@ -150,7 +150,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.8 Micro-relevo procedural (truque contra a proibição de texturas)
+## R9.8 Micro-relevo procedural
 
 ```wgsl
 fn pack_hash(p: vec3f) -> f32 {
@@ -182,7 +182,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.9 Escurecimento não linear de cavernas + proteção de lamparinas
+## R9.9 Escurecimento de cavernas
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -198,10 +198,10 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.10 Reaplicar névoa (obrigatório ao descartar engineColour)
+## R9.10 Reaplicar a névoa
 
-> Por um piso como `min(l.fogAlpha, 0.75)` limita "não mais denso que isto"  
-> (0.0 = fiel ao motor / 0.3–0.5 = distância mais clara).  
+> Por um piso como `min(l.fogAlpha, 0.75)` limita "não mais denso que isto"
+> (0.0 = fiel ao motor / 0.3–0.5 = distância mais clara).
 > Nota: a névoa do motor é linear só de horizonte (perto da distância de desenho); a bruma média deve ser construída pelo pacote.
 > Ajustes reais de névoa (verificados em implementação): linear fixo / `fogStart` = distância de chunks / `fogEnd` = +1 chunk / efetivamente desativada a 100–101 chunks com névoa off / cor padrão RGB(183, 191, 195).
 
@@ -220,7 +220,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.11 Grau cinema (sombras frias / altas quentes / dessaturação noturna)
+## R9.11 Color grading cinematográfico
 
 ```wgsl
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
@@ -237,22 +237,22 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.12 Sombras projetadas — inversão do lift + corte por limiar (definitivo)
+## R9.12 Sombras projetadas
 
-> **Revisão da premissa (seção 10)**: `l.skyLight` não é o valor de voxel cru (n/15) mas o valor após a "curva de lift" do motor  
+> **Revisão da premissa (seção 10)**: `l.skyLight` não é o valor de voxel cru (n/15) mas o valor após a "curva de lift" do motor
 > `y = 1-(1-x/(3-2x))³` (curva S que levanta áreas escuras).
 >
-> | Lugar | voxel cru | liftado (= l.skyLight) | pow(·, 5.0) |  
-> |---|---|---|---|  
-> | céu aberto | 1.00 | 1.00 | 1.00 |  
-> | sob árvore (raio 2) | 0.87 | **0.97** | **0.86** ← quase intacto |  
-> | raio 3 | 0.80 | **0.92** | 0.66 |  
+> | Lugar | voxel cru | liftado (= l.skyLight) | pow(·, 5.0) |
+> |---|---|---|---|
+> | céu aberto | 1.00 | 1.00 | 1.00 |
+> | sob árvore (raio 2) | 0.87 | **0.97** | **0.86** ← quase intacto |
+> | raio 3 | 0.80 | **0.92** | 0.66 |
 > | raio 5 | 0.67 | 0.78 | 0.29 |
 >
-> **Esta é a causa demonstrada de "sombras não aprofundam com gamma"**. Mas a curva é monótona e invertível algebricamente:  
-> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. Após restaurar valores crus, basta binarizar com corte por limiar (`smoothstep`).  
-> A dispersão BFS do LightEngine é "1 bloco = -1", então o limiar `th = 1 - r/15` marca diretamente  
-> "oclusão de raio r ou mais conta como sombra". Quebrar blocos move sombras na hora (LightEngine recalcula em tempo real).  
+> **Esta é a causa demonstrada de "sombras não aprofundam com gamma"**. Mas a curva é monótona e invertível algebricamente:
+> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. Após restaurar valores crus, basta binarizar com corte por limiar (`smoothstep`).
+> A dispersão BFS do LightEngine é "1 bloco = -1", então o limiar `th = 1 - r/15` marca diretamente
+> "oclusão de raio r ou mais conta como sombra". Quebrar blocos move sombras na hora (LightEngine recalcula em tempo real).
 > Limitação: sombras usam como base "o céu para cima", então não giram com o sol (seção 15, "A verdade sobre as sombras").
 
 ```wgsl
@@ -295,8 +295,9 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-> Guia de ajuste: **a área de sombra é só `shTh`** — `0.93` = raio 1.5+ / `0.87` = raio 2 / `0.80` = raio 3 / `0.67` = raio 5.  
-> A dureza da borda é `shSoft` (0.02 = duro / 0.08 = suave). A escuridão do núcleo é o duplo ajuste de `0.09` (ambiente mínimo) e `0.16` (luz dispersa do céu).  
-> Para alargar sombras ao entardecer, some `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` (aproximação de sombras longas de tarde.  
+> Guia de ajuste: **a área de sombra é só `shTh`** — `0.93` = raio 1.5+ / `0.87` = raio 2 / `0.80` = raio 3 / `0.67` = raio 5.
+> A dureza da borda é `shSoft` (0.02 = duro / 0.08 = suave). A escuridão do núcleo é o duplo ajuste de `0.09` (ambiente mínimo) e `0.16` (luz dispersa do céu).
+> Para aproximar sombras mais longas ao entardecer, some `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` ao limite.
+> `sunDir` é `bloxdSunDirection() / length(bloxdSunDirection())`. Para deixar as sombras mais azuladas, aumente o canal B de `vec3f(0.72, 0.82, 1.05)`.
 > `sunDir` é `bloxdSunDirection() / length(bloxdSunDirection())`). Para sombras mais azuis suba o B de `vec3f(0.72, 0.82, 1.05)`.
 >
