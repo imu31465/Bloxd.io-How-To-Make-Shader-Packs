@@ -30,7 +30,7 @@
 
 ### bloxd 接頭辞 (一般則)
 
-**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外がフック関数名です。
+**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外はフック関数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`、`bloxdSkyLight`、`bloxdCloudTexture` です。
 
 バリデータの文言 (逐語):
 

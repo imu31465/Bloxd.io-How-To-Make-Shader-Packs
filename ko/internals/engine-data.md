@@ -34,7 +34,7 @@ ZIP 루트에 매니페스트를 하나만 두고 파일은 UTF-8로 저장하�
 - `bloxdShadowDirection()`은 그림자를 만드는 빛의 방향을 반환합니다.
 - Sky 훅 `bloxdSkyLight`가 지구 하늘을 채색하고, `bloxdCloudTexture`와 구름 텍스처 함수가 구름을 그립니다. 반사 용도로는 surface / light 훅에서 `bloxdSky(direction)`를 호출할 수 있습니다.
 - 8종의 노이즈 함수 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 로 절차적 디테일을 만들 수 있습니다.
-- `bloxdTexelNeighborhood`는 텍셀 주변의 3×3을 한 번에 읽습니다.
+- `bloxdTexelNeighbourhood`는 텍셀 주변의 3×3을 한 번에 읽습니다.
 - 그림자 API를 사용하면서 기존 원형 그림자를 유지하려면 `pack.json`의 선택 항목 `keepCircleShadows`를 `true`로 설정하세요.
 - 광원 활성 상태는 `BLOXD_LIGHTING`이 아니라 `bloxdLit()`으로 런타임에 확인하세요.
 

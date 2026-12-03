@@ -89,7 +89,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdTexel` | Surface / Light のみ | — |
 | `bloxdTextureSize` | Surface / Light のみ | — |
 | `bloxdTexelNeighbourhood` | Surface / Light のみ | — |
-| `bloxdSky` | Surface / Light のみ (Sky フックを除く) | — |
+| `bloxdSky` | Surface / Light のみ (`bloxdSkyLight` を除く) | — |
 | `bloxdOpaqueBehind` | Surface / Light のみ (Liquid バリアントで意味を持つ) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | Sky フックのみ | — |
 

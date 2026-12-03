@@ -263,6 +263,8 @@ fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 // bloxdLiquid* / bloxdModel* も同じ型
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ### 描画対象の分担
@@ -684,7 +686,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdTexel` | Surface / Light のみ | — |
 | `bloxdTextureSize` | Surface / Light のみ | — |
 | `bloxdTexelNeighbourhood` | Surface / Light のみ | — |
-| `bloxdSky` | Surface / Light のみ (Sky フックを除く) | — |
+| `bloxdSky` | Surface / Light のみ (`bloxdSkyLight` を除く) | — |
 | `bloxdOpaqueBehind` | Surface / Light のみ (Liquid バリアントで意味を持つ) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | Sky フックのみ | — |
 
@@ -1985,7 +1987,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### bloxd 接頭辞 (一般則)
 
-**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外がフック関数名です。
+**`/ ^bloxd/i` に一致するすべての識別子 (大小文字無視) が予約**です。自分の識別子に `bloxd` 接頭辞は使えません。唯一の例外はフック関数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`、`bloxdSkyLight`、`bloxdCloudTexture` です。
 
 バリデータの文言 (逐語):
 
@@ -3230,50 +3232,59 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ## 影の表現
 > 対象API: 5 · 種別: 技術資料
 
-現行APIでは、エンジンが計算した太陽光・月光の影をシェーダーから利用できます。以前からある `skyLight` を使う方法は、ブロック単位の遮蔽を加工する旧方式・代替手段として紹介します。
+影の作り方には2つの時代があります。v4 からどのビルドでも動く古典的な `skyLight` レシピと、API v5 で追加された**本物の太陽・月の影** (`bloxdShadow()`) です。現行ビルド向けの新しいパックでは、本物の方を優先してください。
 
-### 現行のシャドウAPI
+### できること / できないこと (API v5)
 
-| できること | API | 内容 |
+| 効果 | 可能? | 手段 |
 |---|---|---|
-| 太陽・月に追従する影 | `bloxdShadow()` | このフラグメントに届く光の割合。影の中では 0、光が当たっていれば 1 |
-| 光の進行方向を取得 | `bloxdShadowDirection()` | 影を落とす光の方向を表す単位ベクトル |
-| 視線上の空間をサンプリング | `bloxdAirShadow(t)` | カメラとフラグメントの間の点で影を評価。光の筋を表現するときに使う |
-| 視線上の影を一括サンプリング | `bloxdAirShadowSteps(offset, count)` | `bloxdAirShadow((i + offset) / count)` の平均を 1 回の呼び出しで。`offset` は 0〜1、`count` は 1〜2²⁴ にクランプ |
-| 従来の円形影も残す | `pack.json` の `keepCircleShadows` | 既定では置き換えられるプレイヤー・モブの円形影を、リアルな影と併用する |
+| 太陽・月に追従する本物の影 (ブロック・プレイヤー・モブ・アイテム) | ◎ | `bloxdShadow()` — [本物のシャドウAPI](#本物のシャドウapi-api-v5) |
+| 空気中の光の筋・god rays | ◎ | 視線に沿ってサンプリングする `bloxdAirShadow(t)`、または 1 回の呼び出しで多数のサンプルを平均する `bloxdAirShadowSteps(offset, count)` (`offset` は 0–1、`count` は 1–2²⁴ にクランプ) |
+| 独自の計算に使える、太陽精度の陰影方向 | ◎ | `bloxdShadowDirection()` |
+| 本物の影と従来の円形影の併存 | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| シャドウAPIなしで木陰・屋根下を暗くする (古いビルド) | ◎ | `skyLight` のリフト逆変換 + しきい値カット (下記) |
+| ブロック編集への影の即時追従 | ◎ | どちらの方式も即座に再計算される — 自動 |
+| 影側を寒色・日光側を暖色に彩る | ◎ | `bloxdShadow()` で混ぜる2色シフト |
+| シャドウマップの深度アクセス / 独自の影生成 | ✕ | エンジンのシャドウボリュームはパックへの入力ではない。利用できるのは最終的な 0–1 の係数のみ |
+| 物理的な半影 | △ | ブロック影のぼかしはブロック単位。sky ボクセル経路は BFS の制約を受ける |
 
-#### bloxdShadow()
+### 本物のシャドウAPI (API v5)
 
-`bloxdShadow() -> f32` は、その面に届く太陽光または月光の割合を返します。ブロック、プレイヤー、モブ、アイテムが影を落とします。一人称視点の手持ちアイテムは、自分自身に影を落とさないよう対象外です。
+3つの追加により、「影」はライティングの技巧から第一級の入力になりました。
 
-値は影の中で 0、光が当たっていれば 1 です。太陽や月が沈むときや、面が光源に背を向けたときは 0 に近づきます。発光面 (`flags.emissive`) では 1 になります。
+- **`bloxdShadow() -> f32`** — このフラグメントに届く太陽光または月光。影の中で 0、光が当たっていれば 1。ブロック、プレイヤー、モブ、アイテムが影を落とします (一人称視点の手持ちアイテムは意図的に対象外)。太陽や月が沈むときや面が光源に背を向けるときは 0 に近づき、`flags.emissive` の面では 1 になります。
+- **`bloxdAirShadow(t: f32) -> f32`** — 同じ光を、カメラ (`t = 0`) とこのフラグメント (`t = 1`) の間の点で評価したもの。影を落とすのはブロックのみ (ブロック単位にぼかされる) — 光の筋のために作られました。
+- **`bloxdShadowDirection() -> vec3f`** — 影を落とす光の進行方向 (昼は太陽、夜は月、それ以外は既定の空の太陽。`y` が正になることはない)。この値のために uniform は 80 バイトに拡張されました ([パック形式](api/pack-format.md))。
 
-#### bloxdShadowDirection()
+最小限の昼間レシピ:
 
-`bloxdShadowDirection() -> vec3f` は、その影を作っている光の進行方向を返します。昼は太陽、夜は月の方向です。独自のライティング計算で光の向きを使いたいときに利用できます。
-
-この値の追加に伴い、`BloxdPackInputs` の uniform は 64 バイトから 80 バイトに拡張されました。レイアウトは[パック形式](api/pack-format.md)を参照してください。
-
-#### bloxdAirShadow(t)
-
-`bloxdAirShadow(t: f32) -> f32` は、カメラ (`t = 0`) から現在のフラグメント (`t = 1`) までの線分上で影を評価します。ブロックが作る影だけを対象とし、ブロック単位のぼかしが入ります。視線上の複数地点をサンプリングして、光の筋を表現する用途に向いています。
-
-#### 円形影を併用する
-
-`bloxdShadow()` を使うと、プレイヤーやモブの下に描かれていた従来の円形影は既定で無効になります。両方を残す場合は、`pack.json` に次のフィールドを追加します。
-
-```json
-{
-  "apiVersion": 5,
-  "name": "My Pack",
-  "author": "your name",
-  "keepCircleShadows": true
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
 }
 ```
 
-### skyLight を使ったブロック単位の影
+光の筋: 視線上の数点で `bloxdAirShadow` をサンプリングして光の割合を累積し、フォグに散乱させます。
 
-`l.skyLight` は単なる明るさではなく、メッシュ生成側の LightEngine が計算する「その位置から空が見えるか」を表すボクセル単位の遮蔽データです。木の下や屋根の下を暗くする用途に使えます。ただし、上方向の空を基準にするため、太陽や月の移動には追従しません。新しいパックでは、通常は `bloxdShadow()` を優先してください。
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**: ゲームがエンティティの太陽影を描き、かつパックのシェーダーが `bloxdShadow()` に到達すると、エンジンは既定でプレイヤーやモブの下の従来の円形影を外します (本物の影と二重になるためです)。両方を残すには `pack.json` に `"keepCircleShadows": true` を設定してください。
+
+### skyLight はボクセルシャドウマップ (古典レシピ)
+
+`l.skyLight` は単なる明るさではなく、メッシュ生成側の LightEngine が計算する「その位置から空が見えるか」を表すボクセル単位の遮蔽データです。木の下や屋根の下を暗くする用途に使えます。ただし、上方向の空を基準にするため、太陽や月の移動には追従しません。
 
 LightEngine は次の手順で値を計算します。
 
@@ -3281,15 +3292,20 @@ LightEngine は次の手順で値を計算します。
 2. **BFS フラッドフィル**: 6 近傍へ横方向に広げ、隣接するブロックごとに 1 減衰させます。これにより遮蔽物の周囲にも段階的な値が生まれます。
 3. **blockLight**: 松明などのブロック光は、RGB 3 チャンネルの別系統で計算されます。
 
-#### リフト曲線を元に戻す
+### リフト曲線の罠
 
-`l.skyLight` には、暗い値を持ち上げるリフト曲線が適用されています。
+`l.skyLight` には、暗い値を持ち上げるリフト曲線 `y = 1 - (1 - x / (3 - 2x))^3` が適用されています。このままガンマ補正しても、木の下などの値は十分に暗くなりません。
 
-```
-y = 1 - (1 - x / (3 - 2x))^3
-```
+| 場所 | 生のボクセル値 | リフト後 (= l.skyLight) | pow(·, 5.0) |
+|---|---|---|---|
+| 空の下 | 1.00 | 1.00 | 1.00 |
+| 木の下 (半径 2) | 0.87 | **0.97** | **0.86** ← ほぼ保持 |
+| 半径 3 | 0.80 | **0.92** | 0.66 |
+| 半径 5 | 0.67 | 0.78 | 0.29 |
 
-このままガンマ補正しても、木の下などの値は十分に暗くなりません。次の式で元の値を復元できます。
+### 修正: リフト逆変換 + しきい値カット
+
+次の式で元の値を復元できます。
 
 ```wgsl
 fn sh_unlift(y: f32) -> f32 {
@@ -3305,13 +3321,13 @@ let skyRaw = sh_unlift(light.skyLight);
 let sky = smoothstep(shTh - shSoft, shTh + shSoft, skyRaw);
 ```
 
-この方法はブロック単位の演出や、古いビルドとの互換性を保つ場合に役立ちます。太陽・月に追従する影には、現行APIの `bloxdShadow()` を使ってください。
+この方法はブロック単位の演出や、古いビルドとの互換性を保つ場合に役立ちます。
 
-### 制約
+### 正直な限界
 
 - `bloxdShadow()` はエンジンが計算した最終的な影の係数を返します。シャドウマップの深度データそのものを取得するAPIではありません。
 - 独自のシャドウマップ生成や、ピクセル単位で調整する半影は実装できません。
-- `bloxdAirShadow()` の影はブロック単位にぼかされます。`skyLight` 方式もボクセル解像度の制約を受けます。
+- `bloxdAirShadow()` の影はブロック単位にぼかされます。`skyLight` 方式もボクセル解像度の BFS 制約を受けます。
 
 ### 関連
 
@@ -3386,8 +3402,6 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | ③ cameraTint | ゲーム設定によるもの | 不可 |
 
 実用上の要点: 水中でもパックは動作している / ヴェールは無効化できない / 水中かどうかを条件分岐できない (fogStart / fogEnd / fogColour は水中で変化せず、fogAlpha から推定する方法もない)。
-
-[← 前の部](troubleshooting/)・[マニュアルに戻る](./)・[次の部 →](internals/)
 
 
 ---
@@ -3713,8 +3727,6 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - ブロックがほとんど真っ白になる → light フック出力の合計が 1.0 を超過している (出力の先にクランプは存在しない)。最後に `clamp(col, vec3f(0.0), vec3f(1.0))` を挿入する
 - 加算が無いのに白い → fog の除算による un-fog 逆算が原因。un-fog を外し、再構築する場合は `s.colour` を起点とし、フォグは最後に一度だけ `mix` で適用
 - 発光ブロックが光らない → 再構築系で emission の再加算漏れ。`+ s.emission * (1.0 - l.fogAlpha)` を追加する
-
-[← 前の部](recipes/)・[マニュアルに戻る](./)・[次の部 →](troubleshooting/)
 
 
 ---
@@ -4566,8 +4578,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > の 2 点シフトで決まる。夕方に影を広げたければ  
 > `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` を足す (長い夕方の影の近似。  
 > `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())`)。影の青味は `vec3f(0.72, 0.82, 1.05)` の B を上げる。
-
-[← 前の部](api/)・[マニュアルに戻る](./)・[次の部 →](guides/realism.md)
 
 
 ---
@@ -6370,19 +6380,19 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 `bloxdSp*` 名前空間 — 生成器が注入でき、ゆえにパックが再宣言できないシンボル群 — の実測です。パック作者向けの要約は [制限と予約名](api/restrictions.md) を参照。
 ### 88シンボルの一覧
 
+v4 の 27 から v5 発売時の 46 を経て、現在は **88** (+42、廃止 0。歴史上の唯一の廃止は `bloxdSpLitColour` — 公開 `bloxdLitColour()` への昇格):
 
 `bloxdSpAcross` · `bloxdSpAt` · `bloxdSpBehind` · `bloxdSpCasterBlocks` · `bloxdSpCell` · `bloxdSpCellAt` · `bloxdSpCellFull` · `bloxdSpCellIndex` · `bloxdSpColour` · `bloxdSpCrossed` · `bloxdSpDdx` · `bloxdSpDdy` · `bloxdSpDown` · `bloxdSpEnchant` · `bloxdSpEntityLight` · `bloxdSpEntityRow` · `bloxdSpExitBox` · `bloxdSpEye` · `bloxdSpFacing` · `bloxdSpFacingDot` · `bloxdSpFlags` · `bloxdSpFrame` · `bloxdSpIndex` · `bloxdSpInside` · `bloxdSpItemLocalPosition` · `bloxdSpLayer` · `bloxdSpLevel` · `bloxdSpLight` · `bloxdSpLightIn` · `bloxdSpLit` · `bloxdSpLod` · `bloxdSpMarch` · `bloxdSpMaskBit` · `bloxdSpMaskEdge` · `bloxdSpMipLevel` · `bloxdSpNormal` · `bloxdSpNormalCode` · `bloxdSpOrigin` · `bloxdSpOut` · `bloxdSpOwnTexel` · `bloxdSpOwnTexture` · `bloxdSpPixel` · `bloxdSpPlaneTolerance` · `bloxdSpPosition` · `bloxdSpPositionW` · `bloxdSpQuarterTurns` · `bloxdSpRayFresh` · `bloxdSpScale` · `bloxdSpSceneDepth` · `bloxdSpShadowDz` · `bloxdSpShadowEmissive` · `bloxdSpShadowEntities` · `bloxdSpShadowEntityGrids` · `bloxdSpShadowFirstPerson` · `bloxdSpShadowLight` · `bloxdSpShadowMarch` · `bloxdSpShadowMask` · `bloxdSpShadowNormal` · `bloxdSpShadowPixel` · `bloxdSpShadowPosition` · `bloxdSpShadowSpecial` · `bloxdSpShadowVolume` · `bloxdSpShadowVolumeSampler` · `bloxdSpShadowVoxels` · `bloxdSpShadowZ` · `bloxdSpSize` · `bloxdSpSunShadow` · `bloxdSpSurface` · `bloxdSpSurfaceIn` · `bloxdSpT` · `bloxdSpTexelUV` · `bloxdSpTexture` · `bloxdSpTextureId` · `bloxdSpTextureLayers` · `bloxdSpTextureRotation` · `bloxdSpTurned` · `bloxdSpUv` · `bloxdSpVertex` · `bloxdSpVertexIn` · `bloxdSpVolumeAt` · `bloxdSpVolumeOpenLit` · `bloxdSpVolumeOut` · `bloxdSpVolumeTexel` · `bloxdSpVolumeWork` · `bloxdSpWindowHas` · `bloxdSpWindowSlot` · `bloxdSpWord` · `bloxdSpZ`
 
+新規 42 シンボルはすべて、`bloxdShadow()` / `bloxdAirShadow()` を支えるエンジンの太陽・月シャドウ実装に由来します:
 
-新規 42 シンボルはすべて、\`bloxdShadow()\` / \`bloxdAirShadow()\` を支えるエンジンの太陽・月シャドウ実装に由来します:
-
-- \`bloxdSpSunShadow\` / \`bloxdSpShadowVolume\` / \`bloxdSpShadowVolumeSampler\` / \`bloxdSpShadowVoxels\` — 太陽シャドウボリューム (プレイヤー周辺にエンジンが埋める 3D テクスチャ) とそのサンプラー
-- \`bloxdSpShadowMarch\` / \`bloxdSpMarch\` / \`bloxdSpOrigin\` / \`bloxdSpRayFresh\` / \`bloxdSpExitBox\` — シャドウレイを解決するレイマーチ (64 ステップ、stale-box 新鮮度テスト)
-- \`bloxdSpShadowMask\` / \`bloxdSpShadowPixel\` / \`bloxdSpMaskBit\` / \`bloxdSpMaskEdge\` — マスクテクスチャ経路 (マスクエッジ対応サンプリング)
-- \`bloxdSpEntityLight\` / \`bloxdSpShadowEntities\` / \`bloxdSpShadowEntityGrids\` / \`bloxdSpEntityRow\` / \`bloxdSpCasterBlocks\` — エンティティ影のキャスト (プレイヤー・モブ・アイテム)
-- \`bloxdSpShadowPosition\` / \`bloxdSpShadowNormal\` / \`bloxdSpShadowEmissive\` / \`bloxdSpShadowFirstPerson\` / \`bloxdSpShadowLight\` / \`bloxdSpShadowDz\` / \`bloxdSpShadowZ\` / \`bloxdSpShadowSpecial\` — フラグメントごとのシャドウ文脈 (emissive と一人称の除外)
-- \`bloxdSpVolumeAt\` / \`bloxdSpVolumeOpenLit\` / \`bloxdSpVolumeTexel\` / \`bloxdSpVolumeOut\` / \`bloxdSpVolumeWork\` — ボリューム参照 (\`bloxdAirShadow\` のブロック専用・ブロック丸め経路)
-- \`bloxdSpLit\` / \`bloxdSpFacing\` / \`bloxdSpFacingDot\` / \`bloxdSpT\` / \`bloxdSpCrossed\` / \`bloxdSpNormalCode\` / \`bloxdSpCellFull\` / \`bloxdSpWindowHas\` / \`bloxdSpWindowSlot\` / \`bloxdSpOwnTexture\` / \`bloxdSpPlaneTolerance\` — シャドウ・サンプリングコード生成の補助ローカル
+- `bloxdSpSunShadow` / `bloxdSpShadowVolume` / `bloxdSpShadowVolumeSampler` / `bloxdSpShadowVoxels` — 太陽シャドウボリューム (プレイヤー周辺にエンジンが埋める 3D テクスチャ) とそのサンプラー
+- `bloxdSpShadowMarch` / `bloxdSpMarch` / `bloxdSpOrigin` / `bloxdSpRayFresh` / `bloxdSpExitBox` — シャドウレイを解決するレイマーチ (64 ステップ、stale-box 新鮮度テスト)
+- `bloxdSpShadowMask` / `bloxdSpShadowPixel` / `bloxdSpMaskBit` / `bloxdSpMaskEdge` — マスクテクスチャ経路 (マスクエッジ対応サンプリング)
+- `bloxdSpEntityLight` / `bloxdSpShadowEntities` / `bloxdSpShadowEntityGrids` / `bloxdSpEntityRow` / `bloxdSpCasterBlocks` — エンティティ影のキャスト (プレイヤー・モブ・アイテム)
+- `bloxdSpShadowPosition` / `bloxdSpShadowNormal` / `bloxdSpShadowEmissive` / `bloxdSpShadowFirstPerson` / `bloxdSpShadowLight` / `bloxdSpShadowDz` / `bloxdSpShadowZ` / `bloxdSpShadowSpecial` — フラグメントごとのシャドウ文脈 (emissive と一人称の除外)
+- `bloxdSpVolumeAt` / `bloxdSpVolumeOpenLit` / `bloxdSpVolumeTexel` / `bloxdSpVolumeOut` / `bloxdSpVolumeWork` — ボリューム参照 (`bloxdAirShadow` のブロック専用・ブロック丸め経路)
+- `bloxdSpLit` / `bloxdSpFacing` / `bloxdSpFacingDot` / `bloxdSpT` / `bloxdSpCrossed` / `bloxdSpNormalCode` / `bloxdSpCellFull` / `bloxdSpWindowHas` / `bloxdSpWindowSlot` / `bloxdSpOwnTexture` / `bloxdSpPlaneTolerance` — シャドウ・サンプリングコード生成の補助ローカル
 
 ### 新しい名前と v5 の機能の対応
 
@@ -6667,6 +6677,8 @@ allow / strict の違いと、vertex フックが使用できるタイトルを�
 - `shaderPackPolicy` より上位の判定として配信チャネル側のゲート (`canUseShaderPacks` 相当) もあり、外部ポータル経由の配信 (Coolmath Games 版など) では `shaderPackPolicy` の判定に至る前段でシェーダーパック機構自体が無効化され得る。以下の allow / strict の判別は bloxd.io 本家 Web 版での解析に基づく。
 
 
+### allow のタイトル
+
 - **Test Gym** — 本体 + Empty / Mobs / Mobs & Worldgen / Imported Mobs / Schematic / Fragment Shader / Item Drops / Bot Armour / Void / Busy / Particles / Interest (計 13 エントリ)
 - **Doodle Cube** — 本体 + Solos / Duos (計 3)
 - **Rocket Obby** — 本体 + Sheep / January (計 3)
@@ -6678,10 +6690,8 @@ strict 側で特に誤解しやすい点は以下の通りである。
 - **Custom Games (customGames) は strict**。自作カスタムゲームでは vertex フック系の効果は発動しない。作業用の検証は Test Gym で行うのが確実
 - bedwars / skywars / skyblock / oneBlock / greenville / pirates / shooting (cubeWarfare) 系の主要 PvP・サーバー系タイトルはすべて strict
 
-なお strict タイトルでもパックの読み込みとコンパイル自体は行われ、surface / light 等のフラグメント側レシピは通常通り動作する。制約を受けるのは vertex フック (`bloxdTerrainVertex` / `bloxdLiquidVertex` / `bloxdModelVertex`) と `discard`、および地形の `alpha` (液体は常に存在) である。
+なお strict タイトルでもパックの読み込みとコンパイル自体は行われ、surface / light 等のフラグメント側レシピは通常通り動作する。制約を受けるのは vertex フック (`bloxdTerrainVertex` / `bloxdLiquidVertex`) と `discard`、および地形の `alpha` (液体は常に存在) である。
 
-
-[← 前の部](guides/)・[マニュアルに戻る](./)・[次の部 →](history/v2.md)
 
 配布前には、対象ゲームでパックを実際に読み込み、必要なフックが動作することを確認してください。
 

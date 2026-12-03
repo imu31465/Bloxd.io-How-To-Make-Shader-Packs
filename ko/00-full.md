@@ -3176,23 +3176,56 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ## 그림자
 > 대상 API: 5 · 유형: 기술 참조
-> **API v5부터**: 실제 태양 섀도 API가 추가되었습니다 — `bloxdShadow()` (0~1 섀도 계수. 블록 · 플레이어 · 몹 · 아이템이 섀도를 드리우고 태양을 따라감), `bloxdAirShadow(t)` (빛 기둥용), `bloxdShadowDirection()` (빛의 진행 방향). pack.json의 `keepCircleShadows`로 옛 원형 섀도 병존도 선택할 수 있습니다. 자세히는 [함수](api/functions.md)를 보세요.
 
+그림자 만들기의 두 시대: 모든 빌드 (v4 이상) 에서 동작하는 고전 `skyLight` 레시피와, API v5 가 API 에 추가한 **진짜 태양/달 그림자** (`bloxdShadow()`). 최신 빌드용 새 팩이라면 진짜 쪽을 택하라.
 
-셰이더 팩에서 「그림자」를 만드는 세 방법과 그 한계.
-
-### 가능 / 불가능
+### 가능 / 불가능 (API v5 기준)
 
 | 효과 | 가능? | 방법 |
 |---|---|---|
-| 나무·지붕 밑을 뚜렷하게 어둡게 (투영형) | ◎ | `skyLight` 리프트 역변환 + 임계값 컷 (아래) |
-| 그림자가 블록 편집에 실시간 추종 | ◎ | LightEngine 이 즉시 재계산 — 자동 |
-| 그림자는 냉색 / 양지는 난색 | ◎ | 2색 시프트 |
-| 태양과 달을 따라 움직이는 그림자 | ◎ | `bloxdShadow()` |
-| 공기 중의 빛 기둥 (god rays) | ◎ | 시선 광선을 따라 `bloxdAirShadow(t)` 를 샘플링하거나, 한 번의 호출로 다수의 샘플을 평균 내는 `bloxdAirShadowSteps(offset, count)` (offset 은 0–1, count 는 1–2²⁴ 로 클램프) |
-| 섀도맵 깊이 데이터 접근 | ✕ | API는 최종 그림자 계수만 제공하며 깊이 데이터는 제공하지 않는다. |
-| 물리적 반음영 | ✕ | 복셀 분해능의 BFS 확산이 상한 |
-| 실시간 AO (SSAO) | ✕ | 버텍스 색에 구워진 AO 뿐 |
+| 태양을 따라 움직이는 진짜 그림자 (블록, 플레이어, 몹, 아이템) | ◎ | `bloxdShadow()` — [실제 섀도 API](#실제-섀도-api-api-v5) |
+| 공기 중의 빛 기둥 / god rays | ◎ | 시선 광선을 따라 샘플링한 `bloxdAirShadow(t)`, 또는 한 번의 호출로 다수의 샘플을 평균 내는 `bloxdAirShadowSteps(offset, count)` (offset 은 0–1 로 클램프, count 는 1–2²⁴) |
+| 자체 계산용 태양 정확 셰이딩 방향 | ◎ | `bloxdShadowDirection()` |
+| 플레이어 밑의 옛 얼룩 섀도를 진짜 그림자와 함께 유지 | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| 섀도 API 없이 나무·지붕 밑을 어둡게 (오래된 빌드) | ◎ | `skyLight` 리프트 역변환 + 임계값 컷 (아래) |
+| 그림자가 블록 편집에 실시간 추종 | ◎ | 두 시스템 모두 즉시 재계산 — 자동 |
+| 그림자는 냉색 / 양지는 난색 | ◎ | `bloxdShadow()` 로 혼합하는 2색 시프트 |
+| 섀도맵 깊이 접근 / 커스텀 섀도 캐스팅 | ✕ | 엔진의 섀도 볼륨은 팩 입력이 아니다; 최종 0-1 계수만이 그렇다 |
+| 물리적 반음영 | △ | 블록 섀도 블러는 블록 단위; 하늘 복셀 경로는 BFS 상한 |
+
+### 실제 섀도 API (API v5)
+
+세 가지 추가가 「그림자」를 라이팅 트릭에서 일급 입력으로 바꿔놓았다:
+
+- **`bloxdShadow() -> f32`** — 이 프래그먼트에 닿는 햇빛 또는 달빛: 섀도에서 0, 비치면 1. 블록, 플레이어, 몹, 아이템이 이 섀도를 드리운다 (1인칭 손에 든 아이템은 의도적으로 제외). 태양/달이 지거나 면이 돌아서면 0 으로 페이드; `flags.emissive` 면에서는 1.
+- **`bloxdAirShadow(t: f32) -> f32`** — 같은 빛을 카메라 (t = 0) 와 이 프래그먼트 (t = 1) 사이의 한 점에서 샘플링. 드리우는 것은 블록뿐 (블록 단위로 블러) — 빛 기둥용으로 만들어졌다.
+- **`bloxdShadowDirection() -> vec3f`** — 이 섀도를 드리우는 빛의 진행 방향 (낮에는 태양, 밤에는 달, 그 외에는 기본 하늘의 태양; `y` 는 절대 0 을 넘지 않는다). 이 때문에 uniform 은 80 바이트로 커졌다 ([팩 형식](api/pack-format.md)).
+
+최소한의 낮빛 레시피:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+빛 기둥: 시선 광선을 따라 몇 개 점에서 `bloxdAirShadow` 를 샘플링해 비친 비율을 누적한 뒤, 안개에 흩뿌린다:
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**: 게임이 엔티티 태양 섀도를 드리우고 팩의 셰이더가 `bloxdShadow()` 에 도달하면, 엔진은 기본으로 플레이어와 몹 밑의 옛 원형 얼룩 섀도를 버린다 (진짜와 겹쳐 이중이 되기 때문). 둘 다 유지하려면 `pack.json` 에 `"keepCircleShadows": true` 를 설정한다.
 
 ### skyLight 은 복셀 섀도맵이다
 
@@ -6411,7 +6444,7 @@ ZIP 루트에 매니페스트를 하나만 두고 파일은 UTF-8로 저장하�
 - `bloxdShadowDirection()`은 그림자를 만드는 빛의 방향을 반환합니다.
 - Sky 훅 `bloxdSkyLight`가 지구 하늘을 채색하고, `bloxdCloudTexture`와 구름 텍스처 함수가 구름을 그립니다. 반사 용도로는 surface / light 훅에서 `bloxdSky(direction)`를 호출할 수 있습니다.
 - 8종의 노이즈 함수 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 로 절차적 디테일을 만들 수 있습니다.
-- `bloxdTexelNeighborhood`는 텍셀 주변의 3×3을 한 번에 읽습니다.
+- `bloxdTexelNeighbourhood`는 텍셀 주변의 3×3을 한 번에 읽습니다.
 - 그림자 API를 사용하면서 기존 원형 그림자를 유지하려면 `pack.json`의 선택 항목 `keepCircleShadows`를 `true`로 설정하세요.
 - 광원 활성 상태는 `BLOXD_LIGHTING`이 아니라 `bloxdLit()`으로 런타임에 확인하세요.
 

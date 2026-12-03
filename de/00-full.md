@@ -3171,22 +3171,56 @@ Das Engine-Standardlicht ist „nur Multiplikation" — kein Specular, Fresnel, 
 
 ## Schatten
 > Ziel-API: 5 · Typ: technische Referenz
-> **Seit API v5**: die echte Sonnenschatten-API wurde hinzugefügt — `bloxdShadow()` (0–1-Schattenfaktor; Blöcke, Spieler, Mobs und Items werfen und folgen der Sonne), `bloxdAirShadow(t)` und `bloxdAirShadowSteps(offset, count)` (für Lichtsäulen) und `bloxdShadowDirection()` (Laufrichtung des Lichts). `keepCircleShadows` in pack.json hält optional auch die alten Kreisschatten. Details in [Funktionen](api/functions.md).
 
-Die drei Wege, in einem Shader-Pack „Schatten“ zu erzeugen — und ihre Grenzen.
+Zwei Ären der Schatten-Erzeugung: das klassische `skyLight`-Rezept (läuft auf jedem Build seit v4) und die **echten Sonnen-/Mondschatten**, die API v5 der API hinzugefügt hat (`bloxdShadow()`). Für ein neues Pack auf einem aktuellen Build ist das Echte vorzuziehen.
 
-### Möglich / unmöglich
+### Möglich / unmöglich (auf API v5)
 
 | Effekt | Möglich? | Wie |
 |---|---|---|
-| Unter Bäumen/Dächern klar abdunkeln (projektionsartig) | ◎ | `skyLight`-Lift-Inversion + Schwellenwert-Schnitt (unten) |
-| Schatten folgen Block-Edits in Echtzeit | ◎ | LightEngine rechnet sofort neu — automatisch |
-| Schatten kühl / Sonnenlicht warm färben | ◎ | Zwei-Farb-Verschiebung |
-| Schatten, die Sonne und Mond folgen | ◎ | `bloxdShadow()` |
-| Lichtsäulen / God Rays durch die Luft | ◎ | `bloxdAirShadow(t)` entlang des Sichtstrahls, oder `bloxdAirShadowSteps(offset, count)` — mittelt viele Samples in einem einzigen Aufruf (Offset auf 0–1 begrenzt, Anzahl 1–2²⁴) |
-| Zugriff auf die Shadowmap-Tiefe | ✕ | Die API liefert nur den fertigen Faktor, nicht die Tiefendaten. |
-| Physische Penumbra | ✕ | begrenzt durch die Voxel-auflösende BFS-Ausbreitung |
-| Echtzeit-AO (SSAO) | ✕ | nur das in Vertex-Farben gebackene AO |
+| Echte Schatten, die der Sonne folgen (Blöcke, Spieler, Mobs, Items) | ◎ | `bloxdShadow()` — [die echte Schatten-API](#die-echte-schatten-api-api-v5) |
+| Lichtsäulen / God Rays durch die Luft | ◎ | `bloxdAirShadow(t)` entlang des Sichtstrahls gesampelt, oder `bloxdAirShadowSteps(offset, count)` — mittelt viele Samples in einem einzigen Aufruf (Offset auf 0–1 begrenzt, Anzahl 1–2²⁴) |
+| Sonnengenaue Schattierungsrichtung für eigene Berechnungen | ◎ | `bloxdShadowDirection()` |
+| Die alten Blob-Schatten unter Spielern, erhalten neben echten Schatten | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| Unter Bäumen/Dächern abdunkeln ohne die Schatten-API (ältere Builds) | ◎ | `skyLight`-Lift-Inversion + Schwellenwert-Schnitt (unten) |
+| Schatten folgen Block-Edits in Echtzeit | ◎ | beide Systeme rechnen sofort neu — automatisch |
+| Schatten kühl / Sonnenlicht warm färben | ◎ | Zwei-Farb-Verschiebung, gemischt über `bloxdShadow()` |
+| Zugriff auf die Shadowmap-Tiefe / eigenes Schatten-Casting | ✕ | das Schattenvolumen der Engine ist kein Pack-Input; nur der finale 0-1-Faktor ist einer |
+| Physische Penumbra | △ | die Unschärfe der Blockschatten erfolgt auf ganze Blöcke; die Himmels-Voxel-Route ist BFS-begrenzt |
+
+### Die echte Schatten-API (API v5)
+
+Drei Ergänzungen haben „Schatten“ von einem Beleuchtungs-Trick zu einem Input erster Klasse gemacht:
+
+- **`bloxdShadow() -> f32`** — das Sonnen- oder Mondlicht, das dieses Fragment erreicht: 0 im Schatten, 1 beleuchtet. Blöcke, Spieler, Mobs und Items werfen diese Schatten (der in der Ego-Perspektive gehaltene Gegenstand ist absichtlich ausgenommen). Blendet auf 0 ab, wenn Sonne oder Mond sinken oder sich die Fläche abwendet; 1 auf `flags.emissive`-Flächen.
+- **`bloxdAirShadow(t: f32) -> f32`** — dasselbe Licht, an einem Punkt zwischen der Kamera (t = 0) und diesem Fragment (t = 1) gesampelt. Nur Blöcke werfen (auf ganze Blöcke weichgezeichnet) — gebaut für Lichtsäulen.
+- **`bloxdShadowDirection() -> vec3f`** — die Laufrichtung des Lichts, das die Schatten wirft (tagsüber die Sonne, nachts der Mond, sonst die Sonne des Standard-Himmels; `y` niemals über 0). Das Uniform ist dafür auf 80 Byte gewachsen ([Packformat](api/pack-format.md)).
+
+Das minimale Tageslicht-Rezept:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+Lichtsäulen: `bloxdAirShadow` an ein paar Punkten entlang des Sichtstrahls sampeln und den beleuchteten Anteil akkumulieren, dann in den Nebel streuen:
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**: Wenn ein Spiel Sonnen-Schatten von Entities wirft und die Shader deines Packs `bloxdShadow()` erreichen, verwirft die Engine standardmäßig die alten kreisförmigen Blob-Schatten unter Spielern und Mobs (sie würden sich mit den echten verdoppeln). Setze `"keepCircleShadows": true` in `pack.json`, um beide zu behalten.
 
 ### skyLight ist eine Voxel-Shadow-Map
 
