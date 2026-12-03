@@ -31,7 +31,7 @@ L'architecture de greffe existait dans le renderer v2 et est restée stable de v
 - `BloxdLightIn` a gagné `diffuse` / `emissive`, et `bloxdShading()` reconstruit la réponse matériau ([Éclairage](../api/lighting.md))
 - livraison de `localPosition` (`bloxdSpItemLocalPosition`), des entrées d'enchant (`bloxdSpEnchant`) et d'`overlayColour` ([Rendu des modèles](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (inversé)
-- le programme Model a rejoint la matrice de variantes (3 programmes × 2 modes = 6 variantes)
+- le programme Model a rejoint la matrice de variantes, puis le programme Sky dessinant le ciel de la Terre (`shaderPackSky` — le hook `bloxdSkyLight`) et la cuisson de la texture de nuages (`bloxdCloudTexture`) ont suivi (4 programmes × 2 modes = 8 variantes). Les skyboxes et le soleil, la lune et les étoiles continuent de se dessiner sans hooks
 
 ## Ce qui alimente BloxdLightIn (par champ)
 

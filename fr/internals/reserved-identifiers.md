@@ -30,7 +30,7 @@ Les 42 nouveaux symboles proviennent de l'implémentation des ombres soleil/lune
 
 ## La règle au niveau pack
 
-Plus large que cet espace de noms : **tout ce qui correspond à `/^bloxd/i` (insensible à la casse)**. Seuls les 9 noms de fonctions hook peuvent être déclarés ([Erreurs de validation](../troubleshooting/validation.md)).
+Plus large que cet espace de noms : **tout ce qui correspond à `/^bloxd/i` (insensible à la casse)**. Seuls les noms de fonctions hook `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` et `bloxdSkyLight` / `bloxdCloudTexture` peuvent être déclarés ([Erreurs de validation](../troubleshooting/validation.md)).
 
 Les identifiants préfixés par `bloxdTextureId` se résolvent en noms de textures avec leur famille d'erreurs dédiée ([Problèmes de textures](../troubleshooting/textures.md)).
 

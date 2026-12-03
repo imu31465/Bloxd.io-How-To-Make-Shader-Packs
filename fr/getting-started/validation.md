@@ -1,11 +1,11 @@
 # Validation
 
-> API cible : 5 · Build cible : `bbb6l5` (vérifié en production le 2026-11-20) · État : Verified
+> API cible : 5 · État : Verified
 
 ## Le contrôle de chargement en 3 étapes
 
 1. **Limites du chargeur** — taille, forme, validité du manifeste (voir [Structure du pack](pack-structure.md))
-2. **Validation statique (analyseur)** — syntaxe, types, noms réservés, contrat strict, sur les 6 variantes
+2. **Validation statique (analyseur)** — syntaxe, types, noms réservés, contrat strict, sur les 8 variantes
 3. **Vraie compilation WebGPU dans le navigateur** — le contrôle de types de la validation statique est incomplet, donc certaines erreurs n'apparaissent qu'ici
 
 Pour lire chaque erreur, voir [Dépannage](../troubleshooting/) (organisé par symptôme).

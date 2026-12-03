@@ -1,6 +1,6 @@
 # Flags (BloxdFlags)
 
-> API cible : 5 · Build cible : `bbb6l5` · État : Analyzed (restauré mot à mot depuis l'en-tête en production)
+> API cible : 5 · État : Analyzed (restauré mot à mot depuis l'en-tête en production)
 
 v5 identifie les faces à l'aide d'une structure de booléens nommés. Le masque de bits `blockFlags: u32` de v4 et ses 6 constantes `bloxdBlockFlag*` ont disparu.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | Champ | Classe | Signification | Objets typiques | Hooks |
 |---|---|---|---|---|
-| `opaque` | matériau | cube plein sans interstices ni trous | pierre, terre, bois plein | les 9 |
-| `emissive` | matériau | blocs qui émettent de la lumière | lave, minerais lumineux | les 9 |
-| `vegetation` | matériau | feuilles, blocs d'herbe, plantes feuillues | feuilles, hautes herbes | les 9 |
-| `dirt` | matériau | sol (blocs d'herbe inclus) | terre, bloc d'herbe, Rocky Dirt (également rock) | les 9 |
-| `sand` | matériau | famille du sable et du grès | sable, sable rouge, tous les grès (également rock) | les 9 |
-| `rock` | matériau | famille de la pierre (+ gravier, minerais, magma) | variantes de pierre, gravier, minerais | les 9 |
+| `opaque` | matériau | cube plein sans interstices ni trous | pierre, terre, bois plein | les 9 hooks Terrain / Liquid / Model |
+| `emissive` | matériau | blocs qui émettent de la lumière | lave, minerais lumineux | les 9 hooks Terrain / Liquid / Model |
+| `vegetation` | matériau | feuilles, blocs d'herbe, plantes feuillues | feuilles, hautes herbes | les 9 hooks Terrain / Liquid / Model |
+| `dirt` | matériau | sol (blocs d'herbe inclus) | terre, bloc d'herbe, Rocky Dirt (également rock) | les 9 hooks Terrain / Liquid / Model |
+| `sand` | matériau | famille du sable et du grès | sable, sable rouge, tous les grès (également rock) | les 9 hooks Terrain / Liquid / Model |
+| `rock` | matériau | famille de la pierre (+ gravier, minerais, magma) | variantes de pierre, gravier, minerais | les 9 hooks Terrain / Liquid / Model |
 | `slab` | forme | demi-blocs | dalles | hooks Model |
 | `stairs` | forme | escaliers et escaliers d'angle | escaliers | hooks Model |
 | `flat` | forme | plans (y compris les plans croisés) | hautes herbes, fleurs, cultures, toiles d'araignée | hooks Model |
@@ -85,10 +85,10 @@ Dans le pipeline model, les flags répondent à « que suis-je en train de regar
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05;   // rehausse les entités du monde, exclut la main
+        out.colour *= 1.05;   // lift world entities, exclude the hand
     }
     if (surface.flags.held) {
-        out.colour *= 1.15;   // éclaircit les objets tenus par le joueur local
+        out.colour *= 1.15;   // brighten the local player's held items
     }
     return out;
 }

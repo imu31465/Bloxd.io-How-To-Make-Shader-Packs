@@ -7,7 +7,7 @@ Cette page présente la référence de l’API v5 actuelle. La source principale
 | Page | Contenu |
 |---|---|
 | [Format du pack](pack-format.md) | tous les champs de `pack.json`, limites du chargeur, disposition de l'uniform |
-| [Hooks de shader](hooks.md) | comparatif des 9 hooks : signatures, cibles, conditions d'exécution |
+| [Hooks de shader](hooks.md) | 10 hooks plus le hook de texture de nuages : signatures, cibles, conditions d'exécution |
 | [Flags](flags.md) | les 14 champs de `BloxdFlags` |
 | [Structures](structures.md) | chaque champ de chaque structure (y compris les champs conditionnels) |
 | [Fonctions](functions.md) | toutes les signatures des fonctions par frame, par défaut et spéciales |
@@ -17,7 +17,7 @@ Cette page présente la référence de l’API v5 actuelle. La source principale
 | [Préprocesseur](preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Restrictions](restrictions.md) | limites du langage, identifiants réservés |
 | [Compatibilité](compatibility.md) | packs d'anciennes versions, revalidation des packs enregistrés |
-| [Catalogue de textures](texture-catalog.md) | 1 017 constantes nommées disponibles (recherchables) |
+| [Catalogue de textures](texture-catalog.md) | 1 018 constantes nommées disponibles (recherchables) |
 
 > API : 5 · État : Analyzed (reconstitué à partir de l’en-tête du moteur et du validateur)
 

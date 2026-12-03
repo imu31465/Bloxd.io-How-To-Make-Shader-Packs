@@ -6,7 +6,7 @@ Un guide non officiel sur les shader packs du renderer WebGPU de Bloxd.io — de
 
 - API actuelle : **5** (`pack.json` doit déclarer `apiVersion: 5`)
 - Cible : renderer WebGPU
-- Hooks de shader : 9 (Terrain / Liquid / Model × Vertex / Surface / Light)
+- Hooks de shader : 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus le hook de texture de nuages
 
 Nouveau avec les shader packs ? Commencez par [Premiers pas](getting-started/). Cherchez-vous une fonction de l'API ? Voir la [Référence API](api/).
 
@@ -29,8 +29,8 @@ Nouveau avec les shader packs ? Commencez par [Premiers pas](getting-started/). 
 
 ## Carte de la documentation
 
-- **[Premiers pas](getting-started/)** — vue d'ensemble, démarrage rapide, structure du pack, pack.json, les 9 hooks, variantes, validation, distribution.
-- **[Référence API](api/)** — la spécification systématique de la v5 : hooks, flags, structures d'entrée/sortie, toutes les fonctions, éclairage, API de textures, constantes, préprocesseur, restrictions, compatibilité, et le catalogue de 1,017 noms de textures.
+- **[Premiers pas](getting-started/)** — vue d'ensemble, démarrage rapide, structure du pack, pack.json, les 10 hooks, variantes, validation, distribution.
+- **[Référence API](api/)** — la spécification systématique de la v5 : hooks, flags, structures d'entrée/sortie, toutes les fonctions (ciel, nuages et bruit compris), éclairage, API de textures, constantes, préprocesseur, restrictions, compatibilité, et le catalogue de 1,018 noms de textures.
 - **[Guides](guides/)** — comment fonctionne l'éclairage, les ombres, l'eau, la nuit, le rendu des modèles, les performances, les concepts de réalisme.
 - **[Recettes](recipes/)** — exemples de code orientés objectif : couleurs, éclairage, émission, coordonnées, animation, liquides, sommets, maths, réalisme, shaders de modèle, effets d'enchantement.
 - **[Dépannage](troubleshooting/)** — résolution d'erreurs par symptôme : chargement, version d'API, compilation, validation, variantes, visuel, textures, éclairage, modèles, performances.
@@ -49,4 +49,4 @@ Chaque page indique la version de l’API qu’elle couvre et l’état de véri
 | Experimental | expérimental / non consolidé |
 | Historical | matériel d'une version passée |
 
-Les données brutes extraites du moteur (en-tête, registre, mesures) vivent dans les [Intérieurs du moteur](internals/) ; la méthodologie et les journaux qui les sous-tendent se suivent dans le [journal de recherche](internals/research-log.md).
+Les données brutes extraites du moteur (en-tête, registre, mesures) sont suivies dans [Intérieurs du moteur et recherche](internals/).

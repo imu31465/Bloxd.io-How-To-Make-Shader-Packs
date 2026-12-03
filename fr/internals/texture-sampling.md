@@ -43,7 +43,7 @@ Le code écrit pour le vrai atlas se compile et s'exécute toujours ici — il v
 
 ## L'échelle d'images d'animation
 
-Les textures animées (43 familles) avancent à intervalles fixes par famille (200 / 250 / 300 ms — la colonne intervalle du [catalogue de textures](../api/texture-catalog.md#familles-danimation-43-noms)). Passer un id de famille d'animation à `bloxdTexel` échantillonne l'image courante.
+Les textures animées (les noms marqués « anim » dans le [catalogue de textures](../api/texture-catalog.md)) avancent à intervalles fixes par famille (200–800 ms). Passer un id de famille d'animation à `bloxdTexel` échantillonne l'image courante.
 
 ## Réglages du sampler
 

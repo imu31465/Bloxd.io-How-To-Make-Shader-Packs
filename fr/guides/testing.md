@@ -1,10 +1,10 @@
 # Liste de vérification en jeu
 
-> API cible : 5 · Build cible : `bbb6l5` (2026-11-20, production et preprod) · État : Verified (porté à l'API actuelle — re-vérification sur appareil recommandée)
+> API cible : 5 · État : Verified (porté à l'API actuelle — re-vérification sur appareil recommandée)
 Une compilation réussie et un « bel aspect » sont deux choses différentes. Vérifiez dans cet ordre :
 
 1. **Chargement :** `pack.json` se trouve à la racine du ZIP. Juste après la sélection, `Ready. Reload the page to use it.` s'affiche et le pack devient actif **au rechargement de la page** ; confirmez ensuite `Ready to use`. Les packs enregistrés sont revalidés automatiquement au prochain chargement de page : chaque fois que l'en-tête de spec côté moteur est mis à jour, le contenu de l'en-tête est vérifié par empreinte (succès = reste tel quel / échec = affiché comme bloqué), donc un ancien pack cassé ne reste jamais silencieusement actif.
-2. **6 variantes :** aucune omission de gardes de types à travers strict / allow, éclairage activé / désactivé, terrain / liquide. Même si un jeu n'utilise que certaines conditions, les packs de distribution doivent assumer les 8.
+2. **8 variantes :** aucune omission de gardes de types à travers strict / allow × terrain / liquide / modèle / ciel. Même si un jeu n'utilise que certaines conditions, les packs de distribution doivent assumer les 8.
 3. **Jour :** aucune couleur cramée par matériau (herbe, pierre, sable, bois) ; répartition clair/sombre naturelle entre les dessus et les côtés.
 4. **Nuit :** comparez les mêmes matériaux tels qu'en plein jour, puis à l'ombre et près des torches. S'il ne reste que des faces éclairées, réglez l'atténuation d'exposition ; si tout est sombre, réglez la protection de lumière locale.
 5. **Eau :** regardez séparément de dessus, aux angles rasants, les rives, sous l'eau et de nuit. Le comportement de l'alpha et les looks sous-marins dépendent du compositing du jeu — ne jugez jamais d'un seul point de vue. Sous l'eau, le voile de définition liquide couvre tout devant (voir [Ce que les packs de shaders peuvent et ne peuvent pas faire](constraints.md#réalité-sous-marine)), donc les différences des packs se voient surtout en surface et sur le terrain à travers le voile.

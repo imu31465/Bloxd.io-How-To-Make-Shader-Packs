@@ -4,6 +4,7 @@
 
 La colonne **Nom** contient le nom de texture à utiliser. Par exemple, `grass_top` est référencé comme `bloxdTextureIdGrassTop`. La casse et les tirets bas ne sont pas distingués.
 
+La colonne **Notes** marque les deux familles de repliement. « anim (N frames) » signifie qu'échantillonner ce nom renvoie automatiquement l'image courante de l'animation — **n'écrivez jamais le suffixe d'image** (`lava0` est un alias connu avec un diagnostic dédié). « rotation family (4 copies) » signifie que la texture n'existe que comme emplacements pré-rotés — le nom désigne la racine et `bloxdTexel` réapplique la rotation. Exactement un nom (`radar_screen`) porte les deux notes.
 
 ## Le catalogue
 
@@ -420,6 +421,7 @@ La colonne **Nom** contient le nom de texture à utiliser. Par exemple, `grass_t
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |

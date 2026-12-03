@@ -12,7 +12,7 @@ Cette section conserve les changements, les étapes de migration et les API supp
 | v2 | [v2](v2.md) | Renommage des identifiants, `blockId` et accès à la profondeur de scène |
 | v3 | [v3](v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau` et hooks Liquid |
 | v4 | [v4](v4.md) | API de textures et restrictions des jeux strict |
-| **v5** | [v5](v5.md) | **Actuelle** — `BloxdFlags`, hooks Model et API d'éclairage et d'ombre |
+| **v5** | [v5](v5.md) | **Actuelle** — `BloxdFlags`, hooks Model, API d'éclairage et d'ombres, API ciel/nuages/bruit et la liste en jeu |
 
 ## Traitement des anciennes versions
 

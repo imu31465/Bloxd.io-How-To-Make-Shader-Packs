@@ -10,17 +10,18 @@ Le code du pack est validé et compilé en WGSL. Le WGSL d'un pack ne peut ni ex
 
 ## Ce que vous pouvez changer
 
-Un pack se branche sur le **pipeline en 3 étapes par face** du renderer. Les cibles de rendu se répartissent en trois programmes comptant **9 hooks** au total :
+Un pack se branche sur le **pipeline en 3 étapes par face** du renderer. Les cibles de rendu se répartissent en quatre programmes comptant **10 hooks** au total (plus le hook `bloxdCloudTexture` qui précalcule la texture de nuages) :
 
 | Cible | Hooks (Vertex / Surface / Light) | Ce qui est dessiné |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | Tous les blocs sauf l'eau et les modèles de blocs |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | L'eau |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modèles de blocs (dalles, escaliers, plantes), objets, joueurs, mobs, PNJ, armures, cosmétiques |
+| **Sky** | `bloxdSkyLight` | Le ciel « terre » (les skyboxes et le soleil, la lune et les étoiles n'ont pas de hook) |
 
-- **Possible** : modifier les couleurs, la transparence et l’émission ; ajuster l’éclairage (voir l’[API d’éclairage](../api/lighting.md)) ; échantillonner les textures avec `bloxdTexel` ; créer des effets par modèle avec `flags` ; animer les sommets (jeux allow uniquement)
-- **Impossible** : ajouter des textures personnalisées ; créer des effets de post-traitement comme le bloom ; générer une carte d’ombre personnalisée ou accéder à ses données de profondeur ; créer de véritables reflets (SSR) ; ou appliquer des shaders au ciel, aux nuages et au disque solaire lui-même
-- **Ombres** : `bloxdShadow()` fournit le facteur d’ombre solaire/lunaire calculé par le moteur, et `bloxdShadowDirection()` indique la direction de déplacement de la lumière qui projette l’ombre. `bloxdAirShadow(t)` évalue un point entre la caméra et le fragment. L’ancienne méthode d’occlusion voxel du ciel avec `skyLight` reste également disponible ([Guide des ombres](../guides/shadows.md))
+- **Possible** : modifier les couleurs, la transparence et l’émission ; ajuster l’éclairage (voir l’[API d’éclairage](../api/lighting.md)) ; échantillonner les textures avec `bloxdTexel` ; créer des effets par modèle avec `flags` ; ombrer le ciel et dessiner des nuages ([le hook Sky](hooks.md)) ; ajouter du détail procédural avec les fonctions de bruit ; animer les sommets (jeux allow uniquement)
+- **Impossible** : ajouter des textures personnalisées ; créer des effets de post-traitement comme le bloom ; générer une carte d’ombre personnalisée ou accéder à ses données de profondeur ; créer de véritables reflets terrain-terrain (SSR) ; ou appliquer des shaders aux skyboxes et au soleil, à la lune et aux étoiles eux-mêmes (la couleur du ciel « terre » et la couverture de nuages se règlent via le hook Sky)
+- **Ombres** : `bloxdShadow()` fournit le facteur d’ombre solaire/lunaire calculé par le moteur, et `bloxdShadowDirection()` indique la direction de déplacement de la lumière qui projette l’ombre. `bloxdAirShadow(t)` et `bloxdAirShadowSteps(offset, count)` évaluent des points entre la caméra et le fragment. L’ancienne méthode d’occlusion voxel du ciel avec `skyLight` reste également disponible ([Guide des ombres](../guides/shadows.md))
 
 ## Modes strict et allow
 

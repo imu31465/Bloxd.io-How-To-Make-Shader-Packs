@@ -1,6 +1,6 @@
 # Performance
 
-> API cible : 5 · Build cible : `bbb6l5` · État : Verified (pratique fondée sur la mesure)
+> API cible : 5 · État : Verified (pratique fondée sur la mesure)
 
 Les hooks des packs s'exécutent sur chaque fragment (tous les pixels de terrain / liquide / modèle), donc les choix de style déplacent sensiblement la fréquence d'images.
 
@@ -31,7 +31,7 @@ Les hooks des packs s'exécutent sur chaque fragment (tous les pixels de terrain
 3. **Utilisez les mips** — `bloxdTexel(id, uv, mipLevel + 1.0)` est une moyenne à résolution ¼ ([exemples pratiques](../api/texture-api.md#exemples-concrets))
 4. **Préférez les hooks de surface pour les retouches de couleur** — le hook light est l'étage final sur tous les pixels
 5. **Ajoutez le détail par incréments et comparez les FPS** ([tests](testing.md))
-6. **Les gardes `#ifdef` n'économisent pas l'exécution** — les variantes sont des unités de compilation ; les économies à l'exécution viennent des flags et de la distance
+6. **Les gardes `#ifdef` n'économisent pas l'exécution** — les 8 variantes sont des unités de compilation ; les économies à l'exécution viennent des flags et de la distance
 
 ## Mesure
 

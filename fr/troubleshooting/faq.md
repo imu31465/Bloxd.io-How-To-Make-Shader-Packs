@@ -30,7 +30,7 @@ Le jeu actuel n'accepte que `apiVersion: 5` ; les packs plus anciens sont désac
 
 ### Q. L'API changera-t-elle encore ?
 
-Les internals du moteur peuvent changer avec les mises à jour — chaque page nomme son build cible. Les packs sauvegardés se revalident automatiquement quand l'en-tête ou le registre change ([Compatibilité](../api/compatibility.md#revalidation-des-packs-sauvegardés--à-revérifier-)).
+Les internals du moteur peuvent changer avec les mises à jour — les pages qui dépendent de la structure interne sont regroupées sous la catégorie Intérieurs du moteur et recherche. Les packs sauvegardés se revalident automatiquement quand l'en-tête ou le registre change ([Compatibilité](../api/compatibility.md#revalidation-des-packs-enregistrés)).
 
 ### Q. Qu'en est-il des distributions « cinematic shader » ?
 
@@ -40,7 +40,7 @@ Une distribution communautaire « cinematic shader » que nous avons analysée s
 
 - Ceci est un guide non officiel et ne représente pas l'opinion des développeurs. L'API peut changer sans préavis
 - Créé avec l'aide d'une IA ; l'exactitude n'est pas garantie. Vérifiez par rapport au comportement réel en jeu
-- Les valeurs mesurées (ids de texture etc.) sont des instantanés de builds précis et changent entre builds ([les noms sont l'API](../api/texture-catalog.md#dérive-mesurée-cnty9--ab90qa))
+- Les valeurs mesurées (ids de texture etc.) sont des instantanés de builds précis et changent entre builds ([les noms sont l'API](../api/texture-catalog.md#comment-lire))
 
 ## Voir aussi
 

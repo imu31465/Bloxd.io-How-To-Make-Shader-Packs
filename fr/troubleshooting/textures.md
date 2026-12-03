@@ -52,7 +52,7 @@ La résolution de noms replie la casse et les `_`, donc `bloxdTextureId_grass_to
 ## Des ids bruts ont cassé après une mise à jour du jeu
 
 - **Cause** : **les ids sont des instantanés** — mesuré, 334 des 905 noms survivants ont changé d'id entre deux builds
-- **Correction** : écrivez `bloxdTextureIdLava`, pas `19` ([les noms sont l'API](../api/texture-catalog.md#dérive-mesurée-cnty9--ab90qa))
+- **Correction** : écrivez `bloxdTextureIdLava`, pas `19` ([les noms sont l'API](../api/texture-catalog.md#comment-lire))
 
 ## Voir aussi
 

@@ -1,6 +1,6 @@
 # pack.json (manifeste)
 
-> API cible : 5 · Build cible : `bbb6l5` (vérifié en production le 2026-11-20) · État : Verified
+> API cible : 5 · État : Verified
 
 `pack.json` est le manifeste du pack — exactement un objet JSON à la racine du zip.
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,8 +21,10 @@
 | `apiVersion` | nombre | requis | Doit être **exactement égal à `5`** (`===` strict). Une chaîne `"5"` ou tout autre type échoue, signalé avec l'orthographe JSON |
 | `name` | chaîne | requis | Non vide après suppression des espaces en début et fin. Affiché dans l'interface des réglages |
 | `author` | chaîne | optionnel | Peut être omis ; doit être une chaîne s'il est présent |
+| `description` | chaîne | optionnel | Peut être omise ; doit être une chaîne, non vide après suppression des espaces en début et fin, quand elle est présente |
+| `keepCircleShadows` | booléen | optionnel | Définissez `true` pour conserver les ombres circulaires traditionnelles même dans les packs qui utilisent l'API d'ombre ([Ombres](../guides/shadows.md)) |
 
-Tous les autres champs sont ignorés par le chargeur.
+Tout autre champ est ignoré par le chargeur.
 
 ## Ce qui se passe en cas d'incompatibilité de version
 

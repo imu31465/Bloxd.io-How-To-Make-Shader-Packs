@@ -1,6 +1,6 @@
 # Démarrage rapide
 
-> API cible : 5 · Build cible : `bbb6l5` (vérifié en production le 2026-11-20) · État : Verified
+> API cible : 5 · État : Verified
 
 Votre premier pack en cinq minutes.
 
@@ -53,4 +53,4 @@ Zippez le tout — voir [Distribution](distribution.md).
 
 - Ce que signifient les erreurs → [Dépannage](../troubleshooting/)
 - Comment écrire des hooks → [Hooks de shader](hooks.md)
-- Le gabarit complet à 9 hooks se trouve dans la page suivante, [Hooks de shader](hooks.md)
+- Le gabarit complet à 10 hooks se trouve dans la page suivante, [Hooks de shader](hooks.md)

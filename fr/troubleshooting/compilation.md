@@ -40,6 +40,7 @@ Erreurs qui passent la validation statique mais échouent en tant que WGSL, ou q
 ## Le pack est écarté à l'entrée en jeu / le contrôle sur appareil ne se termine jamais
 
 - **Cause** : le contrôle sur appareil a échoué, ou a atteint le délai impératif de 60 secondes (`skipped`) — courant sur les appareils peu puissants et les mondes lourds
+- **Vérification** : passez en revue les fuites de gardes de types à travers les 8 variantes ([Problèmes propres aux variantes](variants.md))
 - **Correction** : réduisez le travail lourd sur les sommets et les boucles complexes ; voir [Performance](performance.md)
 
 ## Voir aussi

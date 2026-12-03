@@ -9,8 +9,8 @@ Ce guide vous accompagne de la découverte des bases jusqu’aux tests et à la 
 3. [Démarrage rapide](quick-start.md) — votre premier pack en 5 minutes
 4. [Structure du pack](pack-structure.md) — contenu du zip et limites de taille
 5. [pack.json](manifest.md) — chaque champ du manifeste
-6. [Hooks de shader](hooks.md) — les rôles des 9 hooks
-7. [Variantes](variants.md) — les 6 variantes et les gardes de macros
+6. [Hooks de shader](hooks.md) — les rôles des 10 hooks et du hook de texture de nuages
+7. [Variantes](variants.md) — les 8 variantes et les gardes de macros
 8. [Validation](validation.md) — le contrôle de chargement en 3 étapes et les tests sur appareil
 9. [Distribution](distribution.md) — compression en zip et hygiène de publication
 

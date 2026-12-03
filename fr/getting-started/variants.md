@@ -1,21 +1,23 @@
 # Variantes et gardes
 
-> API cible : 5 · Build cible : `bbb6l5` (vérifié en production le 2026-11-20) · État : Analyzed
+> API cible : 5 · État : Analyzed
 
-## 6 variantes
+## 8 variantes
 
-Vous écrivez un seul corps de code, mais il doit compiler dans les **6 variantes** : `{strict, allow} × {terrain, liquid, model}`. Le chargeur valide les six au moment du chargement.
+Vous écrivez un seul corps de code, mais il doit compiler dans les **8 variantes** : `{strict, allow} × {terrain, liquid, model, sky}`. Le chargeur valide les huit au moment du chargement.
 
-L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes). L'état d'éclairage est désormais une question d'exécution pour [`bloxdLit()`](../api/lighting.md), et non plus une branche à la compilation.
+L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes, sur des axes différents). L'état d'éclairage est désormais une question d'exécution pour [`bloxdLit()`](../api/lighting.md), et non plus une branche à la compilation.
 
 | Variante | Exemple | Macros définies |
 |---|---|---|
 | `allow.terrain` | terrain dans un jeu allow | `BLOXD_ALPHA` |
 | `allow.liquid` | eau dans un jeu allow | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | modèles dans un jeu allow | `BLOXD_ALPHA` |
+| `allow.sky` | ciel dans un jeu allow | `BLOXD_ALPHA` |
 | `strict.terrain` | terrain dans un jeu strict | — |
 | `strict.liquid` | eau dans un jeu strict | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | modèles dans un jeu strict | — |
+| `strict.sky` | ciel dans un jeu strict | — |
 
 ## Directives conditionnelles
 
