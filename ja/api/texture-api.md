@@ -2,7 +2,7 @@
 
 > 対象API: 5 · 種別: 技術資料
 
-v4 から不変で、現在も同じ形で使える、ゲーム側テクスチャを読むAPIです。関数2種 + 名前付き定数ファミリー + 入力フィールド4個で構成されます。ヘッダー自身の一行要約: *"This face's texture. Compare with `bloxdTextureId*`."*
+ゲーム側テクスチャを読むAPIです。関数3種 + 名前付き定数ファミリー + 入力フィールド4個で構成されます。ヘッダー自身の一行要約: *"This face's texture. Compare with `bloxdTextureId*`."*
 
 ## bloxdTexel
 
@@ -63,6 +63,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **引数**: `bloxdTexel` と同じ (テクスチャID・UV・ミップレベル)
+- **戻り値**: `bloxdTexel` が読むテクセルとその周辺 3×3 の合計9サンプル
+- **使用可能なフック**: Surface / Light のみ
+
+`[(dy + 1) * 3 + dx + 1]` が `uv` から `dx`・`dy` テクセルオフセットした位置 (`dx` / `dy` は −1・0・1)、`[4]` が `uv` 自身です。近傍テクセルを1つずつ `bloxdTexel` で読む代わりに、1回の呼び出しでまとめて取得できます。
+
+隣接テクセルとの差を扱う表現 (テクセル単位の輪郭強調・明暗差によるディテールなど) に使えます。
 
 ## モデル独自のテクスチャ (textureId: 0)
 
@@ -239,6 +253,6 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ## 関連
 
-- **利用可能利用可能な名前の全一覧** → [テクスチャカタログ](texture-catalog.md)
+- **利用可能な名前の全一覧** → [テクスチャカタログ](texture-catalog.md)
 - レジストリの内部 (畳み込み規則、ドリフト) → [エンジン内部: Texture Registry](../internals/texture-registry.md)
 - サンプリングの生成コード → [エンジン内部: Texture Sampling](../internals/texture-sampling.md)
