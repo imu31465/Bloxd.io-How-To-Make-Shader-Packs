@@ -10,17 +10,18 @@ Pack code is validated and compiled as WGSL. WGSL pack code cannot execute JavaS
 
 ## What you can change
 
-A pack plugs into the renderer's **3-stage per-face pipeline**. The render targets split into three programs with a total of **9 hooks**:
+A pack plugs into the renderer's **3-stage per-face pipeline**. The render targets split into four programs with a total of **10 hooks** (plus the `bloxdCloudTexture` hook that bakes the cloud texture):
 
 | Target | Hooks (Vertex / Surface / Light) | What is drawn |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | All blocks except water and block models |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | Water |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Block models (slabs, stairs, plants), items, players, mobs, NPCs, armour, cosmetics |
+| **Sky** | `bloxdSkyLight` | The Earth sky (skyboxes and the sun, moon and stars are not hooked) |
 
-- **Can do**: change colors, transparency and emission; adjust lighting (the [Lighting API](../api/lighting.md)); sample textures with `bloxdTexel`; create per-model effects using `flags`; animate vertices (allow games only)
-- **Cannot do**: add custom textures; create post-processing effects such as bloom; generate a custom shadow map or access its depth data; create true reflections (SSR); or shade the sky, clouds, or sun disc themselves
-- **Shadows**: `bloxdShadow()` provides the sun/moon shadow factor calculated by the engine, and `bloxdShadowDirection()` gives the direction travelled by the shadow-casting light. `bloxdAirShadow(t)` evaluates a point between the camera and the fragment. The older voxel sky-occlusion method using `skyLight` is also available ([Shadow guide](../guides/shadows.md))
+- **Can do**: change colors, transparency and emission; adjust lighting (the [Lighting API](../api/lighting.md)); sample textures with `bloxdTexel`; create per-model effects using `flags`; shade the sky and draw clouds ([the Sky hook](hooks.md)); add procedural detail with the noise functions; animate vertices (allow games only)
+- **Cannot do**: add custom textures; create post-processing effects such as bloom; generate a custom shadow map or access its depth data; create true terrain-to-terrain reflections (SSR); or shade skyboxes and the sun, moon and stars themselves (the Earth sky's colour and cloud cover can be changed via the Sky hook)
+- **Shadows**: `bloxdShadow()` provides the sun/moon shadow factor calculated by the engine, and `bloxdShadowDirection()` gives the direction travelled by the shadow-casting light. `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` evaluate points between the camera and the fragment. The older voxel sky-occlusion method using `skyLight` is also available ([Shadow guide](../guides/shadows.md))
 
 ## strict and allow modes
 

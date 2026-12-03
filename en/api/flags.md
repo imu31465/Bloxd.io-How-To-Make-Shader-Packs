@@ -1,6 +1,6 @@
 # Flags (BloxdFlags)
 
-> Target API: 5 · Target build: `bbb6l5` (2026-11-20, production and preprod) · Status: Analyzed (restored verbatim from the live header)
+> Target API: 5 · Status: Analyzed (restored verbatim from the live header)
 
 v5 identifies faces with a named boolean struct. The v4 `blockFlags: u32` bitmask and its 6 `bloxdBlockFlag*` constants are gone.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | Field | Class | Meaning | Typical objects | Hooks |
 |---|---|---|---|---|
-| `opaque` | material | full cube without gaps or holes | stone, dirt, solid wood | all 9 |
-| `emissive` | material | blocks that emit light | lava, glowing ores | all 9 |
-| `vegetation` | material | leaves, grass blocks, leafy plants | leaves, tall grass | all 9 |
-| `dirt` | material | soil (grass blocks included) | dirt, grass block, Rocky Dirt (also rock) | all 9 |
-| `sand` | material | sand & sandstone family | sand, red sand, every sandstone (also rock) | all 9 |
-| `rock` | material | stone family (+ gravel, ores, magma) | stone variants, gravel, ores | all 9 |
+| `opaque` | material | full cube without gaps or holes | stone, dirt, solid wood | all 9 Terrain / Liquid / Model hooks |
+| `emissive` | material | blocks that emit light | lava, glowing ores | all 9 Terrain / Liquid / Model hooks |
+| `vegetation` | material | leaves, grass blocks, leafy plants | leaves, tall grass | all 9 Terrain / Liquid / Model hooks |
+| `dirt` | material | soil (grass blocks included) | dirt, grass block, Rocky Dirt (also rock) | all 9 Terrain / Liquid / Model hooks |
+| `sand` | material | sand & sandstone family | sand, red sand, every sandstone (also rock) | all 9 Terrain / Liquid / Model hooks |
+| `rock` | material | stone family (+ gravel, ores, magma) | stone variants, gravel, ores | all 9 Terrain / Liquid / Model hooks |
 | `slab` | shape | half blocks | slabs | Model hooks |
 | `stairs` | shape | stairs & corner stairs | stairs | Model hooks |
 | `flat` | shape | planes (incl. crossed planes) | tall grass, flowers, crops, cobwebs | Model hooks |

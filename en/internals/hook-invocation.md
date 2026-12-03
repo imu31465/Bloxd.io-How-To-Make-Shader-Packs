@@ -31,7 +31,7 @@ The splice architecture existed in the v2 renderer and stayed stable across v2 �
 - `BloxdLightIn` gained `diffuse` / `emissive`, and `bloxdShading()` rebuilds the material response ([Lighting](../api/lighting.md))
 - delivery of `localPosition` (`bloxdSpItemLocalPosition`), enchant inputs (`bloxdSpEnchant`) and `overlayColour` ([Model rendering](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (inverted)
-- the Model program joined the variant matrix (3 programs × 2 modes = 6 variants)
+- the Model program joined the variant matrix, and the Sky program drawing the Earth sky (`shaderPackSky` — the `bloxdSkyLight` hook) plus the cloud texture bake (`bloxdCloudTexture`) followed (4 programs × 2 modes = 8 variants). Skyboxes and the sun, moon and stars still draw without hooks
 
 ## What feeds BloxdLightIn (per field)
 

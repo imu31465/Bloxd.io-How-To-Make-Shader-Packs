@@ -40,6 +40,7 @@ Errors that pass static validation but fail as WGSL, or fail only in the browser
 ## Pack gets dropped on game join / the on-device check never finishes
 
 - **Cause**: the on-device check failed, or hit the 60-second forced timeout (`skipped`) — common on low-spec devices and heavy worlds
+- **Check**: review type-guard leaks across the 8 variants ([Variant-specific problems](variants.md))
 - **Fix**: reduce heavy vertex work and complex loops; see [Performance](performance.md)
 
 ## Related

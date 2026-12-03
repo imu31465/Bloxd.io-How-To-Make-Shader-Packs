@@ -1,6 +1,6 @@
 # Model issues
 
-> Target API: 5 · Target build: `bbb6l5` (2026-11-20, production and preprod) · Status: Analyzed (new v5 territory)
+> Target API: 5 · Status: Analyzed (new v5 territory)
 
 Issues around the new v5 Model hooks.
 

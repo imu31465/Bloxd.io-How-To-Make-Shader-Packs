@@ -1,21 +1,23 @@
 # Variants and guards
 
-> Target API: 5 · Target build: `bbb6l5` (verified in production and preprod 2026-11-20) · Status: Analyzed
+> Target API: 5 · Status: Analyzed
 
-## 6 variants
+## 8 variants
 
-You write one body of code, but it must compile in all **6 variants**: `{strict, allow} × {terrain, liquid, model}`. The loader validates all six at load time.
+You write one body of code, but it must compile in all **8 variants**: `{strict, allow} × {terrain, liquid, model, sky}`. The loader validates all eight at load time.
 
-The v4-and-earlier "lighting on/off" axis is gone (v4 had 8 variants). Lighting state is now a runtime question for [`bloxdLit()`](../api/lighting.md), not a compile-time branch.
+The v4-and-earlier "lighting on/off" axis is gone (v4 had 8 variants across different axes). Lighting state is now a runtime question for [`bloxdLit()`](../api/lighting.md), not a compile-time branch.
 
 | Variant | Example | Macros defined |
 |---|---|---|
 | `allow.terrain` | terrain in an allow game | `BLOXD_ALPHA` |
 | `allow.liquid` | water in an allow game | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | models in an allow game | `BLOXD_ALPHA` |
+| `allow.sky` | the sky in an allow game | `BLOXD_ALPHA` |
 | `strict.terrain` | terrain in a strict game | — |
 | `strict.liquid` | water in a strict game | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | models in a strict game | — |
+| `strict.sky` | the sky in a strict game | — |
 
 ## Conditionals
 

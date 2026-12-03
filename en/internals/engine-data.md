@@ -9,8 +9,8 @@ This page summarizes the API exposed to shader packs and the limits that matter 
 | Item | Specification |
 |---|---|
 | API version | `5` |
-| Hooks | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| Variants | 6 (allow / strict × terrain / liquid / model) |
+| Hooks | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus the `bloxdCloudTexture` cloud texture hook |
+| Variants | 8 (allow / strict × terrain / liquid / model / sky) |
 | Macros | `BLOXD_STRICT`, `BLOXD_ALPHA`, and `BLOXD_SCENE_DEPTH`. `BLOXD_LIGHTING` is not available |
 | Pack uniform | 80 bytes. See [Pack format](../api/pack-format.md) for field offsets |
 | Textures | Use named constants in the `bloxdTextureId<Name>` form. Never hard-code numeric IDs |
@@ -30,8 +30,11 @@ Place exactly one manifest at the ZIP root and save files as UTF-8. Duplicate pa
 
 ## Main API v5 features
 
-- `bloxdShadow()` and `bloxdAirShadow(t)` expose shadow information from sunlight and moonlight.
+- `bloxdShadow()` and `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` expose shadow information from sunlight and moonlight.
 - `bloxdShadowDirection()` returns the direction of the light casting the shadow.
+- The Sky hook `bloxdSkyLight` paints the Earth sky, and `bloxdCloudTexture` with the cloud texture functions draws the clouds; surface / light hooks can call `bloxdSky(direction)` for reflections.
+- The 8 noise functions (`bloxdValueNoise*` / `bloxdGradientNoise*`) build procedural detail.
+- `bloxdTexelNeighbourhood` reads a texel's surrounding 3×3 at once.
 - Set the optional `keepCircleShadows` field in `pack.json` to `true` to retain the traditional circular shadows while using the shadow API.
 - Check lighting at runtime with `bloxdLit()`; `BLOXD_LIGHTING` is not a supported macro.
 

@@ -1,6 +1,6 @@
 # What shader packs can and cannot do
 
-> Target API: 5 · Target build: `bbb6l5` (2026-11-20, production and preprod) · Status: Verified (ported to the current API — on-device re-check recommended)
+> Target API: 5 · Status: Verified
 
 The realism ceiling of shader packs in one page: what the current API reaches, what it fundamentally cannot, what is conditional, why the limits exist, and the closest substitutes. Scope a look here before building it.
 
@@ -10,7 +10,9 @@ The realism ceiling of shader packs in one page: what the current API reaches, w
 - **A full lighting rebuild** — the three `Light` hooks and the lighting API (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) expose the engine's own recipe as composable functions ([Lighting](../api/lighting.md))
 - **Sun- and moon-following shadows** — `bloxdShadow()` returns the engine-computed shadow factor; `bloxdAirShadow(t)` samples the shadow along the view ray, and `bloxdShadowDirection()` provides the light direction ([Shadows](shadows.md))
 - **Block-level occlusion effects** — `skyLight` can darken areas under trees and roofs, but this older technique does not rotate with the sun ([Shadows](shadows.md))
-- **Reading the game's own textures** — `bloxdTexel()` samples the block-texture atlas and model-owned textures exactly as the engine's sampler does ([Texture API](../api/texture-api.md))
+- **Reading the game's own textures** — `bloxdTexel()` samples the block-texture atlas and model-owned textures exactly as the engine's sampler does ([Texture API](../api/texture-api.md)); `bloxdTexelNeighbourhood()` reads the surrounding 3×3 at once
+- **Sky colour and clouds** — the Sky hook `bloxdSkyLight` paints the Earth sky, and `bloxdCloudTexture` with the cloud texture functions draws the clouds ([Shader hooks](../api/hooks.md)); for reflections, surface / light hooks can call `bloxdSky(direction)`
+- **Procedural detail** — the 8 noise functions (`bloxdValueNoise*` / `bloxdGradientNoise*`) are at your disposal ([Functions](../api/functions.md#sky-clouds-and-noise))
 - **Per-model effects** — `flags` tells you "this is a held item", "this is a dropped item", "this is a player", "this is a slab" ([Flags](../api/flags.md)); `localPosition` gives model-local coordinates ([Structures](../api/structures.md))
 - **Enchant glints and hurt-flash overlays** — `enchantTier` / `enchantColour` / `enchantSpeed` and `overlayColour` are readable and overridable ([Enchant effects](../recipes/enchant-effects.md))
 - **Time and animation** — `bloxdSeconds()`, world position, and the sun direction drive motion ([Time & animation](../recipes/animation.md))
@@ -21,15 +23,15 @@ The realism ceiling of shader packs in one page: what the current API reaches, w
 |---|---|
 | Custom shadow-map depth / pixel-accurate penumbra | The API exposes the engine-computed final shadow factor through `bloxdShadow()`, but not shadow-map depth or arbitrary occlusion queries. `bloxdAirShadow()` is blurred to whole blocks |
 | SSAO | No scene-depth access (only mesher-baked vertex AO; liquid-only depth is unusable for SSAO) |
-| SSR (reflections) | No scene color. Only pseudo looks blending sky color via fresnel |
+| SSR (reflections) | No scene color. `bloxdSky()` reads the sky's colour in any direction, so sky-derived reflections are close to real; terrain-on-terrain reflections remain pseudo |
 | Bloom / glare | No hook into post-processing |
 | Depth of field, chromatic aberration, grain | Full-screen post-processing required |
-| Volumetric light (god rays) | Same |
+| True volumetric light (god rays) | Rendering the scattering in the air needs full-screen post-processing. Approximate light shafts over terrain and water by sampling `bloxdAirShadow()` / `bloxdAirShadowSteps()` along the view ray ([Shadows](shadows.md)) |
 | Custom PBR maps (normal / roughness / metalness textures) | Packs cannot add textures of their own — the API only *reads* the game's existing textures via `bloxdTexel()`, and those are plain color textures with no PBR channels. A pseudo-PBR response can only be estimated from color luminance plus `flags` ([Texture API](../api/texture-api.md)) |
 | Underwater refraction | No scene color. Liquid-only depth (`bloxdOpaqueBehind()`) enables thickness absorption and bottom projection ([Making water look natural](water.md)) |
 | Underwater veil (blue tint) removal / change | The veil is an emissive fullscreen quad generated from the liquid block definition color/alpha the camera is in, drawn outside hook pipelines (frontmost), so packs can change neither its color nor density |
 | Direct underwater detection | No input indicates camera submersion, and fogStart / fogEnd / fogColour don't change underwater, so there is no reliable way to estimate underwater from fogAlpha etc. |
-| Changing the sky, clouds or the sun disc itself | Hooks run per-face on terrain / liquid / model geometry; the skybox is not part of any hook pipeline |
+| Changing skyboxes, the sun, moon and stars themselves | The Earth sky's colour and the cloud cover can be changed via the Sky hook, but skyboxes (`gloomy` / `interstellar`, …) and the sun, moon and stars drawn on top are not part of any hook pipeline |
 
 ## Conditional capabilities
 
@@ -45,7 +47,7 @@ Four inputs a "real" post-processing shader would need are structurally absent:
 1. **No scene color** — hooks run while each face is drawn; there is no framebuffer texture to read, so SSR, refraction and anything derived from "what is behind me" cannot be computed
 2. **No scene depth** — except the liquid-only `bloxdOpaqueBehind()` geometry probe; SSAO and shadow maps need a full depth buffer
 3. **No post-processing stage** — no hook runs after the frame is composed, so bloom, DOF, aberration, grain and god rays have no entry point
-4. **No sky access** — the skybox, clouds and sun disc are drawn outside the hook pipelines, and no input describes them beyond `bloxdSunDirection()`
+4. **No skybox or sun/moon/star access** — the Earth sky's colour comes via the Sky hook and any direction's sky colour via `bloxdSky()`, but the skyboxes themselves and the sun, moon and stars drawn on top sit outside the hook pipelines
 
 The underwater veil is a special case of the same structure: it is an emissive fullscreen quad drawn frontmost, generated from the liquid block definition the camera is inside — outside every hook pipeline.
 
@@ -53,7 +55,7 @@ The underwater veil is a special case of the same structure: it is an emissive f
 
 | Wanted | Closest pack-side approach |
 |---|---|
-| Reflections | Fresnel-weighted blend toward a sky-like color + sun glint ([Making water look natural](water.md)) |
+| Reflections | Fresnel-weighted blend toward `bloxdSky()`'s sky colour + sun glint ([Making water look natural](water.md)) |
 | PBR materials | Luminance-based specular/roughness estimation + `flags`-based material classes ([Colors](../recipes/colors.md), [Realism](../recipes/realism.md)) |
 | Bloom / glow | Emission output — genuinely additive glow, but per-face, not a post-process blur ([Emission](../recipes/emission.md)) |
 | Ambient occlusion | The mesher-baked vertex AO already in `surface.colour`; skyLight darkening doubles as large-scale AO ([Shadows](shadows.md)) |

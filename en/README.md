@@ -6,7 +6,7 @@ An unofficial guide to shader packs for the Bloxd.io WebGPU renderer — from cr
 
 - Current API: **5** (`pack.json` must declare `apiVersion: 5`)
 - Target: WebGPU renderer
-- Shader hooks: 9 (Terrain / Liquid / Model × Vertex / Surface / Light)
+- Shader hooks: 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus the cloud texture hook
 
 New to shader packs? Start with [Getting Started](getting-started/). Looking up the API? Start with [API Reference](api/).
 
@@ -29,8 +29,8 @@ New to shader packs? Start with [Getting Started](getting-started/). Looking up 
 
 ## Documentation map
 
-- **[Getting Started](getting-started/)** — overview, quick start, pack structure, pack.json, the 9 hooks, variants, validation, distribution.
-- **[API Reference](api/)** — the systematic v5 specification: hooks, flags, input/output structures, all functions, lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,017-name texture catalog.
+- **[Getting Started](getting-started/)** — overview, quick start, pack structure, pack.json, the 10 hooks, variants, validation, distribution.
+- **[API Reference](api/)** — the systematic v5 specification: hooks, flags, input/output structures, all functions (sky, clouds and noise included), lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,018-name texture catalog.
 - **[Guides](guides/)** — how lighting works, shadows, water, night, model rendering, performance, realism concepts.
 - **[Recipes](recipes/)** — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, vertices, math, realism, model shaders, enchant effects.
 - **[Troubleshooting](troubleshooting/)** — symptom-driven error resolution: loading, API version, compilation, validation, variants, visual, texture, lighting, model, performance.
@@ -49,4 +49,4 @@ Each page notes the API version it covers and the status of its supporting infor
 | Experimental | Experimental / unsettled |
 | Historical | Material for a past version |
 
-Raw engine-extracted data (header, registry, measurements) lives in [Engine Internals](internals/); the methodology and logs behind it are tracked in the [research log](internals/research-log.md).
+Raw engine-extracted data (header, registry, measurements) is tracked in [Engine Internals & Research](internals/).

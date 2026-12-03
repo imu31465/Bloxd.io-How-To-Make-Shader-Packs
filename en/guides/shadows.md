@@ -9,7 +9,7 @@ Two eras of shadow-making: the classic `skyLight` recipe (works on every build s
 | Effect | Possible? | How |
 |---|---|---|
 | Real sun-following shadows (blocks, players, mobs, items) | ◎ | `bloxdShadow()` — [the real shadow API](#the-real-shadow-api-API v5) |
-| Light shafts / god rays through the air | ◎ | `bloxdAirShadow(t)` sampled along the view ray |
+| Light shafts / god rays through the air | ◎ | `bloxdAirShadow(t)` sampled along the view ray, or `bloxdAirShadowSteps(offset, count)` averaging many samples in one call (offset clamped 0–1, count 1–2²⁴) |
 | Sun-accurate shading direction for your own math | ◎ | `bloxdShadowDirection()` |
 | The old blob shadows under players kept alongside real shadows | ◎ | `pack.json` → `"keepCircleShadows": true` |
 | Darken under trees/roofs without the shadow API (older builds) | ◎ | `skyLight` lift inversion + threshold cut (below) |

@@ -1,6 +1,6 @@
 # Quick start
 
-> Target API: 5 · Target build: `bbb6l5` (verified in production and preprod 2026-11-20) · Status: Verified
+> Target API: 5 · Status: Verified
 
 Your first pack in five minutes.
 
@@ -53,4 +53,4 @@ Zip it up — see [Distribution](distribution.md).
 
 - What errors mean → [Troubleshooting](../troubleshooting/)
 - How to write hooks → [Shader hooks](hooks.md)
-- The full 9-hook template is in the next page, [Shader hooks](hooks.md)
+- The full 10-hook template is in the next page, [Shader hooks](hooks.md)

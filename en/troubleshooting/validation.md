@@ -12,13 +12,13 @@ Static-validation (analyzer, stage 1) errors — mostly reserved names, the stri
 ## "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
 
 - **Cause**: an identifier starting with `bloxd` (case-insensitive)
-- **Fix**: rename (e.g. `packTint`). Only the 9 hook names are allowed
+- **Fix**: rename (e.g. `packTint`). Only the hook names (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) are allowed
 - **Prevention**: prefix your own names with `pack` / `my` etc.
 
 ## "bloxdPackInputs isn't part of the bloxd_ header"
 
 - **Cause**: referencing the uniform directly
-- **Fix**: use it via the header functions ([Pack format](../api/pack-format.md#per-frame-uniform-bloxdpackinputs))
+- **Fix**: use it via the header functions ([Pack format](../api/pack-format.md#pack-uniform))
 
 ## "... reaches bloxdTexel, which only surface and light hooks can use."
 

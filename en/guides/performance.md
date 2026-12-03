@@ -1,6 +1,6 @@
 # Performance
 
-> Target API: 5 · Target build: `bbb6l5` (2026-11-20, production and preprod) · Status: Verified (measurement-based practice)
+> Target API: 5 · Status: Verified (measurement-based practice)
 
 Pack hooks run on every fragment (all pixels of terrain / liquid / model), so style choices move frame rate significantly.
 
@@ -31,7 +31,7 @@ Pack hooks run on every fragment (all pixels of terrain / liquid / model), so st
 3. **Use mips** — `bloxdTexel(id, uv, mipLevel + 1.0)` is a ¼-resolution average ([worked examples](../api/texture-api.md#worked-examples))
 4. **Prefer surface hooks for color tweaks** — the light hook is the all-pixels final stage
 5. **Add detail incrementally and compare FPS** ([testing](testing.md))
-6. **`#ifdef` guards don't save runtime** — variants are compile units; runtime savings come from flags and distance
+6. **`#ifdef` guards don't save runtime** — the 8 variants are compile units; runtime savings come from flags and distance
 
 ## Measuring
 

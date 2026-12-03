@@ -22,6 +22,7 @@ Place `pack.json` at the root of the ZIP archive. It must be a JSON object.
 | `apiVersion` | number | Yes | Set the numeric value `5`. A string is not accepted |
 | `name` | string | Yes | A non-empty name after trimming surrounding whitespace |
 | `author` | string | No | Author name |
+| `description` | string | No | Pack description; a non-empty string when present |
 | `keepCircleShadows` | boolean | No | Set to `true` to retain the traditional circular shadows while using the shadow API |
 
 ## Loader limits
@@ -49,7 +50,7 @@ The pack uniform is 80 bytes and is bound at `@group(3) @binding(0)`.
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-The minimum uniform binding size is 80 bytes. The other bindings in group 3 are the scene-depth texture for liquid variants and the `bloxdSpTextureLayers` storage buffer.
+The minimum uniform binding size is 80 bytes. The other bindings in group 3 are the scene-depth texture for liquid variants, the noise texture (`bloxdNoiseTexture` with `bloxdNoiseSampler`), the cloud textures (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`), and the `bloxdSpTextureLayers` storage buffer. All of these are bound by the engine; packs cannot declare them.
 
 ## Related
 

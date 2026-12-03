@@ -9,8 +9,8 @@ Build your first shader pack by following the guide from the basics through test
 3. [Quick start](quick-start.md) — your first pack in 5 minutes
 4. [Pack structure](pack-structure.md) — zip contents and size limits
 5. [pack.json](manifest.md) — every manifest field
-6. [Shader hooks](hooks.md) — the roles of the 9 hooks
-7. [Variants](variants.md) — the 6 variants and macro guards
+6. [Shader hooks](hooks.md) — the roles of the 10 hooks and the cloud texture hook
+7. [Variants](variants.md) — the 8 variants and macro guards
 8. [Validation](validation.md) — the 3-stage load check and on-device testing
 9. [Distribution](distribution.md) — zipping and release hygiene
 

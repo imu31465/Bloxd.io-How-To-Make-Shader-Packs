@@ -1,6 +1,6 @@
 # Pack structure
 
-> Target API: 5 · Target build: `bbb6l5` (2026-11-20, production and preprod) · Status: Verified
+> Target API: 5 · Status: Verified
 
 ## Distribution format
 

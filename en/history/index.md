@@ -12,7 +12,7 @@ This section preserves the changes, migration steps, and removed APIs from versi
 | v2 | [v2](v2.md) | Identifier renames, `blockId`, and scene-depth access |
 | v3 | [v3](v3.md) | `blockFlags`, `bloxdPi` / `bloxdTau`, and liquid hooks |
 | v4 | [v4](v4.md) | Texture API and strict-game restrictions |
-| **v5** | [v5](v5.md) | **Current** — `BloxdFlags`, Model hooks, lighting API, and shadow API |
+| **v5** | [v5](v5.md) | **Current** — `BloxdFlags`, Model hooks, lighting API, shadow API, Sky/cloud/noise API, and the in-game listing |
 
 ## How older versions are handled
 

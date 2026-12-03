@@ -43,7 +43,7 @@ Code written for the real atlas still compiles and runs here — it just sees wh
 
 ## The animation frame ladder
 
-Animated textures (43 families) advance at fixed per-family intervals (200 / 250 / 300 ms — the interval column in the [texture catalog](../api/texture-catalog.md#animation-families-43-names)). Passing an animation-family id to `bloxdTexel` samples the current frame.
+Animated textures (the names marked "anim" in the [texture catalog](../api/texture-catalog.md)) advance at fixed per-family intervals (200–800 ms). Passing an animation-family id to `bloxdTexel` samples the current frame.
 
 ## Sampler settings
 

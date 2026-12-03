@@ -1,6 +1,6 @@
 # Recipes
 
-Goal-oriented code examples. The "how it works" side lives in [Guides](../guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 6 variants (strict × terrain / liquid / model).
+Goal-oriented code examples. The "how it works" side lives in [Guides](../guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky).
 
 ## Map
 
@@ -18,4 +18,4 @@ Goal-oriented code examples. The "how it works" side lives in [Guides](../guides
 | [Model shaders](model-shaders.md) | v5 — held items, skins, plant sway |
 | [Enchant effects](enchant-effects.md) | v5 — removing, boosting, recoloring the glint |
 
-> Target API: 5 · Target build: `bbb6l5` (verified in production and preprod 2026-11-20) · Status: Verified (v5 ports of the original recipes — still verify with in-game compilation before distributing)
+> Target API: 5 · Status: Verified (v5 ports of the original recipes — still verify with in-game compilation before distributing)

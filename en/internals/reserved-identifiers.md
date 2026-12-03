@@ -30,7 +30,7 @@ All 42 new symbols come from the engine's sun/moon shadow implementation, which 
 
 ## The pack-level rule
 
-Broader than this namespace: **everything matching `/^bloxd/i` (case-insensitive)**. Only the 9 hook function names may be declared ([Validation errors](../troubleshooting/validation.md)).
+Broader than this namespace: **everything matching `/^bloxd/i` (case-insensitive)**. Only the hook function names `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` and `bloxdSkyLight` / `bloxdCloudTexture` may be declared ([Validation errors](../troubleshooting/validation.md)).
 
 `bloxdTextureId`-prefixed identifiers resolve as texture names with their dedicated error family ([Texture issues](../troubleshooting/textures.md)).
 

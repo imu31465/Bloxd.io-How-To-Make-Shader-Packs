@@ -7,7 +7,7 @@ This page documents the current API v5. The primary source for API definitions i
 | Page | Contents |
 |---|---|
 | [Pack format](pack-format.md) | every `pack.json` field, loader limits, uniform layout |
-| [Shader hooks](hooks.md) | 9-hook comparison: signatures, targets, run conditions |
+| [Shader hooks](hooks.md) | 10 hooks plus the cloud texture hook: signatures, targets, run conditions |
 | [Flags](flags.md) | all 14 `BloxdFlags` fields |
 | [Structures](structures.md) | every field of every struct (incl. conditional fields) |
 | [Functions](functions.md) | all frame/default/special function signatures |

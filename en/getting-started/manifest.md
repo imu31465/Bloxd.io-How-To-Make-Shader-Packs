@@ -1,6 +1,6 @@
 # pack.json (manifest)
 
-> Target API: 5 · Target build: `bbb6l5` (verified in production and preprod 2026-11-20) · Status: Verified
+> Target API: 5 · Status: Verified
 
 `pack.json` is the pack manifest — exactly one JSON object at the zip root.
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,8 +21,10 @@
 | `apiVersion` | number | required | Must **exactly equal `5`** (strict `===`). A string `"5"` or any other type fails, reported with the JSON spelling |
 | `name` | string | required | Non-empty after trimming. Shown in the settings UI |
 | `author` | string | optional | May be omitted; must be a string if present |
+| `description` | string | optional | May be omitted; must be a string, non-empty after trimming, when present |
+| `keepCircleShadows` | boolean | optional | Set to `true` to retain the traditional circular shadows even in packs that use the shadow API ([Shadows](../guides/shadows.md)) |
 
-All other fields are ignored by the loader.
+Every other field is ignored by the loader.
 
 ## What happens on version mismatch
 

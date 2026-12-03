@@ -2,7 +2,7 @@
 
 > Target API: 5 · Status: Verified
 
-Problems that occur in only some of the 6 variants (`strict|allow` × `terrain|liquid|model`). v5 removed the lighting axis (the old `BLOXD_LIGHTING`) and the loader validates **all 6 variants at once** on load.
+Problems that occur in only some of the 8 variants (`strict|allow` × `terrain|liquid|model|sky`). v5 removed the lighting axis (the old `BLOXD_LIGHTING`) and the loader validates **all 8 variants at once** on load.
 
 ## Loads only in non-strict games / dropped in strict
 
@@ -37,9 +37,9 @@ Problems that occur in only some of the 6 variants (`strict|allow` × `terrain|l
 - **Cause**: out of scope before v5; now requires `bloxdModel*` hooks
 - **Fix**: define `bloxdModelSurface` / `bloxdModelLight` ([Models guide](../guides/models.md))
 
-## About the 6-variant validation
+## About the 8-variant validation
 
-The loader validates **all 6 variants at once** at load (the lighting axis is no longer compiled separately). Even if a game uses only some conditions, distributed packs must anticipate all six.
+The loader validates **all 8 variants at once** at load (the lighting axis is no longer compiled separately). Even if a game uses only some conditions, distributed packs must anticipate all eight.
 
 | Variant | Macros defined |
 |---|---|
