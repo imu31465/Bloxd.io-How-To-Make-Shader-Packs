@@ -22,6 +22,7 @@
 | `apiVersion` | number | 是 | 设置数字 `5`。不接受字符串 |
 | `name` | string | 是 | 去除首尾空格后非空的名称 |
 | `author` | string | 否 | 作者名称 |
+| `description` | string | 否 | 包描述；存在时须为去除首尾空格后非空的字符串 |
 | `keepCircleShadows` | boolean | 否 | 设置为 `true` 时，使用阴影 API 的同时保留传统圆形阴影 |
 
 ## 加载器限制
@@ -49,7 +50,7 @@
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变体使用的场景深度纹理，以及 `bloxdSpTextureLayers` 存储缓冲区。
+uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变体使用的场景深度纹理、噪声纹理 (`bloxdNoiseTexture` 与 `bloxdNoiseSampler`)、云纹理 (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`)，以及 `bloxdSpTextureLayers` 存储缓冲区。这些均由引擎绑定，包不能声明。
 
 ## 相关页面
 

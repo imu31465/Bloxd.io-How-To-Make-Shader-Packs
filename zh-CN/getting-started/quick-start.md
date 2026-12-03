@@ -1,6 +1,6 @@
 # 快速开始
 
-> 目标API: 5 · 目标构建: `bbb6l5` (2026-11-20 生产与preprod确认) · 状态: Verified
+> 目标API: 5 · 状态: Verified
 
 五分钟做出你的第一个包。
 
@@ -53,4 +53,4 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 
 - 错误的含义 → [故障排查](../troubleshooting/)
 - 怎么写钩子 → [着色器钩子](hooks.md)
-- 完整的 9 钩子模板在下一页 [着色器钩子](hooks.md)
+- 完整的 10 钩子模板在下一页 [着色器钩子](hooks.md)

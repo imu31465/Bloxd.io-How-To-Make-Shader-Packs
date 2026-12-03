@@ -2,11 +2,11 @@
 
 > 目标 API：5 · 类型：技术参考
 
-标头函数一览。纹理 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) 连同 `bloxdOpaqueBehind` 在[纹理 API](texture-api.md) 中讲述。
+标头提供的全部函数。纹理 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) 连同特殊函数 `bloxdOpaqueBehind` 一并在[纹理 API](texture-api.md) 中详述。
 
 ## 帧函数 (整帧同值)
 
-标头注释: *「These functions return the same value for the entire frame.」* 它们读取 `bloxdPackInputs` uniform，因此也可从 vertex 钩子和模块级函数调用。
+标头自身的注释: *「These functions return the same value for the entire frame.」* 它们读取 `bloxdPackInputs` uniform，因此也可从 vertex 钩子和模块级函数调用。
 
 ### bloxdEyePosition
 
@@ -15,8 +15,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **返回**: 相机的渲染位置
-- **可调用处**: 全部 9 个钩子 + 模块作用域
-- **用途**: 视线向量 (`normalize(l.position - bloxdEyePosition())`)、边缘光、距离
+- **可调用处**: 全部钩子 + 模块级函数
+- **用途**: 视线向量 (`normalize(l.position - bloxdEyePosition())`)、边缘光、距离计算
 
 ### bloxdRenderOffset
 
@@ -24,9 +24,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **返回**: 整数方块偏移；**渲染位置 + 该偏移 = 世界位置**
-- 随玩家移动而变化 (使渲染位置保持在 0,0,0 附近)
-- `bloxdWorldPosition()` 内部使用它
+- **返回**: 以整数方块计的偏移量。**渲染位置 + 该偏移 = 世界位置**
+- **含义**: 随玩家移动而变化；是让渲染位置保持在 0,0,0 附近的机制
+- **用途**: `bloxdWorldPosition()` 内部读取它
 
 ### bloxdSunDirection
 
@@ -34,12 +34,21 @@ fn bloxdRenderOffset() -> vec3i
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **返回**: 世界朝向下指向太阳的单位向量；**没有太阳时为零向量**
+- **返回**: 指向太阳的单位向量 (世界朝向)；**没有太阳时为零向量**
 - **事实**:
-  - **月亮永远在 `-bloxdSunDirection()`** (引擎把它放在太阳的反侧)
-  - **切勿把零向量传给 `normalize`** — 用 `dot(d, d) < 1e-8` 守卫并回退到常量方向
-  - 当前构建没有昼夜循环；一次会话中太阳、月亮和星星都不移动 (只有不透明度切换)。默认大地天空中太阳位于 `(−0.56, 0.81, −0.18)` 附近 (仰角 ≈ 54°)
-- **用途**: 色温、光照方向、太阳门控、拟似月光
+  - **月亮永远在 `-bloxdSunDirection()` 的方向上** (引擎把月亮放在太阳的正对面)
+  - **切勿把零向量喂给 `normalize`** — 用 `dot(d, d) < 1e-8` 检测太阳缺席，并回退到常量方向
+  - 游戏没有内置昼夜循环；游戏进行中太阳、月亮和星星从不移动 (可见性只是不透明度设置)。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)
+- **用途**: 色温、光照方向、阳光照射判定、拟似月光
+
+### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **返回**: 投下 `bloxdShadow` 阴影的光的传播方向单位向量 (世界朝向)。白天来自太阳 (或天空盒)，夜晚来自月亮。**绝不朝上** (太阳位于地平线上时为 0)
+- **用途**: 让光与影方向保持一致的照明 — [阴影](../guides/shadows.md)
 
 ### bloxdSeconds
 
@@ -47,9 +56,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **返回**: 页面加载以来的秒数 (不回绕 — f32 在最初 4.5 小时内保持亚毫秒精度)
+- **返回**: 页面加载以来的秒数
+- **精度**: 作为 f32，最初 4.5 小时内为亚毫秒精度
 - **用途**: 动画；以 `bloxdSeconds() % period` 实现循环计时
-- **注意**: 与 v2 的 `bloxdTime()` (在 3600s 回绕) 不同，它不回绕
+- **注意**: 与 v2 的 `bloxdTime()` (在 3600 s 处回绕) 不同，它从不回绕
 
 ### bloxdLit
 
@@ -84,8 +94,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **返回**: `position + vec3f(bloxdRenderOffset())`
-- **注意**: f32 精度限制意味着远处坐标可能不精确 (标头: *「with possible f32 inaccuracy」*)
+- **参数**: 一个渲染位置
+- **返回**: 世界位置 (`position + vec3f(bloxdRenderOffset())`)
+- **注意**: f32 精度有限，远处的坐标可能带有误差 (标头注释: *「with possible f32 inaccuracy」*)
 
 ### bloxdFragmentBlockPosition — 未写入文档但仍在注入
 
@@ -93,15 +104,15 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 ```
 
-该函数**已不在有文档的标头里** (v4 时还在)，但引擎仍接受并定义它：
+该函数**已不在有文档的标头里** (v4 及更早还在)，但引擎仍接受它并继续注入定义：
 
 - **验证器**: 仍在现行签名表中，因此任何钩子 (包括 vertex 钩子) 里的调用都能通过名称验证
 - **运行时**: 代码生成器仍向 terrain/liquid 模块与两个 model 程序注入定义 — terrain/liquid 用 `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`；model 管线用 1/64 方块偏移，对放置的方块模型吸附到其单元格
 - **告诫**: 作为未写入文档的内部实现，它可能在将来版本中不加通知地消失 — 连续位置请用 `bloxdWorldPosition()`，「这是哪个方块」请用 `flags` (从标头移除的经过见[版本历史: v5](../history/v5.md))
 
-为 v4 编写并调用它的包仍可工作；新包不应采用。
+为 v4 编写并调用它的包仍可工作。请不要在新代码中采用它。
 
-## 默认函数 (引擎行为)
+## 默认函数 (引擎自身的行为)
 
 ### bloxdDefaultVertex
 
@@ -129,6 +140,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 字面意思就是「套用引擎配方，再把加了 emission 的结果蒙上雾」。
 
+### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+按引擎绘制的方式，从游戏的天空设置 (`luminance` 到 `tint`) 计算 `sky.position` 处大地天空的颜色。自制天空时，从这个返回值出发再覆盖颜色即可 ([着色器钩子: Sky 钩子](hooks.md#sky-钩子-bloxdskylight))。
+
 ## 光照配方函数
 
 引擎自己的光照配方，以可调用的 WGSL 记录 — 可单独组合或覆盖各阶段。说明与流程图: [光照](lighting.md)。
@@ -142,39 +161,91 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 ## 阴影函数
 
-`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。这两个函数会**注入每个包编译后的模块**（与 `bloxdFragmentBlockPosition` 一样），并记录在验证器的函数表里，但不属于可读头文件正文。
+`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps` 这三个函数会**注入每个包编译后的模块** (与 `bloxdFragmentBlockPosition` 一样)，并记录在验证器的函数表里，但不属于可读头文件正文。
 
 ### bloxdShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdShadow() -> f32
-\u0060\u0060\u0060
+```
 
 - **返回值**: 到达此片元的阳光或月光 — **阴影中为 0，被照到为 1** — *API v5 新增*
-- 谁投下阴影: **方块、玩家、生物和物品**（第一人称手持物被有意排除——身体转动时会自己遮住自己）
-- 行为（逐字来自验证器说明）:
+- 谁投下阴影: **方块、玩家、生物和物品** (引擎还排除了第一人称手持物——转身时你所在的身体会遮住它)
+- 行为 (逐字来自验证器说明):
   - 随太阳/月亮落下、或面转向背离光，渐变到 0
-  - **\u0060flags.emissive\u0060 面上为 1**（自发光的面没有阴影）
-  - 光沿 \u0060bloxdShadowDirection()\u0060 传播，所以没有太阳的天空下也有阴影
+  - **`flags.emissive` 面上为 1** (自发光的面没有阴影)
+  - 光沿 `bloxdShadowDirection()` 传播，所以没有太阳的天空下也有阴影
 - **可调用**: surface / light 钩子
-- 配方: \u0060let sun = mix(shadowColour, litColour, bloxdShadow());\u0060 — 见[阴影](../guides/shadows.md)
+- 配方: `let sun = mix(shadowColour, litColour, bloxdShadow());` — 见[阴影](../guides/shadows.md)
 
 ### bloxdAirShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdAirShadow(t: f32) -> f32
-\u0060\u0060\u0060
+```
 
-- **返回值**: 与 \u0060bloxdShadow()\u0060 相同，但在**相机 (t = 0) 与此片元 (t = 1) 之间的点**上求值 — *API v5 新增* — 用于光柱
-- 特性（逐字来自验证器说明）:
-  - **只有方块投下**（玩家和生物不投），**模糊到整个方块**
-  - \u0060t\u0060 被钳制到 0–1
-- 配方: 沿视线采样多个 \u0060t\u0060 并累加 — [阴影](../guides/shadows.md)
+- **返回值**: 与 `bloxdShadow()` 相同，但在**相机 (t = 0) 与此片元 (t = 1) 之间的点**上求值 — *API v5 新增* — 用于光柱与体积光线
+- 特性 (逐字来自验证器说明):
+  - **只有方块投下** (玩家和生物不投)，**模糊到整个方块**
+  - `t` 被钳制到 0–1
+- 配方: 沿视线采样多个 `t` 并累加 — [阴影](../guides/shadows.md)
 
-### bloxdShadowDirection
+### bloxdAirShadowSteps
 
-它在概念上属于阴影函数，但位于可读头中 — 参见[帧函数](#bloxdshadowdirection)。
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **返回值**: `i = 0 到 count - 1` 的 `bloxdAirShadow((i + offset) / count)` 的平均值，**一次调用完成** — 光柱的简写写法
+- 参数钳制 (逐字来自验证器说明): `offset` 钳制到 0–1，`count` 钳制到 1 到 2²⁴
+- **可调用**: surface / light 钩子
+- 配方: 把视线分成 `count` 步，让一次 `bloxdAirShadowSteps` 调用完成采样 — 比多次调用 `bloxdAirShadow` 更简洁
+
+## 天空、云与噪声
+
+### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **返回**: 某个方向上天空的颜色 — 例如用于反射。大地天空的游戏中即 `bloxdSkyLight` 返回的颜色，有天空盒的游戏中即天空盒的颜色。它包含大地天空的小太阳圆盘，但不包含叠绘在天空上的太阳、月亮、星星与雾 (UI 预览中为白天的单色)
+- **注意**: `bloxdSkyLight` 会 discard 的地方，调用方也会 discard
+- **可调用处**: surface / light 钩子 (**`bloxdSkyLight` 自身除外**) 及这些钩子调用的函数
+
+### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **含义**: 设置这个天空像素被云覆盖的程度，从 0 (晴朗，默认) 到 1；以最后一次调用为准。星星、太阳和月亮只透过留下的晴朗部分显示
+- **可调用处**: 仅 Sky 钩子 (经 `bloxdSky` 调用时没有任何作用)
+
+### 噪声函数 (8)
+
+标头提供读取噪声纹理的噪声函数 (`bloxdNoiseTexture` / `bloxdNoiseSampler` — 由引擎绑定)。可从任何钩子与模块级函数调用：
+
+| 函数 | 签名 | 特性 |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | 平滑值噪声；4 个独立通道 (各 0–1)；x、y 均每 256 重复 |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | 整数坐标处的随机值 (256 级)；廉价哈希；每 256 重复 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D 值噪声；x、y、z 均每 256 重复 |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | 一次读取得到 `bloxdValueNoise2d(p).x` 及其斜率 (d/dx, d/dy) |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | 单纯形 (梯度) 噪声，以 0.5 为中心，0–1；沿斜向约每 209 重复 |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | 以 period (两个分量都 > 0) 为周期平铺的 2D 单纯形；2 个独立通道；无缝循环 |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D 单纯形；斜向最短重复约 34 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D 单纯形；把时间放在 z、w 的圆上可得无缝 2D 循环 |
+
+### 云纹理读取 (3)
+
+读取由 `bloxdCloudTexture` 钩子定义的云纹理 (未定义则不可用)：
+
+| 函数 | 签名 | 职责 |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 云纹理在该纹素处的值 (环绕) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 到最近的异类纹素的带符号距离，以纹素计 (封顶 ±16) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | 只统计前方纹素的 `bloxdCloudSignedDistance` — 朝该方向步进时可跳过接下来的 `|r| - 1` 步 |
 
 ## 特殊函数
 
@@ -186,11 +257,13 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **返回**: `BloxdOpaqueBehind` (`hit: bool`、`position: vec3f`、`distance: f32`)
 - **可调用处**: 仅 surface / light 钩子 (深度纹理仅限 FRAGMENT)
-- **守卫**: `#ifdef BLOXD_SCENE_DEPTH` (液体变体中定义)
-- **含义**: 该片段背后的不透明面 (透过水看到的地形)；天空时 `hit == false`
+- **守卫**: 用 `#ifdef BLOXD_SCENE_DEPTH` 包裹 (液体变体中定义)
+- **含义**: 该片段背后的不透明表面 (透过水看到的地形)；天空时 `hit == false`
 - **自 v2 改名**: `found` → `hit`
-- **深入**: [版本历史: v3](../history/v3.md) 与[引擎内部](../internals/rendering-pipeline.md)
+- **深入**: [版本历史: v3](../history/v3.md) 的「bloxdOpaqueBehind 的精确实现」一节与[引擎内部](../internals/rendering-pipeline.md)
 
 ## 相关
 
-- [光照](lighting.md) · [纹理 API](texture-api.md) · [包格式](pack-format.md)
+- 光照函数的用法与顺序 → [光照](lighting.md)
+- 纹理函数 → [纹理 API](texture-api.md)
+- `bloxdPackInputs` uniform 布局 → [包格式](pack-format.md)

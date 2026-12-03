@@ -29,7 +29,7 @@
 
 ## 包级规则
 
-比该命名空间更宽: **一切匹配 `/^bloxd/i` (不区分大小写) 者**。只有 9 个钩子函数名可以声明 ([验证错误](../troubleshooting/validation.md))。
+比该命名空间更宽: **一切匹配 `/^bloxd/i` (不区分大小写) 者**。只有钩子函数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` 与 `bloxdSkyLight` / `bloxdCloudTexture` 可以声明 ([验证错误](../troubleshooting/validation.md))。
 
 `bloxdTextureId` 前缀的标识符解析为纹理名称，拥有专属的错误族 ([纹理问题](../troubleshooting/textures.md))。
 

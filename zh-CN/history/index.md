@@ -12,7 +12,7 @@
 | v2 | [v2](v2.md) | 标识符重命名、`blockId` 和场景深度访问 |
 | v3 | [v3](v3.md) | `blockFlags`、`bloxdPi` / `bloxdTau` 和 Liquid 钩子 |
 | v4 | [v4](v4.md) | 纹理 API 和 strict 游戏限制 |
-| **v5** | [v5](v5.md) | **当前版本** — `BloxdFlags`、Model 钩子、光照 API 和阴影 API |
+| **v5** | [v5](v5.md) | **当前版本** — `BloxdFlags`、Model 钩子、光照 API、阴影 API、天空/云/噪声 API 与游戏内包列表 |
 
 ## 旧版本的处理方式
 

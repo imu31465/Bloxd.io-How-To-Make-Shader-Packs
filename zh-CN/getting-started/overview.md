@@ -10,17 +10,18 @@ Bloxd.io 着色器包只改变游戏 **WebGPU 渲染器**的画面观感。包�
 
 ## 你能改变什么
 
-包接入渲染器的**逐面 3 阶段管线**。渲染目标分为三个程序，共 **9 个钩子**：
+包接入渲染器的**逐面 3 阶段管线**。渲染目标分为四个程序，共 **10 个钩子** (外加烘焙云纹理的 `bloxdCloudTexture` 钩子)：
 
 | 目标 | 钩子 (Vertex / Surface / Light) | 绘制内容 |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 水与方块模型以外的所有方块 |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 水 |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 方块模型 (台阶、楼梯、植物)、物品、玩家、生物、NPC、盔甲、外观装饰 |
+| **Sky** | `bloxdSkyLight` | 大地天空 (天空盒与太阳、月亮、星星不在钩子之列) |
 
-- **可以实现**：修改颜色、透明度和自发光；调整光照（见[光照 API](../api/lighting.md)）；使用 `bloxdTexel` 采样纹理；通过 `flags` 创建逐模型效果；移动顶点（仅限 allow 游戏）
-- **无法实现**：添加自定义纹理；创建泛光等后期处理效果；生成自定义阴影贴图或直接读取其深度数据；实现真实反射（SSR）；直接对天空、云或太阳圆盘本身应用着色器
-- **阴影**：`bloxdShadow()` 提供引擎计算的太阳/月亮阴影系数，`bloxdShadowDirection()` 返回投射阴影的光线行进方向。`bloxdAirShadow(t)` 可评估摄像机与当前片元之间某一点的阴影。旧的 `skyLight` 体素天空遮蔽方法也仍可使用（见[阴影指南](../guides/shadows.md)）
+- **可以实现**：修改颜色、透明度和自发光；调整光照（见[光照 API](../api/lighting.md)）；使用 `bloxdTexel` 采样纹理；通过 `flags` 创建逐模型效果；对天空着色并绘制云（见 [Sky 钩子](hooks.md)）；用噪声函数添加程序化细节；移动顶点（仅限 allow 游戏）
+- **无法实现**：添加自定义纹理；创建泛光等后期处理效果；生成自定义阴影贴图或直接读取其深度数据；实现地形间的真实反射（SSR）；直接对天空盒及太阳、月亮、星星本身应用着色器（大地天空的颜色与云量可经 Sky 钩子修改）
+- **阴影**：`bloxdShadow()` 提供引擎计算的太阳/月亮阴影系数，`bloxdShadowDirection()` 返回投射阴影的光线行进方向。`bloxdAirShadow(t)` 与 `bloxdAirShadowSteps(offset, count)` 可评估摄像机与当前片元之间的点。旧的 `skyLight` 体素天空遮蔽方法也仍可使用（见[阴影指南](../guides/shadows.md)）
 
 ## strict 与 allow 模式
 

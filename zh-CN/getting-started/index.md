@@ -9,8 +9,8 @@
 3. [快速开始](quick-start.md) — 5 分钟做出你的第一个包
 4. [包结构](pack-structure.md) — zip 内容与大小限制
 5. [pack.json](manifest.md) — manifest 的每个字段
-6. [着色器钩子](hooks.md) — 9 个钩子的职责
-7. [变体](variants.md) — 6 种变体与宏守卫
+6. [着色器钩子](hooks.md) — 10 个钩子与云纹理钩子的职责
+7. [变体](variants.md) — 8 种变体与宏守卫
 8. [验证](validation.md) — 三阶段加载检查与实机测试
 9. [分发](distribution.md) — 打 zip 与发布卫生
 

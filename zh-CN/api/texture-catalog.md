@@ -4,6 +4,7 @@
 
 **名称**列给出了要使用的纹理名称。例如，`grass_top` 应通过 `bloxdTextureIdGrassTop` 引用。大小写和下划线不作区分。
 
+**备注**列标出两个折叠族。「anim (N frames)」表示采样该名称会自动返回当前动画帧 — **切勿写帧号后缀** (`lava0` 是有专属诊断的已知别名)。「rotation family (4 copies)」表示该纹理只以预旋转槽位存在 — 名称指向根名称，`bloxdTexel` 会重新应用旋转。同时带两条备注的名称只有一个 (`radar_screen`)。
 
 ## 目录
 
@@ -420,6 +421,7 @@
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |

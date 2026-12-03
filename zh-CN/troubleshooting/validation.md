@@ -12,13 +12,13 @@
 ## 「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」
 
 - **原因**: 出现了以 `bloxd` 开头的标识符 (不区分大小写)
-- **修复**: 改名 (如 `packTint`)。只有 9 个钩子名被允许
+- **修复**: 改名 (如 `packTint`)。只有钩子名 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) 被允许
 - **预防**: 给自己的名称加 `pack` / `my` 等前缀
 
 ## 「bloxdPackInputs isn't part of the bloxd_ header」
 
 - **原因**: 直接引用了该 uniform
-- **修复**: 经标头函数使用 ([包格式](../api/pack-format.md#逐帧-uniform-bloxdpackinputs))
+- **修复**: 经标头函数使用 ([包格式](../api/pack-format.md#包-uniform))
 
 ## 「... reaches bloxdTexel, which only surface and light hooks can use.」
 

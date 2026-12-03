@@ -1,6 +1,6 @@
 # 预处理器
 
-> 目标API: 5 · 目标构建: `bbb6l5` · 状态: Analyzed (从现行验证器复原)
+> 目标API: 5 · 状态: Analyzed (从现行验证器复原)
 
 条件编译只支持 `#define NAME` (不带值) / `#ifdef` / `#ifndef` / `#else` / `#endif`。`#` 须在行首 (函数体内也可以)。宏名匹配不区分大小写；`#ifdef` 的名称写错时，错误消息会列出官方集合。
 
@@ -19,11 +19,13 @@
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-terrain / liquid / model 的差异是**独立程序，不是宏** — `#ifdef BLOXD_TERRAIN` 并不存在。
+terrain / liquid / model / sky 的差异是**独立程序，不是宏** — `#ifdef BLOXD_TERRAIN` 并不存在。
 
 ## 已移除的宏
 

@@ -1,24 +1,58 @@
 # 阴影
 
 > 目标 API：5 · 类型：技术参考
-> **API v5 起**：新增了真实的太阳阴影 API — `bloxdShadow()`（0–1 的阴影因子；方块、玩家、生物、物品都会投影并跟随太阳）、`bloxdAirShadow(t)`（用于光柱）、`bloxdShadowDirection()`（光线行进方向）。pack.json 的 `keepCircleShadows` 还能选择保留旧圆形团影。详见[函数](../api/functions.md)。
 
+阴影制作的两个时代：经典的 `skyLight` 配方 (自 v4 起在任何构建上都有效)，以及 API v5 加入的**真实太阳/月亮阴影** (`bloxdShadow()`)。在当前构建上做新包时，优先用真实方案。
 
-着色器包里做出「阴影」的三种方式，以及它们的极限。
-
-## 能 / 不能
+## 能 / 不能 (API v5 起)
 
 | 效果 | 可行? | 做法 |
 |---|---|---|
-| 树下/屋檐下明确压暗 (投影式) | ◎ | `skyLight` 提升逆变换 + 阈值切割 (见下) |
-| 阴影实时跟随方块编辑 | ◎ | LightEngine 立即重算 — 自动的 |
-| 阴影偏冷 / 向阳偏暖 | ◎ | 双色偏移 |
-| 随太阳和月亮移动的阴影 | ◎ | `bloxdShadow()` |
-| 读取阴影贴图深度 | ✕ | API 只提供最终阴影因子，不提供深度数据。 |
-| 物理半影 | ✕ | 受体素分辨率 BFS 扩散所限 |
-| 实时 AO (SSAO) | ✕ | 只有烘焙进顶点色的 AO |
+| 随太阳移动的真实阴影 (方块、玩家、生物、物品) | ◎ | `bloxdShadow()` — [真实阴影 API](#真实阴影-api-api-v5) |
+| 空气中的光柱 / 上帝光 | ◎ | 沿视线采样 `bloxdAirShadow(t)`，或用 `bloxdAirShadowSteps(offset, count)` 一次调用平均大量采样 (offset 钳制在 0–1，count 为 1–2²⁴) |
+| 自定义光照计算所需的精确太阳方向 | ◎ | `bloxdShadowDirection()` |
+| 真实阴影之外保留玩家脚下的旧圆形团影 | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| 不用阴影 API 压暗树下/屋檐下 (较老构建) | ◎ | `skyLight` 提升逆变换 + 阈值切割 (见下) |
+| 阴影实时跟随方块编辑 | ◎ | 两套系统都会立即重算 — 自动的 |
+| 阴影偏冷 / 向阳偏暖 | ◎ | 由 `bloxdShadow()` 混合的双色偏移 |
+| 阴影贴图深度访问 / 自定义投影 | ✕ | 引擎的阴影体不是包的输入；只有最终的 0-1 因子是 |
+| 物理半影 | △ | 方块阴影按整块模糊；天空体素路线受 BFS 限制 |
 
-## skyLight 是一张体素阴影贴图
+## 真实阴影 API (API v5)
+
+三组新增把「阴影」从光照技巧变成了一等输入：
+
+- **`bloxdShadow() -> f32`** —— 到达该片段的阳光或月光：阴影中 0，被照到 1。方块、玩家、生物与物品都会投下这种阴影 (第一人称手持物被有意排除)。太阳/月亮落下或面背向光源时衰减到 0；`flags.emissive` 面上恒为 1。
+- **`bloxdAirShadow(t: f32) -> f32`** —— 同一束光，在相机 (t = 0) 与该片段 (t = 1) 之间的一点上采样。只有方块投影 (按整块模糊) —— 为光柱而生。
+- **`bloxdShadowDirection() -> vec3f`** —— 投影光的行进方向 (白天太阳、夜晚月亮、其余情况为默认天空的太阳；`y` 永不超过 0)。为此 uniform 增长到了 80 字节 ([包格式](../api/pack-format.md))。
+
+最简的白天配方：
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+光柱：沿视线在几个点上采样 `bloxdAirShadow` 并累计被照亮的比例，再散射进雾里：
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**：当游戏投射实体太阳阴影、且你的包着色器调用了 `bloxdShadow()` 时，引擎默认丢弃玩家和生物脚下的旧圆形团影 (否则会与真实阴影叠加)。在 `pack.json` 中设置 `"keepCircleShadows": true` 可两者都保留。
+
+## skyLight 是一张体素阴影贴图 (经典配方)
 
 `l.skyLight` 不只是亮度参数。网格生成器的 LightEngine 计算 Minecraft 风格的**「该处能否看到天空」体素遮蔽数据 — 即一张阴影贴图**：
 
@@ -58,12 +92,14 @@ let lit = sunL * sky;
 
 旋钮: **面积** = `shTh` (0.93→半径 1.5 / 0.87→2 / 0.80→3 / 0.67→5)；**边缘柔度** = `shSoft`；**影芯暗度** = 最低环境光与天空散射光的两点偏移；傍晚长影 ≈ `thEff = shTh + 0.10 * (1 - clamp(sunDir.y, 0.0, 1.0))`。
 
-## `skyLight` 方案的限制
+**在当前构建上，你可以改用 `bloxdShadow()` 给整个配方设门**，替代阈值切割 —— 天空体素路线仍适合风格化的半调阴影，或在想为所有构建保留一条代码路径时作为后备。
 
-- 这一限制只适用于旧的 `skyLight` 方法：它以**上方天空**为基准，**不会随太阳转动**。当前 API 的 `bloxdShadow()` 可以跟随太阳或月亮。
+## 诚实的极限
 
-- 像素级旋转阴影在当前 API 之外 ([达不到的表现](constraints.md))
+- 天空体素路线以**上方天空**为基准，因此**不随太阳转动** (柔边来自 BFS 扩散) —— 会转动的是 `bloxdShadow()`
+- 引擎的阴影体并不公开 —— 包拿到的是最终的 0-1 因子，永远不是阴影贴图本身
+- 像素级半影仍够不到：`bloxdAirShadow` 按整块模糊，天空体素路线受 BFS 扩散上限限制
 
 ## 相关
 
-- [写实系配方](../recipes/realism.md) (完整投影阴影配方) · [光照内部](../internals/lighting-internals.md) · [调试技巧](debugging.md)
+- [函数：阴影函数](../api/functions.md) · [写实系配方](../recipes/realism.md) (经典投影阴影配方) · [光照内部](../internals/lighting-internals.md) · [调试技巧](debugging.md)

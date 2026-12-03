@@ -1,21 +1,23 @@
 # 变体与守卫
 
-> 目标API: 5 · 目标构建: `bbb6l5` (2026-11-20 生产与preprod确认) · 状态: Analyzed
+> 目标API: 5 · 状态: Analyzed
 
-## 6 种变体
+## 8 种变体
 
-你写一份代码，但它必须在全部 **6 种变体**中编译通过: `{strict, allow} × {terrain, liquid, model}`。加载器在加载时验证全部六种。
+你写一份代码，但它必须在全部 **8 种变体**中编译通过: `{strict, allow} × {terrain, liquid, model, sky}`。加载器在加载时验证全部八种。
 
-v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光照状态现在是 [`bloxdLit()`](../api/lighting.md) 的运行时问题，不再是编译期分支。
+v4 及更早的「光照开/关」轴已不复存在 (v4 曾在不同的轴上有 8 种变体)。光照状态现在是 [`bloxdLit()`](../api/lighting.md) 的运行时问题，不再是编译期分支。
 
 | 变体 | 示例 | 定义的宏 |
 |---|---|---|
 | `allow.terrain` | allow 游戏中的地形 | `BLOXD_ALPHA` |
 | `allow.liquid` | allow 游戏中的水 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | allow 游戏中的模型 | `BLOXD_ALPHA` |
+| `allow.sky` | allow 游戏中的天空 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict 游戏中的地形 | — |
 | `strict.liquid` | strict 游戏中的水 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict 游戏中的模型 | — |
+| `strict.sky` | strict 游戏中的天空 | — |
 
 ## 条件编译
 

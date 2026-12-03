@@ -1,6 +1,6 @@
 # 标志 (BloxdFlags)
 
-> 目标API: 5 · 目标构建: `bbb6l5` · 状态: Analyzed (从现行标头逐字复原)
+> 目标API: 5 · 状态: Analyzed (从现行标头逐字复原)
 
 v5 以具名布尔结构体标识面。v4 的 `blockFlags: u32` 位掩码及其 6 个 `bloxdBlockFlag*` 常量已被移除。
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | 字段 | 类别 | 含义 | 典型对象 | 钩子 |
 |---|---|---|---|---|
-| `opaque` | 材质 | 无缝隙无孔洞的完整方块 | 石头、泥土、实心木 | 全部 9 个 |
-| `emissive` | 材质 | 发光方块 | 岩浆、发光矿石 | 全部 9 个 |
-| `vegetation` | 材质 | 树叶、草方块、叶状植物 | 树叶、高草 | 全部 9 个 |
-| `dirt` | 材质 | 土壤 (含草方块) | 泥土、草方块、Rocky Dirt (同时也是岩石) | 全部 9 个 |
-| `sand` | 材质 | 沙与砂岩一族 | 沙子、红沙、各种砂岩 (同时也是岩石) | 全部 9 个 |
-| `rock` | 材质 | 石头一族 (+ 砂砾、矿石、岩浆) | 各类石头、砂砾、矿石 | 全部 9 个 |
+| `opaque` | 材质 | 无缝隙无孔洞的完整方块 | 石头、泥土、实心木 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `emissive` | 材质 | 发光方块 | 岩浆、发光矿石 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `vegetation` | 材质 | 树叶、草方块、叶状植物 | 树叶、高草 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `dirt` | 材质 | 土壤 (含草方块) | 泥土、草方块、Rocky Dirt (同时也是岩石) | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `sand` | 材质 | 沙与砂岩一族 | 沙子、红沙、各种砂岩 (同时也是岩石) | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `rock` | 材质 | 石头一族 (+ 砂砾、矿石、岩浆) | 各类石头、砂砾、矿石 | 全部 9 个 Terrain / Liquid / Model 钩子 |
 | `slab` | 形状 | 半砖 | 台阶 | Model 钩子 |
 | `stairs` | 形状 | 楼梯与转角楼梯 | 楼梯 | Model 钩子 |
 | `flat` | 形状 | 平面 (含交叉平面) | 高草、花、作物、蜘蛛网 | Model 钩子 |

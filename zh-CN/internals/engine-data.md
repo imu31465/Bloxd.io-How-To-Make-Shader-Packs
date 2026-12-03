@@ -9,8 +9,8 @@
 | 项目 | 规格 |
 |---|---|
 | API 版本 | `5` |
-| 钩子 | 9 个（Terrain / Liquid / Model × Vertex / Surface / Light） |
-| 变体 | 6 种（allow / strict × terrain / liquid / model） |
+| 钩子 | 10 个（Terrain / Liquid / Model × Vertex / Surface / Light + Sky），另有 `bloxdCloudTexture` 云纹理钩子 |
+| 变体 | 8 种（allow / strict × terrain / liquid / model / sky） |
 | 宏 | `BLOXD_STRICT`、`BLOXD_ALPHA`、`BLOXD_SCENE_DEPTH`。不提供 `BLOXD_LIGHTING` |
 | 包 uniform | 80 字节。字段偏移见[包格式](../api/pack-format.md) |
 | 纹理 | 使用 `bloxdTextureId<Name>` 形式的具名常量。不要固定使用数字 ID |
@@ -30,9 +30,12 @@ ZIP 根目录必须且只能放置一个清单文件，所有文件均使用 UTF
 
 ## API v5 的主要功能
 
-- `bloxdShadow()` 和 `bloxdAirShadow(t)` 提供太阳光与月光产生的阴影信息。
+- `bloxdShadow()` 和 `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` 提供太阳光与月光产生的阴影信息。
 - `bloxdShadowDirection()` 返回投射阴影的光线方向。
-- 将 `pack.json` 中可选的 `keepCircleShadows` 字段设为 `true)，即可在使用阴影 API 时保留传统圆形阴影。
+- Sky 钩子 `bloxdSkyLight` 绘制地球天空，`bloxdCloudTexture` 与云纹理函数负责绘制云；surface / light 钩子可调用 `bloxdSky(direction)` 做反射。
+- 8 个噪声函数 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 构建程序化细节。
+- `bloxdTexelNeighbourhood` 一次读取纹素周边的 3×3。
+- 将 `pack.json` 中可选的 `keepCircleShadows` 字段设为 `true`，即可在使用阴影 API 时保留传统圆形阴影。
 - 使用 `bloxdLit()` 在运行时判断光照是否启用；不支持 `BLOXD_LIGHTING` 宏。
 
 ## 相关页面

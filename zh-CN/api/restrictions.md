@@ -1,6 +1,6 @@
 # 限制与保留名称
 
-> 目标API: 5 · 目标构建: `bbb6l5` · 状态: Verified (v4 实测限制在 v5 上逐字节复验一致)
+> 目标API: 5 · 状态: Verified
 
 包可以写什么，以及完整的名称保留规则。
 
@@ -14,7 +14,7 @@
 
 ## 禁止 / 注意
 
-- **不得直接使用纹理**: 不能声明 `texture_*` / `sampler` 类型；图集读取只能经 [`bloxdTexel`](texture-api.md)。*「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
+- **不得直接使用纹理**: 不能声明 `texture_*` / `sampler` 类型；图集读取只能经 [`bloxdTexel`](texture-api.md)，噪声经噪声函数，云经云纹理钩子。*「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
 - **strict 中禁止 `discard`** — 用 `#ifndef BLOXD_STRICT` 包裹
 - `@attributes` / `enable` / `requires` / `override` 被禁止 — 没有 `enable f16;`，因此**没有 f16 类型**
 - 没有 `@builtin`，故 `fragCoord` / `vertex_index` 不可触达
@@ -29,11 +29,11 @@
 
 ### bloxd 前缀 (总则)
 
-**所有匹配 `/^bloxd/i` (不区分大小写) 的标识符均为保留。** 唯一例外是 9 个钩子函数名。
+**所有匹配 `/^bloxd/i` (不区分大小写) 的标识符均为保留。** 唯一例外是钩子函数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`、`bloxdSkyLight` 和 `bloxdCloudTexture`。
 
 验证器原文，逐字：
 
-> *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」*
+> *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.」*
 
 ### bloxdSp* 命名空间 (46 个符号)
 
@@ -53,7 +53,8 @@
 
 ## 实际会看到的诊断
 
-- *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」*
+- *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.」*
+- *「X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky.」* (在 Sky 钩子之外设置云量)
 - *「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
 - *「X reaches bloxdTexel, which only surface and light hooks can use.」*
 - *「X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH.」*

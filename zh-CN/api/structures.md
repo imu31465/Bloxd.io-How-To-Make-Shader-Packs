@@ -1,8 +1,8 @@
 # 输入与输出结构体
 
-> 目标API: 5 · 目标构建: `bbb6l5` · 状态: Analyzed (从现行标头逐字复原)
+> 目标API: 5 · 状态: Analyzed (从现行标头逐字复原)
 
-包可读写的结构体共七个。每个字段都列在下面 (`#ifdef` 字段为条件存在)。完整标头见[引擎内部](../internals/engine-header.md)。
+包可读写的结构体共九个。每个字段都列在下面 (`#ifdef` 字段为条件存在)。完整标头见[引擎内部](../internals/engine-header.md)。
 
 ## BloxdVertexIn (vertex 钩子输入)
 
@@ -26,7 +26,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -135,9 +135,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+## BloxdSkyIn (Sky 钩子输入)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `position` | `vec3f` | 大地天空上的渲染位置 (远处) |
+| `direction` | `vec3f` | 从相机指向 `position` 的单位向量 |
+| `screenPosition` | `vec2f` | 当前像素的屏幕坐标 (左上角起、以像素计) |
+| `luminance` | `f32` | 曝光 (大于 0)；越低越亮 |
+| `turbidity` | `f32` | 浑浊度 (雾霭程度)；越高越朦胧 |
+| `rayleigh` | `f32` | 空气散射；越高色彩越饱和 |
+| `yCameraOffset` | `f32` | 观看天空的视点在相机下方多少个方块 |
+| `tint` | `vec3f` | 与天空相乘的 RGB 颜色 |
+| `fogColour` / `fogAlpha` | — | 钩子之后叠加在天空上的雾 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | 钩子之后叠加的太阳、月亮和星星的不透明度 (隐藏时为 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | 游戏的光照颜色，含义与 `BloxdLightIn` 在被照亮方块上的相同 |
+
+## BloxdSky (Sky 钩子输出)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `colour` | `vec3f` | 天空的 RGB 输出 (雾与抖动之前) |
 
 ## BloxdOpaqueBehind (特殊函数返回值)
 

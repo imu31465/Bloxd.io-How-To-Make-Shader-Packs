@@ -18,8 +18,8 @@
 3. [快速开始](getting-started/quick-start.md) — 5 分钟做出你的第一个包
 4. [包结构](getting-started/pack-structure.md) — zip 内容与大小限制
 5. [pack.json](getting-started/manifest.md) — manifest 的每个字段
-6. [着色器钩子](getting-started/hooks.md) — 9 个钩子的职责
-7. [变体](getting-started/variants.md) — 6 种变体与宏守卫
+6. [着色器钩子](getting-started/hooks.md) — 10 个钩子与云纹理钩子的职责
+7. [变体](getting-started/variants.md) — 8 种变体与宏守卫
 8. [验证](getting-started/validation.md) — 三阶段加载检查与实机测试
 9. [分发](getting-started/distribution.md) — 打 zip 与发布卫生
 
@@ -40,17 +40,18 @@ Bloxd.io 着色器包只改变游戏 **WebGPU 渲染器**的画面观感。包�
 
 ### 你能改变什么
 
-包接入渲染器的**逐面 3 阶段管线**。渲染目标分为三个程序，共 **9 个钩子**：
+包接入渲染器的**逐面 3 阶段管线**。渲染目标分为四个程序，共 **10 个钩子** (外加烘焙云纹理的 `bloxdCloudTexture` 钩子)：
 
 | 目标 | 钩子 (Vertex / Surface / Light) | 绘制内容 |
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 水与方块模型以外的所有方块 |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 水 |
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 方块模型 (台阶、楼梯、植物)、物品、玩家、生物、NPC、盔甲、外观装饰 |
+| **Sky** | `bloxdSkyLight` | 大地天空 (天空盒与太阳、月亮、星星不在钩子之列) |
 
-- **可以实现**：修改颜色、透明度和自发光；调整光照（见[光照 API](api/lighting.md)）；使用 `bloxdTexel` 采样纹理；通过 `flags` 创建逐模型效果；移动顶点（仅限 allow 游戏）
-- **无法实现**：添加自定义纹理；创建泛光等后期处理效果；生成自定义阴影贴图或直接读取其深度数据；实现真实反射（SSR）；直接对天空、云或太阳圆盘本身应用着色器
-- **阴影**：`bloxdShadow()` 提供引擎计算的太阳/月亮阴影系数，`bloxdShadowDirection()` 返回投射阴影的光线行进方向。`bloxdAirShadow(t)` 可评估摄像机与当前片元之间某一点的阴影。旧的 `skyLight` 体素天空遮蔽方法也仍可使用（见[阴影指南](guides/shadows.md)）
+- **可以实现**：修改颜色、透明度和自发光；调整光照（见[光照 API](api/lighting.md)）；使用 `bloxdTexel` 采样纹理；通过 `flags` 创建逐模型效果；对天空着色并绘制云（见 [Sky 钩子](getting-started/hooks.md)）；用噪声函数添加程序化细节；移动顶点（仅限 allow 游戏）
+- **无法实现**：添加自定义纹理；创建泛光等后期处理效果；生成自定义阴影贴图或直接读取其深度数据；实现地形间的真实反射（SSR）；直接对天空盒及太阳、月亮、星星本身应用着色器（大地天空的颜色与云量可经 Sky 钩子修改）
+- **阴影**：`bloxdShadow()` 提供引擎计算的太阳/月亮阴影系数，`bloxdShadowDirection()` 返回投射阴影的光线行进方向。`bloxdAirShadow(t)` 与 `bloxdAirShadowSteps(offset, count)` 可评估摄像机与当前片元之间的点。旧的 `skyLight` 体素天空遮蔽方法也仍可使用（见[阴影指南](guides/shadows.md)）
 
 ### strict 与 allow 模式
 
@@ -102,6 +103,7 @@ URL 参数或 localStorage 中残留的渲染器覆盖项会让包拒绝启动 �
 ---
 
 ## 快速开始
+> 目标API: 5 · 状态: Verified
 
 五分钟做出你的第一个包。
 
@@ -154,12 +156,13 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 
 - 错误的含义 → [故障排查](troubleshooting/)
 - 怎么写钩子 → [着色器钩子](getting-started/hooks.md)
-- 完整的 9 钩子模板在下一页 [着色器钩子](getting-started/hooks.md)
+- 完整的 10 钩子模板在下一页 [着色器钩子](getting-started/hooks.md)
 
 
 ---
 
 ## 包结构
+> 目标API: 5 · 状态: Verified
 
 ### 分发格式
 
@@ -188,6 +191,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## pack.json (manifest)
+> 目标API: 5 · 状态: Verified
 
 `pack.json` 是包的 manifest — zip 根部恰好一个 JSON 对象。
 
@@ -195,7 +199,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -206,6 +212,8 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 | `apiVersion` | number | 必填 | 必须**精确等于 `5`** (严格 `===`)。字符串 `"5"` 或任何其他类型都会失败，并按 JSON 原始写法报出 |
 | `name` | string | 必填 | 去除首尾空白后非空。显示在设置界面 |
 | `author` | string | 可选 | 可省略；若存在则必须是字符串 |
+| `description` | string | 可选 | 可省略；存在时必须是字符串，且去除首尾空白后非空 |
+| `keepCircleShadows` | boolean | 可选 | 设为 `true` 时，即使包使用了阴影 API 也保留传统圆形阴影（见[阴影](guides/shadows.md)） |
 
 其余字段一律被加载器忽略。
 
@@ -226,8 +234,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 着色器钩子
+> 目标API: 5 · 状态: Verified
 
-包可以接入 **9 个钩子**: 3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)。全部可选 — 未定义的钩子回退到引擎默认。
+包可以接入 **10 个钩子**: 3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)，外加绘制大地天空的 Sky 钩子。全部可选 — 未定义的钩子回退到引擎默认。`bloxdCloudTexture` 钩子另外负责烘焙云纹理 (仅在使用云纹理函数时才需要)。
 
 ### 钩子一览
 
@@ -242,6 +251,8 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 | `bloxdModelVertex` | model · vertex | 方块模型 / 物品 / 实体顶点动画。**必须加 strict 守卫** |
 | `bloxdModelSurface` | model · surface | 模型颜色、alpha、自发光、附魔、覆盖色 |
 | `bloxdModelLight` | model · light | 模型最终颜色 |
+| `bloxdSkyLight` | sky | 大地天空的颜色。天空盒与太阳、月亮、星星不在钩子之列 |
+| `bloxdCloudTexture` | 云纹理 | 逐纹素烘焙 512×512 的云纹理 (要使用云纹理函数则必填) |
 
 签名 (类型必须完全匹配；参数名自由)：
 
@@ -250,6 +261,8 @@ fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex;
 fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface;
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 // bloxdLiquid* / bloxdModel* take the same types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
 ### 渲染目标的划分
@@ -257,12 +270,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 - **Terrain** — 水与方块模型以外的所有方块
 - **Liquid** — 水
 - **Model** — 方块模型 (台阶、楼梯、交叉平面植物)、手持/掉落/投掷物品、玩家、生物、NPC、盔甲、外观装饰
+- **Sky** — 大地天空 (多数游戏显示的天空)。天空盒与太阳、月亮、星星不在钩子之列
 
 **重要**: 包若未定义任何 Liquid 钩子，**水面上任何 Terrain 钩子也不运行** (水只由 Liquid 钩子处理)。这与 v4 之前液体回退到 terrain 钩子的行为不同。
 
 ### 回退与代码共享
 
-- 未定义的钩子表示该阶段使用引擎默认 (与 `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` 行为相同)
+- 未定义的钩子表示该阶段使用引擎默认 (与 `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 行为相同)
 - **要在钩子间共享代码**，定义一个模块级函数，两处都调用：
 
 ```wgsl
@@ -281,9 +295,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 默认包 (官方 9 钩子模板)
+### 默认包 (官方 10 钩子模板)
 
-起始模板现在包含 light 钩子。随包分发时为 1,683 字节，逐字如下：
+起始模板包含 light 钩子与 Sky 钩子，逐字如下：
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -336,16 +350,22 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
-模板的注释就是设计指引: 修改返回值即开始构建；删除钩子即恢复默认；strict 游戏让地形留在原地；用函数共享代码。
+模板的注释就是设计指引: 修改返回值即开始构建；删除钩子即恢复默认；strict 游戏让地形留在原地；用函数共享代码；大地天空用 sky 钩子，天空盒与太阳、月亮、星星则不用。
 
 ### 书写惯例
 
 - **切勿直接构造输出结构体** (`BloxdSurface(...)` 会验证失败)。总是从 `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` / `bloxdDefaultVertex(v)` 起步再改字段。light 钩子的第一个参数已是输出类型，因此 `var out = s;` 亦可
 - 裸写 `var x: BloxdSurface;` (仅类型标注) 同样是验证错误
 - 钩子参数**只读**。先复制 (`var sv = s;`)
-- 不能使用以 `bloxd` 开头的标识符 (不区分大小写)，9 个钩子函数名除外
+- 不能使用以 `bloxd` 开头的标识符 (不区分大小写)，钩子函数名 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`、`bloxdSkyLight`、`bloxdCloudTexture`) 除外
 - 常量写成 `const` (`#define` 不带值)
 
 每个钩子可读写的全部字段见[结构体](api/structures.md)。
@@ -354,21 +374,24 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 变体与守卫
+> 目标API: 5 · 状态: Analyzed
 
-### 6 种变体
+### 8 种变体
 
-你写一份代码，但它必须在全部 **6 种变体**中编译通过: `{strict, allow} × {terrain, liquid, model}`。加载器在加载时验证全部六种。
+你写一份代码，但它必须在全部 **8 种变体**中编译通过: `{strict, allow} × {terrain, liquid, model, sky}`。加载器在加载时验证全部八种。
 
-v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光照状态现在是 [`bloxdLit()`](api/lighting.md) 的运行时问题，不再是编译期分支。
+v4 及更早的「光照开/关」轴已不复存在 (v4 曾在不同的轴上有 8 种变体)。光照状态现在是 [`bloxdLit()`](api/lighting.md) 的运行时问题，不再是编译期分支。
 
 | 变体 | 示例 | 定义的宏 |
 |---|---|---|
 | `allow.terrain` | allow 游戏中的地形 | `BLOXD_ALPHA` |
 | `allow.liquid` | allow 游戏中的水 | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
 | `allow.model` | allow 游戏中的模型 | `BLOXD_ALPHA` |
+| `allow.sky` | allow 游戏中的天空 | `BLOXD_ALPHA` |
 | `strict.terrain` | strict 游戏中的地形 | — |
 | `strict.liquid` | strict 游戏中的水 | `BLOXD_SCENE_DEPTH` |
 | `strict.model` | strict 游戏中的模型 | — |
+| `strict.sky` | strict 游戏中的天空 | — |
 
 ### 条件编译
 
@@ -392,11 +415,12 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 ---
 
 ## 验证
+> 目标API: 5 · 状态: Verified
 
 ### 三阶段加载检查
 
 1. **加载器限制** — 大小、形态、manifest 有效性 (见[包结构](getting-started/pack-structure.md))
-2. **静态验证 (分析器)** — 语法、类型、保留名称、strict 契约，覆盖全部 6 种变体
+2. **静态验证 (分析器)** — 语法、类型、保留名称、strict 契约，覆盖全部 8 种变体
 3. **浏览器中的真实 WebGPU 编译** — 静态验证的类型检查并不完整，有些错误只在这里暴露
 
 阅读各类错误请看[故障排查](troubleshooting/) (按症状组织)。
@@ -424,20 +448,49 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 
 1. 打成 zip，`pack.json` 位于根部，且在大小限制之内 ([包结构](getting-started/pack-structure.md))
 2. 确认 `pack.json` 位于 zip 根部 (单个公共根文件夹会被自动剥掉)
-3. 为发布润色 `name` / `author`
+3. 为发布润色 `name` / `author` / `description`
+
+### 游戏内着色器包列表 (Shader Packs)
+
+从设置的 Shader Pack 界面打开 **Shader Packs**，即可浏览并使用已发布的包。
+
+- **排序**: Popular / Updated / Newest
+- **筛选**: Terrain / Water / Sky / Models / Shadows / All Games
+- **预览**: 开启/关闭包的前后对比截图 (Forest / Desert / Water / Night / Cave 场景)、卡顿率、大小、文件数、更新日期
+- **使用**: Use Pack 按钮会立即把包安装为你的包 (下载由游戏处理)
+- **收藏**: 你收藏的包会显示在「My Packs」下
+
+#### 发布包 (Publish Pack)
+
+你可以从同一界面发布自己的包。主要规则：
+
+| 项目 | 限制 |
+|---|---|
+| 上传大小 | **512 KB** (包含每个文件的 JSON 负载) |
+| 包名 | 3–32 个字符 |
+| 描述 | 最多 300 个字符 |
+
+- 发布后立即出现在列表中，**截图会自动生成** (全尺寸 3840×2160、缩略图 640×360；生成可能需要几分钟，重新生成最多每 30 分钟一次)
+- 截图生成失败的版本只有你自己能看到，直到你上传修正版本
+- **Unlist** 会把包从列表中移除 (已在使用的玩家会保留它)
+- 上传新版本 (Upload New Version) 也能改名和编辑描述，都在同一界面完成
+- 发布需要登录
+- 被游戏更新弄坏的包 (API 变更后验证失败的包) 会对列表隐藏，直到作者上传修正版
 
 ### 发布前检查清单
 
 - [ ] `apiVersion: 5` (数字，不是字符串)
-- [ ] 全部 6 种变体验证通过 (加载器界面错误列表为空)
+- [ ] 全部 8 种变体验证通过 (加载器界面错误列表为空)
 - [ ] 已在 allow 游戏与 strict 游戏中目视验证
 - [ ] 顶点动画 / `discard` 包明确标注仅限 allow
 - [ ] 发布说明中记录测试过的游戏与日期 (构建会变)
+- [ ] 若要发布到游戏内列表，检查在每个截图场景 (Forest / Desert / Water / Night / Cave) 下的观感
 
 ### 发布之后
 
 - 玩家保存的包会在游戏更新导致引擎标头或纹理注册表变化时自动重新验证
 - **以 v1–v4 分发的包在 v5 上会静默失效** (见 [pack.json](getting-started/manifest.md)) — 玩家只能看到状态行，因此请发布并公告更新版本
+- 发布到游戏内列表的包若被游戏更新弄坏，状态行会告诉玩家它「在 Bloxd 更新后停止工作——等待作者修复或删除它」— 请上传修正版
 - API 更新时，按[版本历史](history/)的迁移步骤操作、升版本号、重新发布
 
 
@@ -451,7 +504,7 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 | 页面 | 内容 |
 |---|---|
 | [包格式](api/pack-format.md) | `pack.json` 全部字段、加载器限制、uniform 布局 |
-| [着色器钩子](api/hooks.md) | 9 钩子对照: 签名、目标、运行条件 |
+| [着色器钩子](api/hooks.md) | 10 个钩子加云纹理钩子: 签名、目标、运行条件 |
 | [标志](api/flags.md) | `BloxdFlags` 全部 14 个字段 |
 | [结构体](api/structures.md) | 每个结构体的每个字段 (含条件字段) |
 | [函数](api/functions.md) | 全部帧/默认/特殊函数签名 |
@@ -461,7 +514,7 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 | [预处理器](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [限制](api/restrictions.md) | 语言限制、保留标识符 |
 | [兼容性](api/compatibility.md) | 旧版本包、已保存包重验 |
-| [纹理目录](api/texture-catalog.md) | 1,017 个可用的具名常量（可搜索） |
+| [纹理目录](api/texture-catalog.md) | 1,018 个可用的具名常量（可搜索） |
 
 > API: 5 · 状态: Analyzed（根据引擎标头和验证器还原）
 
@@ -493,6 +546,7 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 | `apiVersion` | number | 是 | 设置数字 `5`。不接受字符串 |
 | `name` | string | 是 | 去除首尾空格后非空的名称 |
 | `author` | string | 否 | 作者名称 |
+| `description` | string | 否 | 包描述；存在时须为去除首尾空格后非空的字符串 |
 | `keepCircleShadows` | boolean | 否 | 设置为 `true` 时，使用阴影 API 的同时保留传统圆形阴影 |
 
 ### 加载器限制
@@ -520,7 +574,7 @@ v4 及更早的「光照开/关」轴已不复存在 (v4 有 8 种变体)。光�
 | 48 | `eyePosition` | `vec3f` |
 | 64 | `shadowDirection` | `vec3f` |
 
-uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变体使用的场景深度纹理，以及 `bloxdSpTextureLayers` 存储缓冲区。
+uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变体使用的场景深度纹理、噪声纹理 (`bloxdNoiseTexture` 与 `bloxdNoiseSampler`)、云纹理 (`bloxdSkyCellTexture` / `bloxdSkyCellReachTexture`)，以及 `bloxdSpTextureLayers` 存储缓冲区。这些均由引擎绑定，包不能声明。
 
 ### 相关页面
 
@@ -532,10 +586,11 @@ uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变
 ---
 
 ## 着色器钩子
+> 目标API: 5 · 状态: Verified
 
-包可以定义 **9 个钩子** — 3 个渲染目标 (程序) × 3 个管线阶段，全部可选 (未定义即用引擎默认)。
+包可以定义 **10 个钩子**。四个渲染目标 (程序) 中的三个 — Terrain / Liquid / Model — 与 3 个管线阶段组合，全部可选 (未定义即用引擎默认)；第四个 Sky 是单独一个钩子。另有专门的 `bloxdCloudTexture` 钩子烘焙云纹理 (可选)。
 
-### 9 钩子对照
+### 10 个钩子 + 云纹理钩子
 
 | 钩子 | 程序 | 阶段 | 参数 | 返回 | 运行条件 |
 |---|---|---|---|---|---|
@@ -548,6 +603,8 @@ uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变
 | `bloxdModelVertex` | Model | vertex | `BloxdVertexIn` | `BloxdVertex` | 仅 allow |
 | `bloxdModelSurface` | Model | surface | `BloxdSurfaceIn` | `BloxdSurface` | 总是 |
 | `bloxdModelLight` | Model | light | `BloxdSurface`, `BloxdLightIn` | `BloxdLight` | 总是 |
+| `bloxdSkyLight` | Sky | sky | `BloxdSkyIn` | `BloxdSky` | 总是 |
+| `bloxdCloudTexture` | (云纹理烘焙) | — | `vec2i` | `f32` | 要使用云纹理函数则必填 |
 
 ### 各程序绘制什么
 
@@ -556,14 +613,20 @@ uniform 的最小绑定大小为 80 字节。组 3 的其他绑定是 Liquid 变
 | **Terrain** | 水与方块模型以外的所有方块 | — |
 | **Liquid** | 水 | **水面上任何 Terrain 钩子也不运行** (水保持默认外观) |
 | **Model** | 方块模型 (台阶、楼梯、植物、作物、蜘蛛网)、手持/掉落/投掷物品、玩家、生物、NPC、盔甲、外观装饰 | — |
+| **Sky** | 大地天空 (多数游戏显示的天空)。天空盒与太阳、月亮、星星**不在钩子之列** | — |
+
+没有 Liquid 钩子的包在水上**既不运行 Terrain 钩子也不运行 Liquid 钩子** (v4 时代「terrain 兜底画水」的行为已不存在)。
 
 ### 各阶段的职责
 
 - **Vertex** — 移动顶点位置 (草摇摆、波浪)。顶点动画会在严格游戏中禁用整个包，因此 `#ifndef BLOXD_STRICT` 为必填
 - **Surface** — 材质输出: `colour` / `alpha` (条件存在) / `emission` / `enchantColour` / `overlayColour`
 - **Light** — 最终颜色；取 surface 输出加 `BloxdLightIn`。其返回值即屏幕上的颜色
+- **Sky** — 天空的颜色，由 `BloxdSkyIn` 计算 (见下文)
 
 ### 签名
+
+类型必须完全一致 (参数名可自由命名)：
 
 ```wgsl
 fn bloxdTerrainVertex(vertex: BloxdVertexIn) -> BloxdVertex {
@@ -578,7 +641,30 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
 // bloxdLiquid* / bloxdModel* take the same argument and return types
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // bake the cloud texture one texel at a time (see below)
+    return 0.0;
+}
 ```
+
+### Sky 钩子 (`bloxdSkyLight`)
+
+绘制大地天空 (多数游戏显示的天空) 时运行。默认大地天空就是 `bloxdDefaultSkyLight(sky)` 返回的结果，由游戏的天空设置 (`luminance` / `turbidity` / `rayleigh` / `tint`…) 计算。自制天空时，从这个返回值出发再覆盖颜色。
+
+- **不在钩子之列**: 天空盒 (`gloomy` / `interstellar` / `space_*`…) 与太阳、月亮、星星。它们绘制在钩子之后，只透过 `bloxdSetCloudCover` 留出的晴朗部分显示
+- **叠加层**: 雾、然后是昼夜循环的星星、再是它的太阳和月亮，在钩子之后按顺序叠绘在天空上 (它们的不透明度见 `BloxdSkyIn`)
+- **用于反射的天空**: surface / light 钩子可以用 [`bloxdSky(direction)`](api/functions.md#bloxdsky) 读取任意方向的天空颜色
+
+### 云纹理钩子 (`bloxdCloudTexture`)
+
+要使用 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`，必须先由这个钩子定义云纹理。云纹理为 512×512 (`bloxdCloudTextureSize`)，在绘制之外逐纹素烘焙一次 (要移动图样，就偏移读取的纹素；要不留接缝，就让钩子以 `bloxdCloudTextureSize` 为周期重复)。
+
+在这个钩子内部**可以读取噪声函数**，但访问器 (`bloxdTexel`…)、导数、`discard`、整帧同值的函数 (`bloxdEyePosition`…) 以及 `bloxdWorldPosition` 都不可用。
 
 ### 特殊函数调用限制
 
@@ -588,13 +674,16 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 |---|---|---|
 | `bloxdTexel` | 仅 surface / light 钩子 | — |
 | `bloxdTextureSize` | 仅 surface / light 钩子 | — |
+| `bloxdTexelNeighbourhood` | 仅 surface / light 钩子 | — |
+| `bloxdSky` | 仅 surface / light 钩子 (`bloxdSkyLight` 自身除外) | — |
 | `bloxdOpaqueBehind` | surface / light 钩子 (液体变体中才有意义) | `#ifdef BLOXD_SCENE_DEPTH` |
+| `bloxdSetCloudCover` | 仅 Sky 钩子 | — |
 
 > `bloxdFragmentBlockPosition` 已不在有文档的标头中，但引擎仍会注入并接受它 — 见[函数: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--未写入文档但仍在注入)。它曾是唯一可从 vertex 钩子调用的特殊函数；新代码请改用 `flags` 判断「这是哪个方块」。
 
 ### 回退与共享
 
-- 未定义的钩子 → 该阶段按引擎默认行为 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight`)
+- 未定义的钩子 → 该阶段按引擎默认行为 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **跨钩子共享处理**：用模块级函数，两处都调用它：
 
 ```wgsl
@@ -615,14 +704,16 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### 相关
 
-- 官方 9 钩子模板 → [入门指南: 着色器钩子](getting-started/hooks.md)
-- 每个结构体字段 → [结构体](api/structures.md)
-- 钩子接入内部机制 → [引擎内部](internals/hook-invocation.md)
+- 附带全部 10 个钩子的官方默认模板 → [入门指南: 着色器钩子](getting-started/hooks.md)
+- 每个结构体的每个字段 → [输入与输出结构体](api/structures.md)
+- 噪声函数与云纹理读取 → [函数](api/functions.md)
+- 钩子调用的内部机制 → [引擎内部机制: 钩子接入](internals/hook-invocation.md)
 
 
 ---
 
 ## 标志 (BloxdFlags)
+> 目标API: 5 · 状态: Analyzed (从现行标头逐字复原)
 
 v5 以具名布尔结构体标识面。v4 的 `blockFlags: u32` 位掩码及其 6 个 `bloxdBlockFlag*` 常量已被移除。
 
@@ -657,12 +748,12 @@ struct BloxdFlags {
 
 | 字段 | 类别 | 含义 | 典型对象 | 钩子 |
 |---|---|---|---|---|
-| `opaque` | 材质 | 无缝隙无孔洞的完整方块 | 石头、泥土、实心木 | 全部 9 个 |
-| `emissive` | 材质 | 发光方块 | 岩浆、发光矿石 | 全部 9 个 |
-| `vegetation` | 材质 | 树叶、草方块、叶状植物 | 树叶、高草 | 全部 9 个 |
-| `dirt` | 材质 | 土壤 (含草方块) | 泥土、草方块、Rocky Dirt (同时也是岩石) | 全部 9 个 |
-| `sand` | 材质 | 沙与砂岩一族 | 沙子、红沙、各种砂岩 (同时也是岩石) | 全部 9 个 |
-| `rock` | 材质 | 石头一族 (+ 砂砾、矿石、岩浆) | 各类石头、砂砾、矿石 | 全部 9 个 |
+| `opaque` | 材质 | 无缝隙无孔洞的完整方块 | 石头、泥土、实心木 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `emissive` | 材质 | 发光方块 | 岩浆、发光矿石 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `vegetation` | 材质 | 树叶、草方块、叶状植物 | 树叶、高草 | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `dirt` | 材质 | 土壤 (含草方块) | 泥土、草方块、Rocky Dirt (同时也是岩石) | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `sand` | 材质 | 沙与砂岩一族 | 沙子、红沙、各种砂岩 (同时也是岩石) | 全部 9 个 Terrain / Liquid / Model 钩子 |
+| `rock` | 材质 | 石头一族 (+ 砂砾、矿石、岩浆) | 各类石头、砂砾、矿石 | 全部 9 个 Terrain / Liquid / Model 钩子 |
 | `slab` | 形状 | 半砖 | 台阶 | Model 钩子 |
 | `stairs` | 形状 | 楼梯与转角楼梯 | 楼梯 | Model 钩子 |
 | `flat` | 形状 | 平面 (含交叉平面) | 高草、花、作物、蜘蛛网 | Model 钩子 |
@@ -746,8 +837,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 输入与输出结构体
+> 目标API: 5 · 状态: Analyzed (从现行标头逐字复原)
 
-包可读写的结构体共七个。每个字段都列在下面 (`#ifdef` 字段为条件存在)。完整标头见[引擎内部](internals/engine-header.md)。
+包可读写的结构体共九个。每个字段都列在下面 (`#ifdef` 字段为条件存在)。完整标头见[引擎内部](internals/engine-header.md)。
 
 ### BloxdVertexIn (vertex 钩子输入)
 
@@ -771,7 +863,7 @@ struct BloxdVertexIn {
 
 ```wgsl
 struct BloxdVertex {
-    position: vec3f,      // The render position output.
+    position: vec3f,      // The render position output. Normals don't change.
 }
 ```
 
@@ -880,9 +972,64 @@ struct BloxdLightIn {
 
 ```wgsl
 struct BloxdLight {
-    colour: vec3f, // RGB colour output.
+    colour: vec3f, // Final RGB colour, emission and fog included.
 }
 ```
+
+### BloxdSkyIn (Sky 钩子输入)
+
+```wgsl
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `position` | `vec3f` | 大地天空上的渲染位置 (远处) |
+| `direction` | `vec3f` | 从相机指向 `position` 的单位向量 |
+| `screenPosition` | `vec2f` | 当前像素的屏幕坐标 (左上角起、以像素计) |
+| `luminance` | `f32` | 曝光 (大于 0)；越低越亮 |
+| `turbidity` | `f32` | 浑浊度 (雾霭程度)；越高越朦胧 |
+| `rayleigh` | `f32` | 空气散射；越高色彩越饱和 |
+| `yCameraOffset` | `f32` | 观看天空的视点在相机下方多少个方块 |
+| `tint` | `vec3f` | 与天空相乘的 RGB 颜色 |
+| `fogColour` / `fogAlpha` | — | 钩子之后叠加在天空上的雾 |
+| `sunOpacity` / `moonOpacity` / `starOpacity` | `f32` | 钩子之后叠加的太阳、月亮和星星的不透明度 (隐藏时为 0) |
+| `skyLightColour` / `ambientLightColour` | `vec3f` | 游戏的光照颜色，含义与 `BloxdLightIn` 在被照亮方块上的相同 |
+
+### BloxdSky (Sky 钩子输出)
+
+```wgsl
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `colour` | `vec3f` | 天空的 RGB 输出 (雾与抖动之前) |
 
 ### BloxdOpaqueBehind (特殊函数返回值)
 
@@ -921,11 +1068,11 @@ struct BloxdOpaqueBehind {
 ## 函数
 > 目标 API：5 · 类型：技术参考
 
-标头函数一览。纹理 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) 连同 `bloxdOpaqueBehind` 在[纹理 API](api/texture-api.md) 中讲述。
+标头提供的全部函数。纹理 API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) 连同特殊函数 `bloxdOpaqueBehind` 一并在[纹理 API](api/texture-api.md) 中详述。
 
 ### 帧函数 (整帧同值)
 
-标头注释: *「These functions return the same value for the entire frame.」* 它们读取 `bloxdPackInputs` uniform，因此也可从 vertex 钩子和模块级函数调用。
+标头自身的注释: *「These functions return the same value for the entire frame.」* 它们读取 `bloxdPackInputs` uniform，因此也可从 vertex 钩子和模块级函数调用。
 
 #### bloxdEyePosition
 
@@ -934,8 +1081,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **返回**: 相机的渲染位置
-- **可调用处**: 全部 9 个钩子 + 模块作用域
-- **用途**: 视线向量 (`normalize(l.position - bloxdEyePosition())`)、边缘光、距离
+- **可调用处**: 全部钩子 + 模块级函数
+- **用途**: 视线向量 (`normalize(l.position - bloxdEyePosition())`)、边缘光、距离计算
 
 #### bloxdRenderOffset
 
@@ -943,9 +1090,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **返回**: 整数方块偏移；**渲染位置 + 该偏移 = 世界位置**
-- 随玩家移动而变化 (使渲染位置保持在 0,0,0 附近)
-- `bloxdWorldPosition()` 内部使用它
+- **返回**: 以整数方块计的偏移量。**渲染位置 + 该偏移 = 世界位置**
+- **含义**: 随玩家移动而变化；是让渲染位置保持在 0,0,0 附近的机制
+- **用途**: `bloxdWorldPosition()` 内部读取它
 
 #### bloxdSunDirection
 
@@ -953,12 +1100,21 @@ fn bloxdRenderOffset() -> vec3i
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **返回**: 世界朝向下指向太阳的单位向量；**没有太阳时为零向量**
+- **返回**: 指向太阳的单位向量 (世界朝向)；**没有太阳时为零向量**
 - **事实**:
-  - **月亮永远在 `-bloxdSunDirection()`** (引擎把它放在太阳的反侧)
-  - **切勿把零向量传给 `normalize`** — 用 `dot(d, d) < 1e-8` 守卫并回退到常量方向
-  - 当前构建没有昼夜循环；一次会话中太阳、月亮和星星都不移动 (只有不透明度切换)。默认大地天空中太阳位于 `(−0.56, 0.81, −0.18)` 附近 (仰角 ≈ 54°)
-- **用途**: 色温、光照方向、太阳门控、拟似月光
+  - **月亮永远在 `-bloxdSunDirection()` 的方向上** (引擎把月亮放在太阳的正对面)
+  - **切勿把零向量喂给 `normalize`** — 用 `dot(d, d) < 1e-8` 检测太阳缺席，并回退到常量方向
+  - 游戏没有内置昼夜循环；游戏进行中太阳、月亮和星星从不移动 (可见性只是不透明度设置)。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)
+- **用途**: 色温、光照方向、阳光照射判定、拟似月光
+
+#### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **返回**: 投下 `bloxdShadow` 阴影的光的传播方向单位向量 (世界朝向)。白天来自太阳 (或天空盒)，夜晚来自月亮。**绝不朝上** (太阳位于地平线上时为 0)
+- **用途**: 让光与影方向保持一致的照明 — [阴影](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -966,9 +1122,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **返回**: 页面加载以来的秒数 (不回绕 — f32 在最初 4.5 小时内保持亚毫秒精度)
+- **返回**: 页面加载以来的秒数
+- **精度**: 作为 f32，最初 4.5 小时内为亚毫秒精度
 - **用途**: 动画；以 `bloxdSeconds() % period` 实现循环计时
-- **注意**: 与 v2 的 `bloxdTime()` (在 3600s 回绕) 不同，它不回绕
+- **注意**: 与 v2 的 `bloxdTime()` (在 3600 s 处回绕) 不同，它从不回绕
 
 #### bloxdLit
 
@@ -1003,8 +1160,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **返回**: `position + vec3f(bloxdRenderOffset())`
-- **注意**: f32 精度限制意味着远处坐标可能不精确 (标头: *「with possible f32 inaccuracy」*)
+- **参数**: 一个渲染位置
+- **返回**: 世界位置 (`position + vec3f(bloxdRenderOffset())`)
+- **注意**: f32 精度有限，远处的坐标可能带有误差 (标头注释: *「with possible f32 inaccuracy」*)
 
 #### bloxdFragmentBlockPosition — 未写入文档但仍在注入
 
@@ -1012,15 +1170,15 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 ```
 
-该函数**已不在有文档的标头里** (v4 时还在)，但引擎仍接受并定义它：
+该函数**已不在有文档的标头里** (v4 及更早还在)，但引擎仍接受它并继续注入定义：
 
 - **验证器**: 仍在现行签名表中，因此任何钩子 (包括 vertex 钩子) 里的调用都能通过名称验证
 - **运行时**: 代码生成器仍向 terrain/liquid 模块与两个 model 程序注入定义 — terrain/liquid 用 `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`；model 管线用 1/64 方块偏移，对放置的方块模型吸附到其单元格
 - **告诫**: 作为未写入文档的内部实现，它可能在将来版本中不加通知地消失 — 连续位置请用 `bloxdWorldPosition()`，「这是哪个方块」请用 `flags` (从标头移除的经过见[版本历史: v5](history/v5.md))
 
-为 v4 编写并调用它的包仍可工作；新包不应采用。
+为 v4 编写并调用它的包仍可工作。请不要在新代码中采用它。
 
-### 默认函数 (引擎行为)
+### 默认函数 (引擎自身的行为)
 
 #### bloxdDefaultVertex
 
@@ -1048,6 +1206,14 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 字面意思就是「套用引擎配方，再把加了 emission 的结果蒙上雾」。
 
+#### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+按引擎绘制的方式，从游戏的天空设置 (`luminance` 到 `tint`) 计算 `sky.position` 处大地天空的颜色。自制天空时，从这个返回值出发再覆盖颜色即可 ([着色器钩子: Sky 钩子](api/hooks.md#sky-钩子-bloxdskylight))。
+
 ### 光照配方函数
 
 引擎自己的光照配方，以可调用的 WGSL 记录 — 可单独组合或覆盖各阶段。说明与流程图: [光照](api/lighting.md)。
@@ -1061,39 +1227,91 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
 
 ### 阴影函数
 
-`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。这两个函数会**注入每个包编译后的模块**（与 `bloxdFragmentBlockPosition` 一样），并记录在验证器的函数表里，但不属于可读头文件正文。
+`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps` 这三个函数会**注入每个包编译后的模块** (与 `bloxdFragmentBlockPosition` 一样)，并记录在验证器的函数表里，但不属于可读头文件正文。
 
 #### bloxdShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdShadow() -> f32
-\u0060\u0060\u0060
+```
 
 - **返回值**: 到达此片元的阳光或月光 — **阴影中为 0，被照到为 1** — *API v5 新增*
-- 谁投下阴影: **方块、玩家、生物和物品**（第一人称手持物被有意排除——身体转动时会自己遮住自己）
-- 行为（逐字来自验证器说明）:
+- 谁投下阴影: **方块、玩家、生物和物品** (引擎还排除了第一人称手持物——转身时你所在的身体会遮住它)
+- 行为 (逐字来自验证器说明):
   - 随太阳/月亮落下、或面转向背离光，渐变到 0
-  - **\u0060flags.emissive\u0060 面上为 1**（自发光的面没有阴影）
-  - 光沿 \u0060bloxdShadowDirection()\u0060 传播，所以没有太阳的天空下也有阴影
+  - **`flags.emissive` 面上为 1** (自发光的面没有阴影)
+  - 光沿 `bloxdShadowDirection()` 传播，所以没有太阳的天空下也有阴影
 - **可调用**: surface / light 钩子
-- 配方: \u0060let sun = mix(shadowColour, litColour, bloxdShadow());\u0060 — 见[阴影](guides/shadows.md)
+- 配方: `let sun = mix(shadowColour, litColour, bloxdShadow());` — 见[阴影](guides/shadows.md)
 
 #### bloxdAirShadow
 
-\u0060\u0060\u0060wgsl
+```wgsl
 fn bloxdAirShadow(t: f32) -> f32
-\u0060\u0060\u0060
+```
 
-- **返回值**: 与 \u0060bloxdShadow()\u0060 相同，但在**相机 (t = 0) 与此片元 (t = 1) 之间的点**上求值 — *API v5 新增* — 用于光柱
-- 特性（逐字来自验证器说明）:
-  - **只有方块投下**（玩家和生物不投），**模糊到整个方块**
-  - \u0060t\u0060 被钳制到 0–1
-- 配方: 沿视线采样多个 \u0060t\u0060 并累加 — [阴影](guides/shadows.md)
+- **返回值**: 与 `bloxdShadow()` 相同，但在**相机 (t = 0) 与此片元 (t = 1) 之间的点**上求值 — *API v5 新增* — 用于光柱与体积光线
+- 特性 (逐字来自验证器说明):
+  - **只有方块投下** (玩家和生物不投)，**模糊到整个方块**
+  - `t` 被钳制到 0–1
+- 配方: 沿视线采样多个 `t` 并累加 — [阴影](guides/shadows.md)
 
-#### bloxdShadowDirection
+#### bloxdAirShadowSteps
 
-它在概念上属于阴影函数，但位于可读头中 — 参见[帧函数](#bloxdshadowdirection)。
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **返回值**: `i = 0 到 count - 1` 的 `bloxdAirShadow((i + offset) / count)` 的平均值，**一次调用完成** — 光柱的简写写法
+- 参数钳制 (逐字来自验证器说明): `offset` 钳制到 0–1，`count` 钳制到 1 到 2²⁴
+- **可调用**: surface / light 钩子
+- 配方: 把视线分成 `count` 步，让一次 `bloxdAirShadowSteps` 调用完成采样 — 比多次调用 `bloxdAirShadow` 更简洁
+
+### 天空、云与噪声
+
+#### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **返回**: 某个方向上天空的颜色 — 例如用于反射。大地天空的游戏中即 `bloxdSkyLight` 返回的颜色，有天空盒的游戏中即天空盒的颜色。它包含大地天空的小太阳圆盘，但不包含叠绘在天空上的太阳、月亮、星星与雾 (UI 预览中为白天的单色)
+- **注意**: `bloxdSkyLight` 会 discard 的地方，调用方也会 discard
+- **可调用处**: surface / light 钩子 (**`bloxdSkyLight` 自身除外**) 及这些钩子调用的函数
+
+#### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **含义**: 设置这个天空像素被云覆盖的程度，从 0 (晴朗，默认) 到 1；以最后一次调用为准。星星、太阳和月亮只透过留下的晴朗部分显示
+- **可调用处**: 仅 Sky 钩子 (经 `bloxdSky` 调用时没有任何作用)
+
+#### 噪声函数 (8)
+
+标头提供读取噪声纹理的噪声函数 (`bloxdNoiseTexture` / `bloxdNoiseSampler` — 由引擎绑定)。可从任何钩子与模块级函数调用：
+
+| 函数 | 签名 | 特性 |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | 平滑值噪声；4 个独立通道 (各 0–1)；x、y 均每 256 重复 |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | 整数坐标处的随机值 (256 级)；廉价哈希；每 256 重复 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D 值噪声；x、y、z 均每 256 重复 |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | 一次读取得到 `bloxdValueNoise2d(p).x` 及其斜率 (d/dx, d/dy) |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | 单纯形 (梯度) 噪声，以 0.5 为中心，0–1；沿斜向约每 209 重复 |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | 以 period (两个分量都 > 0) 为周期平铺的 2D 单纯形；2 个独立通道；无缝循环 |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D 单纯形；斜向最短重复约 34 |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D 单纯形；把时间放在 z、w 的圆上可得无缝 2D 循环 |
+
+#### 云纹理读取 (3)
+
+读取由 `bloxdCloudTexture` 钩子定义的云纹理 (未定义则不可用)：
+
+| 函数 | 签名 | 职责 |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 云纹理在该纹素处的值 (环绕) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 到最近的异类纹素的带符号距离，以纹素计 (封顶 ±16) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | 只统计前方纹素的 `bloxdCloudSignedDistance` — 朝该方向步进时可跳过接下来的 `|r| - 1` 步 |
 
 ### 特殊函数
 
@@ -1105,14 +1323,16 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **返回**: `BloxdOpaqueBehind` (`hit: bool`、`position: vec3f`、`distance: f32`)
 - **可调用处**: 仅 surface / light 钩子 (深度纹理仅限 FRAGMENT)
-- **守卫**: `#ifdef BLOXD_SCENE_DEPTH` (液体变体中定义)
-- **含义**: 该片段背后的不透明面 (透过水看到的地形)；天空时 `hit == false`
+- **守卫**: 用 `#ifdef BLOXD_SCENE_DEPTH` 包裹 (液体变体中定义)
+- **含义**: 该片段背后的不透明表面 (透过水看到的地形)；天空时 `hit == false`
 - **自 v2 改名**: `found` → `hit`
-- **深入**: [版本历史: v3](history/v3.md) 与[引擎内部](internals/rendering-pipeline.md)
+- **深入**: [版本历史: v3](history/v3.md) 的「bloxdOpaqueBehind 的精确实现」一节与[引擎内部](internals/rendering-pipeline.md)
 
 ### 相关
 
-- [光照](api/lighting.md) · [纹理 API](api/texture-api.md) · [包格式](api/pack-format.md)
+- 光照函数的用法与顺序 → [光照](api/lighting.md)
+- 纹理函数 → [纹理 API](api/texture-api.md)
+- `bloxdPackInputs` uniform 布局 → [包格式](api/pack-format.md)
 
 
 ---
@@ -1304,7 +1524,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## 纹理 API
 > 目标 API：5 · 类型：技术参考
 
-读取游戏自带纹理的 API: 两个函数、一个具名常量族、四个输入字段。标头自己的概句: *「This face's texture. Compare with `bloxdTextureId*`.」*
+读取游戏自带纹理的 API: 三个函数、一个具名常量族、四个输入字段。标头自己的概句: *「This face's texture. Compare with `bloxdTextureId*`.」*
 
 ### bloxdTexel
 
@@ -1361,6 +1581,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+### bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **参数**: 与 `bloxdTexel` 相同 (纹理 id、UV、mip 级别)
+- **返回**: `bloxdTexel` 所读纹素及其周围 3×3 — 共 9 个采样
+- **可调用处**: 仅 surface / light 钩子
+
+`[(dy + 1) * 3 + dx + 1]` 是距 `uv` 偏移 `dx`/`dy` 个纹素处的纹素 (`dx` / `dy` 为 −1、0 或 1)；`[4]` 即 `uv` 自身。与其用一次一次的 `bloxdTexel` 调用逐个读取邻近纹素，不如一次调用全部拿到。
+
+适合用于基于邻近纹素之差的观感 (纹素级边缘强调、明暗差细节等)。
 
 ### 模型自带纹理 (textureId: 0)
 
@@ -1527,8 +1761,9 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 常量
+> 目标API: 5 · 状态: Analyzed (从现行标头逐字复原)
 
-标头提供三个常量 (纹理名称常量 `bloxdTextureId*` 见[纹理 API](api/texture-api.md))。
+标头提供四个常量 (纹理名称常量 `bloxdTextureId*` 见[纹理 API](api/texture-api.md))。
 
 ```wgsl
 const bloxdPi: f32 = 3.1415926535898;
@@ -1536,6 +1771,9 @@ const bloxdTau: f32 = 6.2831853071796;
 
 // Blocks along each side of a chunk.
 const bloxdChunkSize: i32 = 32;
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
 ```
 
 | 常量 | 类型 | 值 | 说明 |
@@ -1543,6 +1781,7 @@ const bloxdChunkSize: i32 = 32;
 | `bloxdPi` | `f32` | 3.1415926535898 | 圆周率 |
 | `bloxdTau` | `f32` | 6.2831853071796 | 2π (周期计算很顺手) |
 | `bloxdChunkSize` | `i32` | 32 | 区块每边的方块数 |
+| `bloxdCloudTextureSize` | `i32` | 512 | 云纹理每边的纹素数 ([函数: 云纹理读取](api/functions.md#云纹理读取-3)) |
 
 ### 用法
 
@@ -1572,7 +1811,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-注意: `bloxdChunkSize` 是 `i32` — 与浮点数混用时以 `f32(bloxdChunkSize)` 转换。
+注意: `bloxdChunkSize` / `bloxdCloudTextureSize` 是 `i32` — 与浮点数混用时以 `f32(bloxdChunkSize)` 转换。
 
 ### 相关
 
@@ -1582,6 +1821,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 预处理器
+> 目标API: 5 · 状态: Analyzed (从现行验证器复原)
 
 条件编译只支持 `#define NAME` (不带值) / `#ifdef` / `#ifndef` / `#else` / `#endif`。`#` 须在行首 (函数体内也可以)。宏名匹配不区分大小写；`#ifdef` 的名称写错时，错误消息会列出官方集合。
 
@@ -1600,11 +1840,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-terrain / liquid / model 的差异是**独立程序，不是宏** — `#ifdef BLOXD_TERRAIN` 并不存在。
+terrain / liquid / model / sky 的差异是**独立程序，不是宏** — `#ifdef BLOXD_TERRAIN` 并不存在。
 
 ### 已移除的宏
 
@@ -1663,6 +1905,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 限制与保留名称
+> 目标API: 5 · 状态: Verified
 
 包可以写什么，以及完整的名称保留规则。
 
@@ -1676,7 +1919,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 禁止 / 注意
 
-- **不得直接使用纹理**: 不能声明 `texture_*` / `sampler` 类型；图集读取只能经 [`bloxdTexel`](api/texture-api.md)。*「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
+- **不得直接使用纹理**: 不能声明 `texture_*` / `sampler` 类型；图集读取只能经 [`bloxdTexel`](api/texture-api.md)，噪声经噪声函数，云经云纹理钩子。*「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
 - **strict 中禁止 `discard`** — 用 `#ifndef BLOXD_STRICT` 包裹
 - `@attributes` / `enable` / `requires` / `override` 被禁止 — 没有 `enable f16;`，因此**没有 f16 类型**
 - 没有 `@builtin`，故 `fragCoord` / `vertex_index` 不可触达
@@ -1691,11 +1934,11 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 #### bloxd 前缀 (总则)
 
-**所有匹配 `/^bloxd/i` (不区分大小写) 的标识符均为保留。** 唯一例外是 9 个钩子函数名。
+**所有匹配 `/^bloxd/i` (不区分大小写) 的标识符均为保留。** 唯一例外是钩子函数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`、`bloxdSkyLight` 和 `bloxdCloudTexture`。
 
 验证器原文，逐字：
 
-> *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」*
+> *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.」*
 
 #### bloxdSp* 命名空间 (46 个符号)
 
@@ -1715,7 +1958,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 实际会看到的诊断
 
-- *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」*
+- *「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.」*
+- *「X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky.」* (在 Sky 钩子之外设置云量)
 - *「Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.」*
 - *「X reaches bloxdTexel, which only surface and light hooks can use.」*
 - *「X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH.」*
@@ -1779,6 +2023,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 **名称**列给出了要使用的纹理名称。例如，`grass_top` 应通过 `bloxdTextureIdGrassTop` 引用。大小写和下划线不作区分。
 
+**备注**列标出两个折叠族。「anim (N frames)」表示采样该名称会自动返回当前动画帧 — **切勿写帧号后缀** (`lava0` 是有专属诊断的已知别名)。「rotation family (4 copies)」表示该纹理只以预旋转槽位存在 — 名称指向根名称，`bloxdTexel` 会重新应用旋转。同时带两条备注的名称只有一个 (`radar_screen`)。
 
 ### 目录
 
@@ -2195,6 +2440,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | `fluid_tank_fill2` | anim (8 frames) |
 | `fluid_tank_fill3` | anim (8 frames) |
 | `fluid_tank_fill4` | anim (8 frames) |
+| `flowing_water` | anim (16 frames) |
 | `food_lucky_block` |  |
 | `food_lucky_block_rare` |  |
 | `food_lucky_block_super` |  |
@@ -2900,10 +3146,13 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [与纹理包组合](guides/combinations.md) | 与纹理包的搭配 |
 | [调试技巧](guides/debugging.md) | 症状 → 原因诊断 |
 
+> 目标API: 5
+
 
 ---
 
 ## 光照的机制
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 引擎默认光照只有「乘法」，不存在高光、菲涅尔、暖冷分离、半球环境光。以下为可重建范围：
 
@@ -2927,24 +3176,58 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ## 阴影
 > 目标 API：5 · 类型：技术参考
-> **API v5 起**：新增了真实的太阳阴影 API — `bloxdShadow()`（0–1 的阴影因子；方块、玩家、生物、物品都会投影并跟随太阳）、`bloxdAirShadow(t)`（用于光柱）、`bloxdShadowDirection()`（光线行进方向）。pack.json 的 `keepCircleShadows` 还能选择保留旧圆形团影。详见[函数](api/functions.md)。
 
+阴影制作的两个时代：经典的 `skyLight` 配方 (自 v4 起在任何构建上都有效)，以及 API v5 加入的**真实太阳/月亮阴影** (`bloxdShadow()`)。在当前构建上做新包时，优先用真实方案。
 
-着色器包里做出「阴影」的三种方式，以及它们的极限。
-
-### 能 / 不能
+### 能 / 不能 (API v5 起)
 
 | 效果 | 可行? | 做法 |
 |---|---|---|
-| 树下/屋檐下明确压暗 (投影式) | ◎ | `skyLight` 提升逆变换 + 阈值切割 (见下) |
-| 阴影实时跟随方块编辑 | ◎ | LightEngine 立即重算 — 自动的 |
-| 阴影偏冷 / 向阳偏暖 | ◎ | 双色偏移 |
-| 随太阳和月亮移动的阴影 | ◎ | `bloxdShadow()` |
-| 读取阴影贴图深度 | ✕ | API 只提供最终阴影因子，不提供深度数据。 |
-| 物理半影 | ✕ | 受体素分辨率 BFS 扩散所限 |
-| 实时 AO (SSAO) | ✕ | 只有烘焙进顶点色的 AO |
+| 随太阳移动的真实阴影 (方块、玩家、生物、物品) | ◎ | `bloxdShadow()` — [真实阴影 API](#真实阴影-api-api-v5) |
+| 空气中的光柱 / 上帝光 | ◎ | 沿视线采样 `bloxdAirShadow(t)`，或用 `bloxdAirShadowSteps(offset, count)` 一次调用平均大量采样 (offset 钳制在 0–1，count 为 1–2²⁴) |
+| 自定义光照计算所需的精确太阳方向 | ◎ | `bloxdShadowDirection()` |
+| 真实阴影之外保留玩家脚下的旧圆形团影 | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| 不用阴影 API 压暗树下/屋檐下 (较老构建) | ◎ | `skyLight` 提升逆变换 + 阈值切割 (见下) |
+| 阴影实时跟随方块编辑 | ◎ | 两套系统都会立即重算 — 自动的 |
+| 阴影偏冷 / 向阳偏暖 | ◎ | 由 `bloxdShadow()` 混合的双色偏移 |
+| 阴影贴图深度访问 / 自定义投影 | ✕ | 引擎的阴影体不是包的输入；只有最终的 0-1 因子是 |
+| 物理半影 | △ | 方块阴影按整块模糊；天空体素路线受 BFS 限制 |
 
-### skyLight 是一张体素阴影贴图
+### 真实阴影 API (API v5)
+
+三组新增把「阴影」从光照技巧变成了一等输入：
+
+- **`bloxdShadow() -> f32`** —— 到达该片段的阳光或月光：阴影中 0，被照到 1。方块、玩家、生物与物品都会投下这种阴影 (第一人称手持物被有意排除)。太阳/月亮落下或面背向光源时衰减到 0；`flags.emissive` 面上恒为 1。
+- **`bloxdAirShadow(t: f32) -> f32`** —— 同一束光，在相机 (t = 0) 与该片段 (t = 1) 之间的一点上采样。只有方块投影 (按整块模糊) —— 为光柱而生。
+- **`bloxdShadowDirection() -> vec3f`** —— 投影光的行进方向 (白天太阳、夜晚月亮、其余情况为默认天空的太阳；`y` 永不超过 0)。为此 uniform 增长到了 80 字节 ([包格式](api/pack-format.md))。
+
+最简的白天配方：
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+光柱：沿视线在几个点上采样 `bloxdAirShadow` 并累计被照亮的比例，再散射进雾里：
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**：当游戏投射实体太阳阴影、且你的包着色器调用了 `bloxdShadow()` 时，引擎默认丢弃玩家和生物脚下的旧圆形团影 (否则会与真实阴影叠加)。在 `pack.json` 中设置 `"keepCircleShadows": true` 可两者都保留。
+
+### skyLight 是一张体素阴影贴图 (经典配方)
 
 `l.skyLight` 不只是亮度参数。网格生成器的 LightEngine 计算 Minecraft 风格的**「该处能否看到天空」体素遮蔽数据 — 即一张阴影贴图**：
 
@@ -2984,20 +3267,23 @@ let lit = sunL * sky;
 
 旋钮: **面积** = `shTh` (0.93→半径 1.5 / 0.87→2 / 0.80→3 / 0.67→5)；**边缘柔度** = `shSoft`；**影芯暗度** = 最低环境光与天空散射光的两点偏移；傍晚长影 ≈ `thEff = shTh + 0.10 * (1 - clamp(sunDir.y, 0.0, 1.0))`。
 
-### `skyLight` 方案的限制
+**在当前构建上，你可以改用 `bloxdShadow()` 给整个配方设门**，替代阈值切割 —— 天空体素路线仍适合风格化的半调阴影，或在想为所有构建保留一条代码路径时作为后备。
 
-- 这一限制只适用于旧的 `skyLight` 方法：它以**上方天空**为基准，**不会随太阳转动**。当前 API 的 `bloxdShadow()` 可以跟随太阳或月亮。
+### 诚实的极限
 
-- 像素级旋转阴影在当前 API 之外 ([达不到的表现](guides/constraints.md))
+- 天空体素路线以**上方天空**为基准，因此**不随太阳转动** (柔边来自 BFS 扩散) —— 会转动的是 `bloxdShadow()`
+- 引擎的阴影体并不公开 —— 包拿到的是最终的 0-1 因子，永远不是阴影贴图本身
+- 像素级半影仍够不到：`bloxdAirShadow` 按整块模糊，天空体素路线受 BFS 扩散上限限制
 
 ### 相关
 
-- [写实系配方](recipes/realism.md) (完整投影阴影配方) · [光照内部](internals/lighting-internals.md) · [调试技巧](guides/debugging.md)
+- [函数：阴影函数](api/functions.md) · [写实系配方](recipes/realism.md) (经典投影阴影配方) · [光照内部](internals/lighting-internals.md) · [调试技巧](guides/debugging.md)
 
 
 ---
 
 ## 让水看起来自然
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 本 API 采样不到场景色，因此**是以菲涅尔风颜色混合与太阳高光的拟似表现，而非真实的反射/折射** (深度计算使用液体限定的 `bloxdOpaqueBehind()`——厚度吸收配方在本页后文)。下例保留基色，掠角混入近空色，仅有太阳时加小闪光。
 
@@ -3063,6 +3349,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 夜间表现设计
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 只压暗阴影，太阳缺席时引擎完成色 (`engineColour`) 依然偏亮，面影落差会显得不自然。应对完成色整体施加衰减。
 
@@ -3093,6 +3380,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 模型与纹理
+> 目标API: 5 · 状态: Analyzed (从标头与验证器复原)
 
 v5 新的 Model 钩子绘制与读取什么。
 
@@ -3182,6 +3470,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 着色器包能做到什么、做不到什么
+> 目标API: 5 · 状态: Verified
 
 一页讲清着色器包的写实化天花板：当前 API 能到达哪里、原理上做不到什么、什么是有条件的、限制为何存在、以及最接近的替代手段。动手之前先在这里核对预想。
 
@@ -3190,7 +3479,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **逐面控制颜色、透明度与发光** —— 三个 `Surface` 钩子为地形、液体和模型返回颜色 (外加条件性的 alpha 与 emission)
 - **完整重建光照** —— 三个 `Light` 钩子与光照 API (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) 把引擎自己的配方作为可组合的函数公开 ([光照 API](api/lighting.md))
 - **随太阳与月亮移动的阴影** —— `bloxdShadow()` 返回引擎计算的最终阴影因子；`bloxdAirShadow(t)` 可沿相机到片元之间的视线采样阴影，`bloxdShadowDirection()` 返回光线方向（见[阴影](guides/shadows.md)）
-- **读取游戏自己的纹理** —— `bloxdTexel()` 以与引擎采样器完全相同的方式采样方块纹理图集与模型自有纹理 ([纹理 API](api/texture-api.md))
+- **方块级遮蔽效果** —— `skyLight` 可以压暗树下与屋檐下的区域，但这一较老的技术不随太阳转动 ([阴影](guides/shadows.md))
+- **读取游戏自己的纹理** —— `bloxdTexel()` 以与引擎采样器完全相同的方式采样方块纹理图集与模型自有纹理 ([纹理 API](api/texture-api.md))；`bloxdTexelNeighbourhood()` 一次读取周边 3×3
+- **天空色与云** —— Sky 钩子 `bloxdSkyLight` 负责绘制地球天空，`bloxdCloudTexture` 与云纹理函数负责绘制云 ([着色器钩子](api/hooks.md))；做反射时，surface / light 钩子可以调用 `bloxdSky(direction)`
+- **程序化细节** —— 8 个噪声函数 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 任你调用 ([函数](api/functions.md#天空云与噪声))
 - **逐模型特效** —— `flags` 直接告诉你「这是手持物」「这是掉落物」「这是玩家」「这是台阶」 ([flags](api/flags.md))；`localPosition` 提供模型局部坐标 ([输入输出结构体](api/structures.md))
 - **附魔辉光与受击闪光覆盖** —— `enchantTier` / `enchantColour` / `enchantSpeed` 与 `overlayColour` 均可读取、可覆写 ([附魔效果](recipes/enchant-effects.md))
 - **时间与动画** —— `bloxdSeconds()`、世界坐标与太阳方向驱动运动 ([时间与动画](recipes/animation.md))
@@ -3201,15 +3493,15 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 |---|---|
 | 像素级阴影贴图 (随太阳旋转的影、半影) | 深度纹理不可引用 (液体限定的 `bloxdOpaqueBehind()` 仅为几何信息，不能用作阴影贴图)。光线遮蔽判定也不输入钩子 |
 | SSAO | 无法访问场景深度 (仅有网格烘焙的顶点 AO；液体限定深度不能用于 SSAO) |
-| SSR (反射) | 场景色取不到。仅能以菲涅尔混空色的拟似表现 |
+| SSR (反射) | 场景色取不到。`bloxdSky()` 能读取任意方向的天空色，因此天空来源的反射接近真实；地形之间的反射仍是拟似表现 |
 | 泛光 / 眩光 | 无挂钩后处理的钩子 |
 | 景深、色散、颗粒 | 需要全屏后处理 |
-| 体积光 (上帝光) | 同上 |
+| 真正的体积光 (上帝光) | 在空气中绘制散射需要全屏后处理。沿视线采样 `bloxdAirShadow()` / `bloxdAirShadowSteps()`，可以近似地在地形与水面上叠加光柱 ([阴影](guides/shadows.md)) |
 | 自定义 PBR 贴图 (法线 / 粗糙度 / 金属度纹理) | 包不能添加自己的纹理——API 只能经 `bloxdTexel()` *读取*游戏现有纹理，而那些是普通颜色纹理，没有 PBR 通道。拟似 PBR 响应只能从颜色亮度加 `flags` 估算 ([纹理 API](api/texture-api.md)) |
 | 水下折射 | 场景色取不到。液体限定深度 (`bloxdOpaqueBehind()`) 可做厚度吸收与底面投影 ([让水看起来自然](guides/water.md)) |
 | 水下幕 (蓝色调) 的去除与变更 | 幕为「相机所在液体方块定义 color/alpha」生成的 emissive 全屏 quad，在钩子管线之外 (最前面) 绘制，包改不了颜色也改不了浓度 |
 | 水下直接检测 | 无表示相机入水的输入，且水下 fogStart / fogEnd / fogColour 不变，因此也没有从 fogAlpha 等推定的可靠方法 |
-| 改动天空、云或太阳圆盘本身 | 钩子逐面运行于地形 / 液体 / 模型几何上；天空盒不属于任何钩子管线 |
+| 更改天空盒、太阳、月亮与星星本身 | 地球天空的颜色与云量可经 Sky 钩子修改，但天空盒 (`gloomy` / `interstellar` 等) 以及叠画在其上的太阳、月亮与星星不属于任何钩子管线 |
 
 ### 有条件的能力
 
@@ -3225,7 +3517,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 1. **没有场景颜色** —— 钩子在各面绘制时运行；没有可读取的帧缓冲纹理，因此 SSR、折射以及一切「我身后是什么」的派生计算都无从谈起
 2. **没有场景深度** —— 除液体限定的 `bloxdOpaqueBehind()` 几何探针外；SSAO 与阴影贴图需要完整深度缓冲
 3. **没有后处理阶段** —— 帧合成完成后没有任何钩子运行，泛光、景深、色散、颗粒与上帝光都没有入口
-4. **没有天空访问** —— 天空盒、云与太阳圆盘在钩子管线之外绘制，除 `bloxdSunDirection()` 外没有任何输入描述它们
+4. **没有天空盒与太阳/月亮/星星访问** —— 地球天空的颜色经 Sky 钩子给出，任意方向的天空色可经 `bloxdSky()` 读取，但天空盒本身以及叠画在其上的太阳、月亮与星星都在钩子管线之外
 
 水下幕是同一结构的特例：它是从相机所在液体方块定义生成的 emissive 全屏 quad，绘制在最前面——在所有钩子管线之外。
 
@@ -3233,7 +3525,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 | 想要 | 包侧最接近的做法 |
 |---|---|
-| 反射 | 向近空色做菲涅尔加权混合 + 太阳闪光 ([让水看起来自然](guides/water.md)) |
+| 反射 | 向 `bloxdSky()` 的天空色做菲涅尔加权混合 + 太阳闪光 ([让水看起来自然](guides/water.md)) |
 | PBR 材质 | 基于亮度的镜面/粗糙度估算 + 基于 `flags` 的材质分类 ([颜色](recipes/colors.md)、[写实化](recipes/realism.md)) |
 | 泛光 / 辉光 | emission 输出——货真价实的加法辉光，但是逐面的，不是后处理模糊 ([发光](recipes/emission.md)) |
 | 环境光遮蔽 | 已烘焙进 `surface.colour` 的网格顶点 AO；skyLight 压暗可兼作大尺度 AO ([阴影](guides/shadows.md)) |
@@ -3265,6 +3557,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 性能
+> 目标API: 5 · 状态: Verified (基于实测的实践)
 
 包的钩子在每个片段 (地形 / 液体 / 模型的全部像素) 上运行，因此风格选择会显著左右帧率。
 
@@ -3295,7 +3588,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **用 mip** — `bloxdTexel(id, uv, mipLevel + 1.0)` 是 ¼ 分辨率的平均 ([实战示例](api/texture-api.md#实战示例))
 4. **调色优先用 surface 钩子** — light 钩子是全像素的最终阶段
 5. **增量添加细节并对比 FPS** ([测试](guides/testing.md))
-6. **`#ifdef` 守卫不省运行时** — 变体是编译单元；运行时的节省来自标志与距离
+6. **`#ifdef` 守卫不省运行时** — 8 个变体是编译单元；运行时的节省来自标志与距离
 
 ### 测量
 
@@ -3311,11 +3604,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 实机测试清单
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 编译成功与「好看」是两回事。请按顺序确认：
 
 1. **加载：** `pack.json` 位于 ZIP 根目录。选中后立即显示 `Ready. Reload the page to use it.`，包在**页面重新加载后**激活；随后确认 `Ready to use`。已保存的包会在下次页面加载时自动重验证：每当引擎侧规格标头更新时，都会对标头内容做指纹检查 (通过 = 原样保留 / 失败 = 显示为已阻止)，损坏的旧包绝不会静默保持激活。
-2. **6 变体：** strict / allow、光照开 / 关、地形 / 液体各条件无类型守卫遗漏。即使游戏只用部分条件，分发包也要按全部 8 种设想。
+2. **8 变体：** strict / allow × 地形 / 液体 / 模型 / 天空各条件无类型守卫遗漏。即使游戏只用部分条件，分发包也要按全部 8 种设想。
 3. **白天：** 草、石、沙、木等材质颜色无溢出，顶面与侧面明暗过渡自然。
 4. **夜晚：** 对比曾受光处的同材质、阴影、火把附近。仅受光面残亮则调曝光衰减，整体过暗则调局部光保护。
 5. **水：** 俯视、掠角、岸边、水下、夜晚分别查看。alpha 行为与水下观感依赖游戏合成方式，勿凭单一视角判断。水下液体定义色幕罩在最前面 (见[着色器包能做到什么、做不到什么](guides/constraints.md#水下环境的实情))，包的差异主要看水面与幕透出的地形。
@@ -3334,6 +3628,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 与纹理包的组合
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 着色器包不能添加或采样纹理，材质细微凹凸与天空图像不要只靠着色器解决。Bloxd.io 公开纹理包仓库 [Bloxdy/texture-packs](https://github.com/Bloxdy/texture-packs) 以另一方式处理纹理、天空盒、模型等。
 
@@ -3347,6 +3642,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 调试技巧
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 - 洞穴过亮 → `skyLight` 非线性曲线不足 (R2 洞穴配方 / R9.9)
 - 白天过曝 → 降低 ACES 前曝光
@@ -3364,7 +3660,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 实战配方
-按目的组织的代码示例。「原理怎么运作」的一面在[指南](guides/)。这里的一切都已移植到 v5 词汇 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 并加了守卫以通过 6 种变体 (strict × terrain / liquid / model)。
+按目的组织的代码示例。「原理怎么运作」的一面在[指南](guides/)。这里的一切都已移植到 v5 词汇 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 并加了守卫以通过 8 种变体 (strict / allow × terrain / liquid / model / sky)。
 
 ### 导航
 
@@ -3382,10 +3678,13 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [模型着色器](recipes/model-shaders.md) | v5 — 手持物品、皮肤、植物摇摆 |
 | [附魔效果](recipes/enchant-effects.md) | v5 — 移除、增强、重着色闪光 |
 
+> 目标API: 5 · 状态: Verified (原始配方的 v5 移植 — 分发前仍建议以游戏内编译复核)
+
 
 ---
 
 ## 颜色
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 ### 单色 tint (最基础)
 
@@ -3466,6 +3765,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## 照明
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 ### 对比 S 曲线
 
@@ -3579,6 +3879,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 发光
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 > `emission` 在光照计算后叠加，但默认处理会**按雾量 (`fogAlpha`) 衰减它。完全沉雾的远景发光也一并消失。远景也想发光的成分不要加到 emission，在 light 钩子内以 `out.colour += ...` 直接叠加** (默认输出已打雾，远景光落在雾色之上)
 
@@ -3630,6 +3931,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 坐标
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 ### 世界坐标
 
@@ -3684,6 +3986,7 @@ let fresnel = pow(1.0 - facing, 3.0);
 ---
 
 ## 时间与动画
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 > `bloxdSeconds()` 每 3600 秒 (1 小时) 回绕。但这是着色器流逝时间，不保证与游戏内太阳/昼夜同步。视觉周期动画可用，实际夜晚判定优先用 `bloxdSunDirection()` 与光照输入。
 
@@ -3723,6 +4026,7 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## 液体
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 ### 水面涟漪 (颜色明灭)
 
@@ -3784,6 +4088,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 顶点（仅 allow）
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 > 全部用 `#ifndef BLOXD_STRICT` 包裹。
 > 关于确切条件 (allow 标题一览；Custom Games 为 strict) 见[各游戏的着色器适用策略](internals/policy.md)
@@ -3849,6 +4154,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 数学小技巧
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 ```wgsl
 // 0..1 平滑分级 (n 级)
@@ -3879,6 +4185,7 @@ let phase = t * 0.15;
 ---
 
 ## 写实化
+> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
 > 「把原版外观从材质重新组装」的物理系配方集。先读前提：
 > 1. **light 钩子在片元最后阶段调用**。返回的 colour 原样成为最终颜色。**必须自行重打雾** (R9.10)  
@@ -4180,6 +4487,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 模型着色器配方
+> 目标API: 5 · 状态: Analyzed (依 v5 标头规格撰写)
 
 使用 v5 Model 钩子与新标志的配方，实现 **v5 之前不可能做到的「我看的是什么」选取**。基础: [模型与纹理](guides/models.md)。
 
@@ -4331,6 +4639,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 附魔效果
+> 目标API: 5 · 状态: Analyzed (从现行标头复原)
 
 v5 在输入与输出两端都开放了附魔管线。这些配方在保留引擎数学的前提下控制附魔物品与盔甲的闪光。
 
@@ -4475,6 +4784,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | 卡顿 / 被实机检查弃用 | [性能](troubleshooting/performance.md) |
 | 法律、安全、常见问题 | [FAQ](troubleshooting/faq.md) |
 
+> 目标API: 5 · 状态: Verified (消息逐字采录自现行验证器与加载器)
 
 ### 错误出现在哪里
 
@@ -4551,6 +4861,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## API 版本错误
+> 目标API: 5 · 状态: Verified (逐字取自现行 i18n 字典)
 
 围绕 `apiVersion` 的错误。当前游戏**只接受 `5`**。
 
@@ -4642,6 +4953,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 加入游戏时包被弃用 / 实机检查一直跑不完
 
 - **原因**: 实机检查失败，或触发 60 秒强制超时 (`skipped`) — 低配设备与重负载世界常见
+- **检查**: 排查 8 种变体中的类型守卫遗漏 ([变体专属问题](troubleshooting/variants.md))
 - **修复**: 削减重型顶点运算与复杂循环；见[性能](troubleshooting/performance.md)
 
 ### 相关
@@ -4664,13 +4976,13 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 「Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>」
 
 - **原因**: 出现了以 `bloxd` 开头的标识符 (不区分大小写)
-- **修复**: 改名 (如 `packTint`)。只有 9 个钩子名被允许
+- **修复**: 改名 (如 `packTint`)。只有钩子名 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) 被允许
 - **预防**: 给自己的名称加 `pack` / `my` 等前缀
 
 ### 「bloxdPackInputs isn't part of the bloxd_ header」
 
 - **原因**: 直接引用了该 uniform
-- **修复**: 经标头函数使用 ([包格式](api/pack-format.md#逐帧-uniform-bloxdpackinputs))
+- **修复**: 经标头函数使用 ([包格式](api/pack-format.md#包-uniform))
 
 ### 「... reaches bloxdTexel, which only surface and light hooks can use.」
 
@@ -4715,7 +5027,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ## 变体专属问题
 > 目标API: 5 · 状态: Verified
 
-只在 6 种变体 (`strict|allow` × `terrain|liquid|model`) 的部分中发生的问题。v5 移除了光照轴 (旧 `BLOXD_LIGHTING`)，加载器在加载时**一次验证全部 6 种变体**。
+只在 8 种变体 (`strict|allow` × `terrain|liquid|model|sky`) 的部分中发生的问题。v5 移除了光照轴 (旧 `BLOXD_LIGHTING`)，加载器在加载时**一次验证全部 8 种变体**。
 
 ### 只在非 strict 游戏中能加载 / 在 strict 中被弃用
 
@@ -4750,9 +5062,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **原因**: v5 之前不在包的范围内；现在需要 `bloxdModel*` 钩子
 - **修复**: 定义 `bloxdModelSurface` / `bloxdModelLight` ([模型指南](guides/models.md))
 
-### 关于 6 变体验证
+### 关于 8 变体验证
 
-加载器在加载时**一次验证全部 6 种变体** (光照轴不再单独编译)。即便某个游戏只用其中某些条件，分发的包也必须兼顾全部六种。
+加载器在加载时**一次验证全部 8 种变体** (光照轴不再单独编译)。即便某个游戏只用其中某些条件，分发的包也必须兼顾全部八种。
 
 | 变体 | 定义的宏 |
 |---|---|
@@ -4881,6 +5193,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 游戏更新后裸 id 失效了
 
 - **原因**: **id 是快照** — 实测两个构建之间 905 个幸存名称中 334 个改了 id
+- **修复**: 写 `bloxdTextureIdLava`，而不是 `19` ([名称即 API](api/texture-catalog.md#如何阅读))
 
 ### 相关
 
@@ -4944,6 +5257,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ---
 
 ## 模型问题
+> 目标API: 5 · 状态: Analyzed (v5 新领域)
 
 围绕 v5 新 Model 钩子的问题。
 
@@ -5071,6 +5385,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 #### 问: API 还会再变吗？
 
+引擎内部可能随更新变化 — 依赖内部结构的页面归在「引擎内部机制与研究」类别下。标头或注册表变化时，已保存的包会自动重验 ([兼容性](api/compatibility.md#已保存着色器包的重新验证))。
 
 #### 问: 那些「电影级着色器」分发物是怎么回事？
 
@@ -5080,6 +5395,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - 这是非官方指南，不代表开发者的观点。API 可能不加通知地变化
 - 借助 AI 协助编写，准确性不作保证。请以实际游戏行为为准验证
+- 实测值 (纹理 id 等) 是特定构建的快照，会随构建变化 ([名称即 API](api/texture-catalog.md#如何阅读))
 
 ### 相关
 
@@ -5126,7 +5442,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **`l.ambient` 内容**为 `material.ambient × sceneAmbient`，按材质各异。场景侧直连图形设置「Ambient Lighting Intensity」(默认 0.5)，切勿写死默认值
 - **场景的方向光为 2 灯组合**：主光 (方向来自天空设置中的太阳位置，强度 1.0) 与补光 (方向 `[-0.5, -1, -1]`，强度 0.35) 的 Lambert 之和到达 `l.directional`。补光朝下，因此对朝上的面没有贡献，而会照到朝下的表面 (洞穴顶等)。地形只考虑 `_initScene` 中追加的光；启动后追加的光对地形与方块模型被忽略 (官方有一则此意的警告消息)
 - **`bloxdSeconds()` 的正体是 `performance.now()`**：浏览器启动后的流逝时间，按 1 小时回绕。与游戏内昼夜及世界流逝时间无关。想做与游戏时钟同步的动画，在昼夜循环世界由 `bloxdSunDirection()` 方位角推定时间比较现实
-- **标头函数读取同一个 uniform**：引擎将 64 字节的 `bloxdPackInputs` uniform 放在 `@group(3) @binding(0)` (5 槽——seconds / lit / renderOffset / sunDirection / eyePosition，little-endian)，`bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` 对应读取这些槽 ([包格式: 逐帧 uniform](api/pack-format.md#逐帧-uniform-bloxdpackinputs))。包无法写入该 uniform，且包与引擎的 WGSL 合并为同一模块，自行声明相同的 group/binding 也不可能。`@group(3) @binding(1)` 是液体场景深度纹理，`@binding(2)` 是 `bloxdSpTextureLayers` 存储缓冲
+- **标头函数读取同一个 uniform**：引擎将 80 字节的 `bloxdPackInputs` uniform 放在 `@group(3) @binding(0)` (6 槽——seconds / lit / renderOffset / sunDirection / eyePosition / shadowDirection，little-endian)，`bloxdSeconds()` / `bloxdLit()` / `bloxdRenderOffset()` / `bloxdSunDirection()` / `bloxdEyePosition()` / `bloxdShadowDirection()` 对应读取这些槽 ([包格式: 包 uniform](api/pack-format.md#包-uniform))。包无法写入该 uniform，且包与引擎的 WGSL 合并为同一模块，自行声明相同的 group/binding 也不可能。`@group(3) @binding(1)` 是液体场景深度纹理，`@binding(2)` 是 `bloxdSpTextureLayers` 存储缓冲
 - **顶点数据由 mesher (Web Worker) 构建**：方块地形以每顶点 28 字节交织 (开启 atlas 时 32 字节)——position = float32×3 / normal = 8 位有符号整数×4 / colour = 8 位归一化整数×4 (`s.colour` 的本体——tint × AO 在 mesher 阶段烘焙为 8 位，包侧分离或还原原理上不可能) / UV = float32×2 / atlasIndex = float32。只有光照等级走另外的 4 字节顶点缓冲 (实测值见[引擎数据台账](internals/engine-data.md))。顶点按区块实例化绘制
 - 加载时区块边界的细棋盘格为引擎屏幕空间 Bayer 4×4 抖动的区块淡入，非包 bug (可用图形设置 `chunkFadeIn` 关闭)
 - **`mod` 为保留字**：以 `pack.wgsl:3 'mod' is a reserved word in WGSL.` 拒绝。求余用 `%` 运算符书写
@@ -5224,7 +5540,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - `BloxdLightIn` 获得 `diffuse` / `emissive`，`bloxdShading()` 可重建材质响应 ([光照](api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`)、附魔输入 (`bloxdSpEnchant`) 与 `overlayColour` 的传递 ([模型渲染](internals/model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (语义反转)
-- Model 程序加入变体矩阵 (3 程序 × 2 模式 = 6 变体)
+- Model 程序加入变体矩阵，随后是绘制地球天空的 Sky 程序 (`shaderPackSky` —— `bloxdSkyLight` 钩子) 与云纹理烘焙 (`bloxdCloudTexture`) (4 程序 × 2 模式 = 8 变体)。天空盒与太阳、月亮、星星仍不经钩子绘制
 
 ### 什么喂给 BloxdLightIn (逐字段)
 
@@ -5259,10 +5575,12 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 - 标志 (BloxdFlags) → [标志](api/flags.md)
 - `bloxdTextureId*` 块**不**在本标头中 — 它按包从被引用名称生成 ([纹理 API](api/texture-api.md))
 - `#ifdef BLOXD_ALPHA` 标出条件字段 ([预处理器](api/preprocessor.md))
-- 与 v4 标头 (6,021B) 的差异 → [版本历史: v5](history/v5.md)
+- 噪声函数 (bloxdValueNoise* / bloxdGradientNoise*) → [函数](api/functions.md#天空云与噪声)
+- 与 v4 的差异 → [版本历史: v5](history/v5.md)
 - 标头如何被验证 (HEADER_VERSION) → [着色器验证](internals/shader-validation.md)
 
 ```wgsl
+
 // The Bloxd shader pack API, apiVersion 5. Read-only, prepended to all packs.
 
 const bloxdPi: f32 = 3.1415926535898;
@@ -5291,10 +5609,8 @@ fn bloxdSunDirection() -> vec3f {
     return bloxdPackInputs.sunDirection;
 }
 
-// The unit vector the light that casts bloxdShadow's shadows travels along,
-// in world orientation: from the sun by day, the moon by night, and the
-// default sky's sun when there's no sun. Its y is never above 0 (0 when the
-// sun is on the horizon).
+// The unit vector for bloxdShadow's light direction, in world orientation.
+// From the sun by day (or skybox), and the moon by night. Never points upwards.
 fn bloxdShadowDirection() -> vec3f {
     return bloxdPackInputs.shadowDirection;
 }
@@ -5337,6 +5653,224 @@ struct BloxdFlags {
 // Convert a render position to a world position, with possible f32 inaccuracy.
 fn bloxdWorldPosition(position: vec3f) -> vec3f {
     return position + vec3f(bloxdRenderOffset());
+}
+
+// Smooth value noise: 4 independent channels, each 0-1, equal to
+// bloxdValueNoise2dLattice at integer coordinates. Repeats every 256 in x and
+// y. It blends in 1/256 steps, so stretching a small range of it shows bands.
+fn bloxdValueNoise2d(p: vec2f) -> vec4f {
+    let cell = floor(p);
+    let t = p - cell;
+    let uv = fract((cell + 0.5) / 256.0) + t * t * (3.0 - 2.0 * t) / 256.0;
+    return textureSampleLevel(bloxdNoiseTexture, bloxdNoiseSampler, uv, 0.0);
+}
+
+// Random values at integer coordinates, the same in every frame and program:
+// 4 independent channels, each 0-1 in 256 levels. Repeats every 256 in x and
+// y. A cheap hash, e.g. a random value per block.
+fn bloxdValueNoise2dLattice(point: vec2i) -> vec4f {
+    return textureLoad(bloxdNoiseTexture, point & vec2i(255), 0);
+}
+
+// Smooth value noise in 3D: 4 independent channels, each 0-1. Repeats every
+// 256 along x, y and z, though slanted cuts and volumes wider than about 43
+// can show shifted copies, as can a 2D picture with time as z.
+fn bloxdValueNoise3d(p: vec3f) -> vec4f {
+    let z = floor(p.z);
+    let t = p.z - z;
+    let shift = vec2f(37.0, 81.0);
+    // Integer shifts wrapped to 0-255, exact for |z| < 65536.
+    let low = fract(z * shift / 256.0) * 256.0;
+    let high = fract((z + 1.0) * shift / 256.0) * 256.0;
+    let blend = t * t * (3.0 - 2.0 * t);
+    let lower = bloxdValueNoise2d(p.xy + low);
+    let upper = bloxdValueNoise2d(p.xy + high);
+    return mix(lower, upper, blend);
+}
+
+// bloxdValueNoise2d(p).x and its slope, as (value, d/dx, d/dy), in one read,
+// e.g. for a surface's tilt. Its value is within 2/255 of bloxdValueNoise2d's,
+// without its 1/256 steps. d/dx is 0 at integer x, and d/dy at integer y.
+fn bloxdValueNoise2dSlope(p: vec2f) -> vec3f {
+    let cell = floor(p);
+    let t = p - cell;
+    // x at (0, 1), y at (1, 1), z at (1, 0) and w at (0, 0) from cell.
+    let uv = fract((cell + 1.0) / 256.0);
+    let g = textureGather(0, bloxdNoiseTexture, bloxdNoiseSampler, uv);
+    let e = t * t * (3.0 - 2.0 * t);
+    let a = vec2f(g.z, g.x) - g.w;
+    let b = g.w - g.z - g.x + g.y;
+    let value = g.w + dot(a, e) + b * e.x * e.y;
+    return vec3f(value, 6.0 * t * (1.0 - t) * (a + b * e.yx));
+}
+
+// Smooth gradient noise (simplex): one channel, 0-1, centred on 0.5 and
+// mostly within 0.2-0.8. Repeats every 209 along three slanted directions.
+fn bloxdGradientNoise2d(p: vec2f) -> f32 {
+    let s = floor(p + dot(p, vec2f(0.366025403784439)));
+    let x0 = p - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    let g0 = bloxdValueNoise2dLattice(c).xy * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(c + vec2i(i1)).xy * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(c + 1).xy * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let n = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 2D that tiles every period (both > 0): 2
+// independent channels, each 0-1, centred on 0.5, with features about 0.7
+// across, stretched to fit whole grid cells into each period. Periods up to
+// 100 each way don't repeat within. For periods 1-64, seeds at least twice
+// the larger period apart (mod 256) give unrelated noise; closer ones can
+// give shifted copies.
+fn bloxdGradientNoise2dPeriodic(p: vec2f, period: vec2f, seed: vec2i) -> vec2f {
+    let steps = max(round(period * vec2f(1.2247449, 0.70710678)), vec2f(1.0));
+    // Wrapped to one period first, so far out only this division rounds.
+    let r = p / period;
+    let ab = (r - floor(r)) * steps * vec2f(0.577350269189626, 1.0);
+    let q = vec2f(ab.x + ab.y, ab.x - ab.y);
+    let s = floor(q + dot(q, vec2f(0.366025403784439)));
+    let x0 = q - s + dot(s, vec2f(0.211324865405187));
+    let i1 = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), x0.x > x0.y);
+    let x1 = x0 - i1 + 0.211324865405187;
+    let x2 = x0 - 0.577350269189626;
+    let c = vec2i(s);
+    // Corners wrap to the period as i + j and i - j do: the first by its
+    // remainder, the others 0-2 steps on along i + j and -1-1 along i - j.
+    let wrap = vec2i(steps);
+    let span = 2 * wrap;
+    let m = (vec2i(c.x + c.y, c.x - c.y) + wrap) % span;
+    let first = select(m, m + span, m < vec2i(0)) - wrap;
+    var u = first.x + vec3i(0, 1, 2);
+    var v = first.y + vec3i(0, i32(i1.x) - i32(i1.y), 0);
+    u = select(u, u - span.x, u >= vec3i(wrap.x));
+    v = select(v, v - span.y, v >= vec3i(wrap.y));
+    v = select(v, v + span.y, v < vec3i(-wrap.y));
+    // u + v is even, so the shifts halve exactly.
+    let tx = ((u + v) >> vec3u(1u)) + seed.x;
+    let ty = ((u - v) >> vec3u(1u)) + seed.y;
+    let g0 = bloxdValueNoise2dLattice(vec2i(tx.x, ty.x)) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(vec2i(tx.y, ty.y)) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(vec2i(tx.z, ty.z)) * 2.0 - 1.0;
+    let d = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let nx = vec3f(dot(g0.xy, x0), dot(g1.xy, x1), dot(g2.xy, x2));
+    let ny = vec3f(dot(g0.zw, x0), dot(g1.zw, x1), dot(g2.zw, x2));
+    var w = max(0.5 - d, vec3f(0.0));
+    w = w * w;
+    return saturate(0.5 + 36.0 * vec2f(dot(w * w, nx), dot(w * w, ny)));
+}
+
+// Smooth gradient noise (simplex) in 3D: one channel, 0-1, centred on 0.5
+// and mostly within 0.25-0.75; 0.5 at its grid's corners, e.g. at integer
+// coordinates that sum to a multiple of 3. Repeats along slanted directions,
+// the shortest about 34; a plane of constant z only every 362.
+fn bloxdGradientNoise3d(p: vec3f) -> f32 {
+    let s = floor(p + dot(p, vec3f(1.0 / 3.0)));
+    let x0 = p - s + dot(s, vec3f(1.0 / 6.0));
+    // One strict test, so ties (as at every integer p) step along x, then y.
+    let e = vec3f(step(x0.yz, x0.xy), select(0.0, 1.0, x0.z > x0.x));
+    let i1 = e * (1.0 - e.zxy);
+    let i2 = 1.0 - e.zxy * (1.0 - e);
+    let x1 = x0 - i1 + 1.0 / 6.0;
+    let x2 = x0 - i2 + 1.0 / 3.0;
+    let x3 = x0 - 0.5;
+    let k = vec2i(15, 109);
+    let c = vec3i(s);
+    let a = c.xy + c.z * k;
+    let o1 = vec3i(i1);
+    let o2 = vec3i(i2);
+    let g0 = bloxdValueNoise2dLattice(a).xyz * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1.xy + o1.z * k).xyz * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2.xy + o2.z * k).xyz * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + 1 + k).xyz * 2.0 - 1.0;
+    let d = vec4f(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3));
+    let n = vec4f(dot(g0, x0), dot(g1, x1), dot(g2, x2), dot(g3, x3));
+    var w = max(0.5 - d, vec4f(0.0));
+    w = w * w;
+    return saturate(0.5 + 33.0 * dot(w * w, n));
+}
+
+// Smooth gradient noise (simplex) in 4D: one channel, 0-1, centred on 0.5
+// and mostly within 0.3-0.7. Repeats along slanted directions, the shortest
+// about 14; a 3D cut of constant w only every 362. E.g. for seamless 2D loops,
+// with time on a circle in z and w.
+fn bloxdGradientNoise4d(p: vec4f) -> f32 {
+    let s = floor(p + dot(p, vec4f(0.309016994374947)));
+    let x0 = p - s + dot(s, vec4f(0.138196601125011));
+    // Each axis's rank by offset: corners step along the largest first.
+    let isX = step(x0.yzw, x0.xxx);
+    let isYZ = step(x0.zww, x0.yyz);
+    let rank = vec4f(isX.x + isX.y + isX.z, 1.0 - isX.x + isYZ.x + isYZ.y,
+        2.0 - isX.y - isYZ.x + isYZ.z, 3.0 - isX.z - isYZ.y - isYZ.z);
+    let i1 = saturate(rank - 2.0);
+    let i2 = saturate(rank - 1.0);
+    let i3 = saturate(rank);
+    let x1 = x0 - i1 + 0.138196601125011;
+    let x2 = x0 - i2 + 0.276393202250021;
+    let x3 = x0 - i3 + 0.414589803375032;
+    let x4 = x0 - 0.447213595499958;
+    let kz = vec2i(15, 109);
+    let kw = vec2i(195, 223);
+    let c = vec4i(s);
+    let a = c.xy + c.z * kz + c.w * kw;
+    let j1 = vec4i(i1);
+    let j2 = vec4i(i2);
+    let j3 = vec4i(i3);
+    let o1 = j1.xy + j1.z * kz + j1.w * kw;
+    let o2 = j2.xy + j2.z * kz + j2.w * kw;
+    let o3 = j3.xy + j3.z * kz + j3.w * kw;
+    let g0 = bloxdValueNoise2dLattice(a) * 2.0 - 1.0;
+    let g1 = bloxdValueNoise2dLattice(a + o1) * 2.0 - 1.0;
+    let g2 = bloxdValueNoise2dLattice(a + o2) * 2.0 - 1.0;
+    let g3 = bloxdValueNoise2dLattice(a + o3) * 2.0 - 1.0;
+    let g4 = bloxdValueNoise2dLattice(a + 1 + kz + kw) * 2.0 - 1.0;
+    let d0 = vec3f(dot(x0, x0), dot(x1, x1), dot(x2, x2));
+    let d1 = vec2f(dot(x3, x3), dot(x4, x4));
+    let n0 = vec3f(dot(g0, x0), dot(g1, x1), dot(g2, x2));
+    let n1 = vec2f(dot(g3, x3), dot(g4, x4));
+    var w0 = max(0.5 - d0, vec3f(0.0));
+    var w1 = max(0.5 - d1, vec2f(0.0));
+    w0 = w0 * w0;
+    w1 = w1 * w1;
+    return saturate(0.5 + 32.0 * (dot(w0 * w0, n0) + dot(w1 * w1, n1)));
+}
+
+
+// Texels along each side of the cloud texture.
+const bloxdCloudTextureSize: i32 = 512;
+
+// The value the pack's bloxdCloudTexture hook gave this texel of the cloud
+// texture, which wraps. It's baked once: to move a pattern, offset the texels
+// you read. For no seam, the hook must repeat every bloxdCloudTextureSize too.
+fn bloxdCloudTexel(texel: vec2i) -> f32 {
+    return textureLoad(bloxdSkyCellTexture, texel & vec2i(511), 0).x;
+}
+
+// The signed distance, in texels, from a texel to the nearest of the other
+// kind (bloxdCloudTexture's values above 0 are one kind, the rest the other;
+// NaN may count as either), as the larger of |dx| and |dy|: negative from a
+// texel above 0, -1 or 1 beside an edge, capped at 16 either way. 0 where the
+// engine couldn't work it out.
+fn bloxdCloudSignedDistance(texel: vec2i) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let near = min(min(abs(r.x), abs(r.y)), min(abs(r.z), abs(r.w)));
+    return select(near, -near, r.x < 0.0);
+}
+
+// bloxdCloudSignedDistance counting only the texels ahead: those in the
+// quarter direction's signs point into, its edges along x and y included (a 0
+// in direction counts as negative). From a texel where it's r, a march that
+// way, one texel along x or y at a time, can skip its next |r| - 1 steps.
+fn bloxdCloudSignedDistanceAhead(texel: vec2i, direction: vec2f) -> f32 {
+    let r = textureLoad(bloxdSkyCellReachTexture, texel & vec2i(511), 0);
+    let ahead = select(r.yw, r.xz, direction.x > 0.0);
+    return select(ahead.y, ahead.x, direction.y > 0.0);
 }
 
 struct BloxdVertexIn {
@@ -5424,6 +5958,35 @@ struct BloxdOpaqueBehind {
     distance: f32,   // From the camera; 0 when !hit.
 }
 
+struct BloxdSkyIn {
+    position: vec3f,       // A render position on the Earth sky, far away.
+    direction: vec3f,      // Unit vector from the camera towards position.
+    screenPosition: vec2f, // This pixel, in pixels from the top left.
+
+    // The game's settings for the Earth sky, which bloxdDefaultSkyLight reads.
+    luminance: f32,        // Exposure, above 0: lower is brighter.
+    turbidity: f32,        // Haze: higher is hazier.
+    rayleigh: f32,         // Air scattering: higher is more saturated.
+    yCameraOffset: f32,    // Blocks below the camera the sky is seen from.
+    tint: vec3f,           // RGB colour the sky is multiplied by.
+
+    // Drawn over the sky after this hook, in order: fog, then the day/night
+    // cycle's stars, then its sun and moon. Opacities are 0 when hidden.
+    fogColour: vec3f,      // The game's RGB fog colour; 0 when it has no fog.
+    fogAlpha: f32,         // 0 = no fog, 1 = only fogColour.
+    sunOpacity: f32,
+    moonOpacity: f32,
+    starOpacity: f32,
+
+    // The game's light colours, as BloxdLightIn has them on lit blocks.
+    skyLightColour: vec3f,     // RGB colour of skyLight; 1 when !bloxdLit().
+    ambientLightColour: vec3f, // Minimum RGB light; 1 when !bloxdLit().
+}
+
+struct BloxdSky {
+    colour: vec3f, // RGB colour output, before fog and dithering.
+}
+
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex {
     return BloxdVertex(vertex.position);
 }
@@ -5497,7 +6060,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 各阶段
 
 1. **加载器限制** (zip / pack.json 形态) → [包格式](api/pack-format.md)
-2. **静态验证 (分析器)** — 本页；跨全部 6 种变体检查语法、类型、保留名称、钩子契约
+2. **静态验证 (分析器)** — 本页；跨全部 8 种变体检查语法、类型、保留名称、钩子契约
 3. **浏览器真实编译** → [WGSL 编译](internals/wgsl-compilation.md)
 4. **加入游戏时的运行时重验** — 实际编译每一个既存地形材质 (比设置界面检查更严)；失败则该游戏弃用该包
 
@@ -5510,7 +6073,12 @@ const Jq = new Map([
   ["bloxdFragmentBlockPosition", { params: "position: vec3f, normal: vec3f", returns: "vec3i", symbol: null, vertex: true }],
   ["bloxdOpaqueBehind", { params: "", returns: "BloxdOpaqueBehind", symbol: "BLOXD_SCENE_DEPTH" }],
   ["bloxdTexel", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "vec4f", symbol: null }],
-  ["bloxdTextureSize", { params: "mipLevel: f32", returns: "vec2u", symbol: null }],
+  ["bloxdTexelNeighbourhood", { params: "textureId: u32, uv: vec2f, mipLevel: f32", returns: "array<vec4f, 9>", symbol: null }],
+  ["bloxdShadow", { params: "", returns: "f32", symbol: null }],
+  ["bloxdAirShadow", { params: "t: f32", returns: "f32", symbol: null }],
+  ["bloxdAirShadowSteps", { params: "offset: f32, count: u32", returns: "f32", symbol: null }],
+  ["bloxdSky", { params: "direction: vec3f", returns: "vec3f", symbol: null }],
+  ["bloxdSetCloudCover", { params: "cover: f32", returns: "", symbol: null, skyOnly: true }],
 ]);
 ```
 
@@ -5523,7 +6091,7 @@ const Jq = new Map([
 
 ### 保留名称诊断
 
-- **`/^bloxd/i` 总则**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>»*
+- **`/^bloxd/i` 总则**: *«Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture.»*
 - **直接的纹理/采样器声明**: *«Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel.»*
 
 ### 纹理名称解析与诊断
@@ -5551,11 +6119,11 @@ const Jq = new Map([
 
 ### HEADER_VERSION
 
-`HEADER_VERSION` 为 `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (开头整数从 v4 的 8 变为 9)。两个 fnv1a32 后缀分别指纹标头材料与排序后的名称-id 注册表。已保存包的重验用该指纹判定「需要重新检查」([兼容性](api/compatibility.md#已保存包的重验-需要重新检查))。
+`HEADER_VERSION` 为 `9.<fnv1a32(header)>.<fnv1a32(texture registry)>` (开头整数从 v4 的 8 变为 9)。两个 fnv1a32 后缀分别指纹标头材料与排序后的名称-id 注册表。已保存包的重验用该指纹判定「需要重新检查」([兼容性](api/compatibility.md#已保存着色器包的重新验证))。
 
 ### 验证桩
 
-通过静态验证的代码会在浏览器真实 WGSL 检查之前被合成桩代码: `var<private> bloxdValidationP: vec4f` 加 `bloxdValidateVertex` / `bloxdValidateFragment` — 类型桩表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz`…) 构造输入结构体并调用钩子。细节: [WGSL 编译](internals/wgsl-compilation.md)。
+通过静态验证的代码会在浏览器真实 WGSL 检查之前被合成桩代码: `var<private> bloxdValidationP: vec4f` 加 `bloxdValidateVertex` / `bloxdValidateFragment`，以及云纹理计算着色器 `bloxdValidateSkyCells` — 类型桩表 (`bool` → `p.x > 0.0`、`vec3f` → `p.xyz`…) 构造输入结构体并调用钩子。细节: [WGSL 编译](internals/wgsl-compilation.md)。
 
 ### 相关
 
@@ -5663,7 +6231,7 @@ fn bloxdValidateFragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
 
 ### 包级规则
 
-比该命名空间更宽: **一切匹配 `/^bloxd/i` (不区分大小写) 者**。只有 9 个钩子函数名可以声明 ([验证错误](troubleshooting/validation.md))。
+比该命名空间更宽: **一切匹配 `/^bloxd/i` (不区分大小写) 者**。只有钩子函数名 `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` 与 `bloxdSkyLight` / `bloxdCloudTexture` 可以声明 ([验证错误](troubleshooting/validation.md))。
 
 `bloxdTextureId` 前缀的标识符解析为纹理名称，拥有专属的错误族 ([纹理问题](troubleshooting/textures.md))。
 
@@ -5761,7 +6329,7 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 ### 动画帧阶梯
 
-动画纹理 (43 族) 按逐族固定间隔推进 (200 / 250 / 300 ms — [纹理目录](api/texture-catalog.md#动画族-43-个名称)的间隔列)。把动画族的 id 传给 `bloxdTexel` 会采样当前帧。
+动画纹理 ([纹理目录](api/texture-catalog.md)中标有 "anim" 的名称) 按逐族固定间隔推进 (200–800 ms)。把动画族的 id 传给 `bloxdTexel` 会采样当前帧。
 
 ### 采样器设置
 
@@ -5856,8 +6424,8 @@ Model 程序构成变体矩阵的一根轴: `strict.model` / `allow.model`。`BL
 | 项目 | 规格 |
 |---|---|
 | API 版本 | `5` |
-| 钩子 | 9 个（Terrain / Liquid / Model × Vertex / Surface / Light） |
-| 变体 | 6 种（allow / strict × terrain / liquid / model） |
+| 钩子 | 10 个（Terrain / Liquid / Model × Vertex / Surface / Light + Sky），另有 `bloxdCloudTexture` 云纹理钩子 |
+| 变体 | 8 种（allow / strict × terrain / liquid / model / sky） |
 | 宏 | `BLOXD_STRICT`、`BLOXD_ALPHA`、`BLOXD_SCENE_DEPTH`。不提供 `BLOXD_LIGHTING` |
 | 包 uniform | 80 字节。字段偏移见[包格式](api/pack-format.md) |
 | 纹理 | 使用 `bloxdTextureId<Name>` 形式的具名常量。不要固定使用数字 ID |
@@ -5877,9 +6445,12 @@ ZIP 根目录必须且只能放置一个清单文件，所有文件均使用 UTF
 
 ### API v5 的主要功能
 
-- `bloxdShadow()` 和 `bloxdAirShadow(t)` 提供太阳光与月光产生的阴影信息。
+- `bloxdShadow()` 和 `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` 提供太阳光与月光产生的阴影信息。
 - `bloxdShadowDirection()` 返回投射阴影的光线方向。
-- 将 `pack.json` 中可选的 `keepCircleShadows` 字段设为 `true)，即可在使用阴影 API 时保留传统圆形阴影。
+- Sky 钩子 `bloxdSkyLight` 绘制地球天空，`bloxdCloudTexture` 与云纹理函数负责绘制云；surface / light 钩子可调用 `bloxdSky(direction)` 做反射。
+- 8 个噪声函数 (`bloxdValueNoise*` / `bloxdGradientNoise*`) 构建程序化细节。
+- `bloxdTexelNeighbourhood` 一次读取纹素周边的 3×3。
+- 将 `pack.json` 中可选的 `keepCircleShadows` 字段设为 `true`，即可在使用阴影 API 时保留传统圆形阴影。
 - 使用 `bloxdLit()` 在运行时判断光照是否启用；不支持 `BLOXD_LIGHTING` 宏。
 
 ### 相关页面
@@ -6011,7 +6582,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | v2 | [v2](history/v2.md) | 标识符重命名、`blockId` 和场景深度访问 |
 | v3 | [v3](history/v3.md) | `blockFlags`、`bloxdPi` / `bloxdTau` 和 Liquid 钩子 |
 | v4 | [v4](history/v4.md) | 纹理 API 和 strict 游戏限制 |
-| **v5** | [v5](history/v5.md) | **当前版本** — `BloxdFlags`、Model 钩子、光照 API 和阴影 API |
+| **v5** | [v5](history/v5.md) | **当前版本** — `BloxdFlags`、Model 钩子、光照 API、阴影 API、天空/云/噪声 API 与游戏内包列表 |
 
 ### 旧版本的处理方式
 
@@ -6056,7 +6627,7 @@ v1 是第一个着色器包 API。v2 全面改换了标识符 ([v2 指南](histo
 3. [§33 被移除字段去了哪里](history/v2.md)
 4. [§37 v1 → v2 检查清单](history/v2.md)
 
-然后依次应用 v3 → v4 → v5 ([直达路径](history/index.md#直达检查清单))。
+然后依次应用 v3 → v4 → v5 ([直达路径](history/index.md#迁移路径))。
 
 ### 相关
 
@@ -6974,9 +7545,9 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 原样存活、未变的 v4 时代函数: `bloxdEyePosition()`、`bloxdRenderOffset()`、`bloxdSunDirection()`、`bloxdSeconds()`、`bloxdWorldPosition()`、`bloxdApplyFog()`、`bloxdDefaultVertex()`、`bloxdDefaultSurface()`、`bloxdDefaultLight()`，加上整个纹理 API (`bloxdTexel`、`bloxdTextureSize`、`bloxdTextureId*`——§79 重新测量了注册表) 以及保持液体变体语义的 `BloxdOpaqueBehind` / `bloxdSceneDepth`。
 
-### 76. 默认包随附全部九个钩子
+### 76. 默认包随附全部十个钩子
 
-新包的起始模板现在包含 light 钩子——v4 的模板有六个 (每个程序 vertex+surface)，light 钩子要从文档里抄。v5 的模板，逐字且完整 (出货形态 1,633 字节):
+新包的起始模板现在包含 light 钩子——v4 的模板有六个 (每个程序 vertex+surface)，light 钩子要从文档里抄。Sky 钩子 (§79) 稍后加入，使之达到十个。v5 当前的模板，逐字且完整:
 
 ```wgsl
 // Every hook here returns its engine default. Modify the return values to start
@@ -7029,6 +7600,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
+
+// The Earth sky, which most games show, uses the sky hook. Skyboxes and the
+// sun, moon and stars don't use hooks.
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    return bloxdDefaultSkyLight(sky);
+}
 ```
 
 注释是新措辞，值得当作「删除模型」的文档读一读: *"Modify the return values to start building a shader pack. If you delete a hook, the default is used instead."* 液体注记也变了——v4 说 "If deleted, water uses your terrain hooks instead"，v5 说 "To share code with another hook, define a function and call it from both places"——而 strict 注记现在用一句话解释 `#ifndef`: *"Strict games keep terrain where it is. Without the #ifndef, this hook would turn the whole shader pack off there."*
@@ -7044,7 +7621,7 @@ strict 游戏契约本身 (v4 §60) 不变: 未守卫的 vertex 钩子报 `<hook
 5. **决定是否采用新输入/输出** *(可选)*: `flags.slab/stairs/flat/placed/held/dropped/thrown/lifeform` (§71)、`localPosition` (§72)、附魔四件套 + `overlayColour` (§72–§73)。经 `bloxdDefaultSurface` 直通即可保持 v4 观感不变。
 6. **采用引擎配方辅助函数** *(可选但推荐)*: 把手搓的光照颜色换成 `bloxdLitColour(surface, light)`——或与 `bloxdShading` / `bloxdWorldLight` 混搭 (§74)——再像 `bloxdDefaultLight` 那样加上 `surface.emission` 与 `bloxdApplyFog`。
 7. **strict 审计** (与 v4 相同): vertex 钩子与任何可达的 `discard` 都包 `#ifndef BLOXD_STRICT`。
-8. **实机编译检查**: 加载器一次验证全部 **6** 个变体 (strict × terrain/liquid/model——光照轴不再单独编译，§74)。然后到一个 allow 游戏和一个 strict 游戏里目检。
+8. **实机编译检查**: 加载器一次验证全部 **8** 个变体 (strict × terrain/liquid/model/sky——光照轴不再单独编译，§74、§79)。然后到一个 allow 游戏和一个 strict 游戏里目检。
 9. **提升你自己的版本元数据并重新分发**: 玩家机器上保存的 v4 副本会静默失效 (§69)，只有设置标签页说明原因。
 
 #### 77.1 一个完整的 v4 → v5 移植，前后对照
@@ -7111,7 +7688,35 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - **`bloxdChunkSize` 加入头文件** —— `const bloxdChunkSize: i32 = 32;` ("Blocks along each side of a chunk")。此前是引擎侧魔数；现在是可分支判断的命名常量。`bloxdPi`/`bloxdTau` 不变。
 - **头文件的帧函数段有了共享注释**——"These functions return the same value for the entire frame" (v4: "return 1 value per frame, the same for every call site")——纯措辞。
 - **包代码中 Y 导数自动取反。** 分析器把对 `dpdy`、`dpdyCoarse` 或 `dpdyFine` 的每次调用改写成 `(-dpdy(...))`——屏幕空间 y 轴朝下，取反让「向上方的导数」符合直觉。你写 `dpdy(h)` 期望「向上走 h 怎么变」；产出的代码替你取反。`dpdx` 与 `fwidth` 族不受影响。(实测自验证器的令牌改写遍；dpdy 族被明确列为取反集合。)
-- **纹理名诊断有了拼写引擎。** 以 `bloxdTextureId` 开头却解析不了的名字现在获得 Levenshtein 驱动的建议: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"*——外加帧拼写的专属消息 (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) 与旋转拼写的 (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*)。一般保留规则在诊断中重申: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*，以及 *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **纹理名诊断有了拼写引擎。** 以 `bloxdTextureId` 开头却解析不了的名字现在获得 Levenshtein 驱动的建议: *"`X' isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdY?`"*——外加帧拼写的专属消息 (*"names a frame of the animated texture Z: use bloxdTextureIdZ, which bloxdTexel animates."*) 与旋转拼写的 (*"names a turned copy of Z: use bloxdTextureIdZ, which bloxdTexel turns as each face shows it."*)。一般保留规则在诊断中重申: *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."* (例外名单随 Sky 钩子扩容)，以及 *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **只生成被引用的纹理常量。** 头文件的 `bloxdTextureId*` 块按包生成，只含你实际引用的名字——用到三个常量的包前置三行 `const`，而不是全部约 900 行。
 - **`HEADER_VERSION` 移至 `9.<hash>.<hash>`** —— 与 v4 相同的双后缀结构 (头文件材料的 fnv1a32、排序后名称-id 注册表的 fnv1a32)，前导整数从 8 升到 9。已保存包的重检逻辑 ([v4 迁移指南](history/v4.md) §55) 不变: 头文件/注册表变化会把已保存包翻成「需要重检」。
 - **i18n 面**: 着色器包的键族形态不变 (v4 指南 §62 的 `load*`、`status*`、变体标签键全部重新测量在位；`loadNoWgsl`/`loadNotZip` 仍逐字一致)。
+
+
+### 79. v5 新增: Sky 钩子与云
+
+`apiVersion` 仍为 5，天空与云的 API 在 v5 中期加入。
+
+- **`bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky`** —— 绘制地球天空 (大多数游戏显示的天空) 的 Sky 钩子。天空盒与太阳、月亮、星星不在钩子范围内；钩子之后按雾 → 星星 → 太阳与月亮的顺序叠画在其上。默认的地球天空由 `bloxdDefaultSkyLight(sky)` 返回 (从游戏的天空设置、`luminance` 到 `tint` 计算而来)。`BloxdSkyIn` / `BloxdSky` 的每个字段见[输入输出结构体](api/structures.md)。
+- **`bloxdSky(direction: vec3f) -> vec3f`** —— 任意方向的天空色，例如用于反射。可从 surface / light 钩子调用 (`bloxdSkyLight` 自身除外)。包含地球天空的小太阳圆盘，但不包含太阳、月亮、星星或雾。
+- **`bloxdSetCloudCover(cover: f32)`** —— 仅限 Sky 钩子。设置该天空像素被云覆盖的比例，0–1 (最后一次调用生效)。星星、太阳与月亮只透过剩下的晴朗部分显示。
+- **`bloxdCloudTexture(texel: vec2i) -> f32`** —— 一次性、逐纹素地烘焙 512×512 云纹理 (`bloxdCloudTextureSize`) 的钩子，在任何绘制之外执行。其内部可读噪声函数，但访问器、导数、`discard`、整帧同值函数与 `bloxdWorldPosition` 不可用。
+- **三个云纹理读取函数** —— `bloxdCloudTexel` (值)、`bloxdCloudSignedDistance` (到最近的异类纹素的带符号距离)、`bloxdCloudSignedDistanceAhead` (仅前向的变体，用于跳过行进步)。未定义 `bloxdCloudTexture` 时不可用。
+- **变体矩阵从 6 扩到 8** —— 程序轴新增 `sky`，成为 `{strict, allow} × {terrain, liquid, model, sky}`。Sky 钩子没有 vertex 阶段，因此关于顶点动画的 `BLOXD_STRICT` 警告不适用；Sky 钩子可在每个变体中定义。
+
+### 80. v5 新增: 噪声函数与纹素邻域
+
+- **八个噪声函数** —— `bloxdValueNoise2d` / `bloxdValueNoise2dLattice` / `bloxdValueNoise3d` / `bloxdValueNoise2dSlope` / `bloxdGradientNoise2d` / `bloxdGradientNoise2dPeriodic` / `bloxdGradientNoise3d` / `bloxdGradientNoise4d`，读取引擎绑定的噪声纹理 (256×256 rgba8unorm)。可从每个钩子与模块作用域函数调用。`bloxdGradientNoise2dPeriodic` 按周期平铺，适合无缝循环纹理 ([函数](api/functions.md#天空云与噪声))。
+- **`bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>`** —— 一次调用返回 `bloxdTexel` 所读纹素周围的 3×3 邻域。`[(dy + 1) * 3 + dx + 1]` 是距 `uv` 偏移 dx/dy 个纹素的位置；`[4]` 是 `uv` 本身。仅限 surface / light 钩子。
+- **`bloxdAirShadowSteps(offset: f32, count: u32) -> f32`** —— 单次调用得到 `bloxdAirShadow((i + offset) / count)` 的平均 (offset 钳制在 0–1，count 为 1–2²⁴)。沿视线的光柱配方现在一次调用就写得下。
+
+### 81. v5 新增: 游戏内包列表与预设
+
+- **Shader Packs (游戏内列表)** —— 包可以在设置的 Shader Pack 画面浏览与发布。排序 (Popular / Updated / Newest)、筛选 (Terrain / Water / Sky / Models / Shadows)、前后对比截图、Use Pack 一键安装、收藏。发布在登录后经 Publish Pack 进行——上传上限 **512 KB**，包名 3–32 字符，描述 300 字符。截图自动生成 (每 30 分钟至多重新生成一次)。支持 Unlist / Rename / Upload New Version。详见[分发](getting-started/distribution.md)。
+- **内置预设** —— 官方 Low / High 预设包随游戏附带，部分首次访问者会在测试中被自动提供 Low 预设 (A/B 测试 `shader_pack_preset_v1`)。预设与普通已保存包走同一机制，可在设置中替换或移除。
+
+### 82. v5 新增: 清单 `description` 与新纹理
+
+- **`pack.json` `description`** (可选) —— 字符串，去除首尾空白后非空。供游戏内列表的发布表单使用 (300 字符的描述字段)。
+- **`flowing_water` 加入纹理目录** —— 8 个文件外加插值槽位的动画族，16 个状态、300 ms 间隔 ([纹理目录](api/texture-catalog.md))。与流水外观关联的新动画纹理，可用 `bloxdTextureIdFlowingWater` 引用。

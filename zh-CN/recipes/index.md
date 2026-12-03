@@ -1,6 +1,6 @@
 # 实战配方
 
-按目的组织的代码示例。「原理怎么运作」的一面在[指南](../guides/)。这里的一切都已移植到 v5 词汇 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 并加了守卫以通过 6 种变体 (strict × terrain / liquid / model)。
+按目的组织的代码示例。「原理怎么运作」的一面在[指南](../guides/)。这里的一切都已移植到 v5 词汇 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 并加了守卫以通过 8 种变体 (strict / allow × terrain / liquid / model / sky)。
 
 ## 导航
 
@@ -18,4 +18,4 @@
 | [模型着色器](model-shaders.md) | v5 — 手持物品、皮肤、植物摇摆 |
 | [附魔效果](enchant-effects.md) | v5 — 移除、增强、重着色闪光 |
 
-> 目标API: 5 · 目标构建: `bbb6l5` (2026-11-20 生产与preprod确认) · 状态: Verified (原始配方的 v5 移植 — 分发前仍建议以游戏内编译复核)
+> 目标API: 5 · 状态: Verified (原始配方的 v5 移植 — 分发前仍建议以游戏内编译复核)

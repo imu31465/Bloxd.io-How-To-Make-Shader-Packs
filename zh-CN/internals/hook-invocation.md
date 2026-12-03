@@ -31,7 +31,7 @@
 - `BloxdLightIn` 获得 `diffuse` / `emissive`，`bloxdShading()` 可重建材质响应 ([光照](../api/lighting.md))
 - `localPosition` (`bloxdSpItemLocalPosition`)、附魔输入 (`bloxdSpEnchant`) 与 `overlayColour` 的传递 ([模型渲染](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (语义反转)
-- Model 程序加入变体矩阵 (3 程序 × 2 模式 = 6 变体)
+- Model 程序加入变体矩阵，随后是绘制地球天空的 Sky 程序 (`shaderPackSky` —— `bloxdSkyLight` 钩子) 与云纹理烘焙 (`bloxdCloudTexture`) (4 程序 × 2 模式 = 8 变体)。天空盒与太阳、月亮、星星仍不经钩子绘制
 
 ## 什么喂给 BloxdLightIn (逐字段)
 

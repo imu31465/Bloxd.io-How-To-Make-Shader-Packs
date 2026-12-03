@@ -52,7 +52,7 @@
 ## 游戏更新后裸 id 失效了
 
 - **原因**: **id 是快照** — 实测两个构建之间 905 个幸存名称中 334 个改了 id
-- **修复**: 写 `bloxdTextureIdLava`，而不是 `19` ([名称即 API](../api/texture-catalog.md#实测漂移-cnty9--ab90qa))
+- **修复**: 写 `bloxdTextureIdLava`，而不是 `19` ([名称即 API](../api/texture-catalog.md#如何阅读))
 
 ## 相关
 

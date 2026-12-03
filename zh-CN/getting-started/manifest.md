@@ -1,6 +1,6 @@
 # pack.json (manifest)
 
-> 目标API: 5 · 目标构建: `bbb6l5` (2026-11-20 生产与preprod确认) · 状态: Verified
+> 目标API: 5 · 状态: Verified
 
 `pack.json` 是包的 manifest — zip 根部恰好一个 JSON 对象。
 
@@ -8,7 +8,9 @@
 {
   "apiVersion": 5,
   "name": "My Pack",
-  "author": "your name"
+  "author": "your name",
+  "description": "A warm, calm look.",
+  "keepCircleShadows": false
 }
 ```
 
@@ -19,6 +21,8 @@
 | `apiVersion` | number | 必填 | 必须**精确等于 `5`** (严格 `===`)。字符串 `"5"` 或任何其他类型都会失败，并按 JSON 原始写法报出 |
 | `name` | string | 必填 | 去除首尾空白后非空。显示在设置界面 |
 | `author` | string | 可选 | 可省略；若存在则必须是字符串 |
+| `description` | string | 可选 | 可省略；存在时必须是字符串，且去除首尾空白后非空 |
+| `keepCircleShadows` | boolean | 可选 | 设为 `true` 时，即使包使用了阴影 API 也保留传统圆形阴影（见[阴影](../guides/shadows.md)） |
 
 其余字段一律被加载器忽略。
 

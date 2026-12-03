@@ -2,7 +2,7 @@
 
 > 目标 API：5 · 类型：技术参考
 
-读取游戏自带纹理的 API: 两个函数、一个具名常量族、四个输入字段。标头自己的概句: *「This face's texture. Compare with `bloxdTextureId*`.」*
+读取游戏自带纹理的 API: 三个函数、一个具名常量族、四个输入字段。标头自己的概句: *「This face's texture. Compare with `bloxdTextureId*`.」*
 
 ## bloxdTexel
 
@@ -59,6 +59,20 @@ let size = bloxdTextureSize(surface.mipLevel);
 let uv = fract(surface.uv);
 let texel = bloxdTexel(surface.textureId, uv, surface.mipLevel);
 ```
+
+## bloxdTexelNeighbourhood
+
+```wgsl
+fn bloxdTexelNeighbourhood(textureId: u32, uv: vec2f, mipLevel: f32) -> array<vec4f, 9>
+```
+
+- **参数**: 与 `bloxdTexel` 相同 (纹理 id、UV、mip 级别)
+- **返回**: `bloxdTexel` 所读纹素及其周围 3×3 — 共 9 个采样
+- **可调用处**: 仅 surface / light 钩子
+
+`[(dy + 1) * 3 + dx + 1]` 是距 `uv` 偏移 `dx`/`dy` 个纹素处的纹素 (`dx` / `dy` 为 −1、0 或 1)；`[4]` 即 `uv` 自身。与其用一次一次的 `bloxdTexel` 调用逐个读取邻近纹素，不如一次调用全部拿到。
+
+适合用于基于邻近纹素之差的观感 (纹素级边缘强调、明暗差细节等)。
 
 ## 模型自带纹理 (textureId: 0)
 
