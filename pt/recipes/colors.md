@@ -1,7 +1,6 @@
 # Receitas de cor (surface)
 
-
-
+> API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
 ## Tom único (o mais básico)
 
 ```wgsl

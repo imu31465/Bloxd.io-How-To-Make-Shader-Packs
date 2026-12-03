@@ -1,7 +1,6 @@
 # Combinar com outros pacotes quando o shader sozinho bate no limite
 
-
-
+> API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
 Como pacotes não podem adicionar nem amostrar texturas, não tente resolver relevos finos de material ou imagens do céu só com shaders. O repositório público de pacotes de texturas para Bloxd.io [Bloxdy/texture-packs](https://github.com/Bloxdy/texture-packs) trata texturas, skybox, modelos etc. por outra via.
 
 Como referência, distribuições comunitárias "cinematic shader" analisadas num caso resultaram ser pacotes de texturas (texturas 128x128 sem `pack.json` / `.wgsl`).

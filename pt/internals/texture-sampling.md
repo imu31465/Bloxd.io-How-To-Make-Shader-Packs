@@ -43,7 +43,7 @@ Código escrito para o atlas real ainda compila e roda aqui — ele só vê texe
 
 ## A escada de quadros de animação
 
-Texturas animadas (42 famílias) avançam em intervalos fixos por família (200 / 250 / 300 ms — a coluna de intervalo no [catálogo de texturas](../api/texture-catalog.md#famílias-de-animação-43-nomes)). Passar um id de família de animação a `bloxdTexel` amostra o quadro atual.
+Texturas animadas (os nomes marcados "anim" no [catálogo de texturas](../api/texture-catalog.md)) avançam em intervalos fixos por família (200–800 ms). Passar um id de família de animação a `bloxdTexel` amostra o quadro atual.
 
 ## Ajustes do sampler
 

@@ -1,6 +1,6 @@
 # Restrições e nomes reservados
 
-> API alvo: 5 · Build alvo: `bbb6l5` · Estado: Verified (limites da v4 reconfirmados byte a byte na v5)
+> API alvo: 5 · Estado: Verified
 
 O que os pacotes podem escrever, e as regras completas de reserva de nomes.
 
@@ -14,7 +14,7 @@ O que os pacotes podem escrever, e as regras completas de reserva de nomes.
 
 ## Proibido / ressalvas
 
-- **Sem texturas diretas**: você não pode declarar tipos `texture_*` / `sampler`; leituras do atlas passam apenas por [`bloxdTexel`](texture-api.md). *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
+- **Sem texturas diretas**: você não pode declarar tipos `texture_*` / `sampler`; as leituras do atlas passam por [`bloxdTexel`](texture-api.md), as de ruído pelas funções de ruído e as de nuvens pelo hook de textura de nuvens. *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - **`discard` é proibido em strict** — envolva em `#ifndef BLOXD_STRICT`
 - `@attributes` / `enable` / `requires` / `override` são proibidos — não existe `enable f16;`, então **sem tipos f16**
 - sem `@builtin`, então `fragCoord` / `vertex_index` são inacessíveis
@@ -29,11 +29,11 @@ O que os pacotes podem escrever, e as regras completas de reserva de nomes.
 
 ### O prefixo bloxd (regra geral)
 
-**Todo identificador que corresponde a `/^bloxd/i` (sem distinguir maiúsculas de minúsculas) é reservado.** As únicas exceções são os 9 nomes de função de hook.
+**Todo identificador que corresponde a `/^bloxd/i` (sem distinguir maiúsculas de minúsculas) é reservado.** As únicas exceções são os nomes de função de hook `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`, `bloxdSkyLight` e `bloxdCloudTexture`.
 
 Redação do validador, verbatim:
 
-> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+> *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
 
 ### O namespace bloxdSp* (46 símbolos)
 
@@ -53,7 +53,8 @@ Identificadores que começam com `bloxdTextureId` são resolvidos como constante
 
 ## Diagnósticos que você realmente verá
 
-- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"*
+- *"Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>, bloxdSkyLight and bloxdCloudTexture."*
+- *"X reaches bloxdSetCloudCover, which only the sky hook can use: the stars, sun and moon show only in the sky."* (cobertura de nuvens definida fora do hook de céu)
 - *"Packs can't use X: the engine binds every texture and sampler. Surface and light hooks can read atlas textures with bloxdTexel."*
 - *"X reaches bloxdTexel, which only surface and light hooks can use."*
 - *"X reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and Y doesn't define it; in code other programs' hooks share, guard the call with #ifdef BLOXD_SCENE_DEPTH."*

@@ -9,8 +9,8 @@ Este guia apresenta o processo de criação de um shader pack, dos conceitos bá
 3. [Início rápido](quick-start.md) — seu primeiro pacote em 5 minutos
 4. [Estrutura do pacote](pack-structure.md) — conteúdo do zip e limites de tamanho
 5. [pack.json](manifest.md) — cada campo do manifesto
-6. [Hooks de shader](hooks.md) — os papéis dos 9 hooks
-7. [Variantes](variants.md) — as 6 variantes e as guardas de macro
+6. [Hooks de shader](hooks.md) — os papéis dos 10 hooks e do hook de textura de nuvens
+7. [Variantes](variants.md) — as 8 variantes e as guardas de macro
 8. [Validação](validation.md) — a verificação de carga em 3 etapas e os testes no dispositivo
 9. [Distribuição](distribution.md) — compactação em zip e higiene de lançamento
 

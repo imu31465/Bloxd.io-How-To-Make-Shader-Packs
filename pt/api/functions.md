@@ -2,11 +2,11 @@
 
 > API alvo: 5 · Tipo: referência técnica
 
-Toda função do cabeçalho. A API de texturas (`bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*`) é tratada em [API de texturas](texture-api.md), junto com `bloxdOpaqueBehind`.
+Toda função que o cabeçalho fornece. A API de texturas (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) é tratada em [API de texturas](texture-api.md), incluindo a função especial `bloxdOpaqueBehind`.
 
 ## Funções de frame (mesmo valor durante todo o frame)
 
-Nota do cabeçalho: *"These functions return the same value for the entire frame."* Elas leem o uniform `bloxdPackInputs`, então também são chamáveis de hooks de vértice e de funções de escopo de módulo.
+A própria nota do cabeçalho: *"These functions return the same value for the entire frame."* Elas leem o uniform `bloxdPackInputs`, então também são chamáveis de hooks de vértice e de funções de escopo de módulo.
 
 ### bloxdEyePosition
 
@@ -15,8 +15,8 @@ fn bloxdEyePosition() -> vec3f
 ```
 
 - **Retorna**: a posição de render da câmera
-- **Chamável de**: todos os 9 hooks + escopo de módulo
-- **Usos**: vetores de visão (`normalize(l.position - bloxdEyePosition())`), rim light, distâncias
+- **Chamável de**: todos os hooks + funções de escopo de módulo
+- **Usos**: vetores de visão (`normalize(l.position - bloxdEyePosition())`), rim light, matemática de distâncias
 
 ### bloxdRenderOffset
 
@@ -24,9 +24,9 @@ fn bloxdEyePosition() -> vec3f
 fn bloxdRenderOffset() -> vec3i
 ```
 
-- **Retorna**: deslocamento inteiro de blocos; **posição de render + este deslocamento = posição de mundo**
-- Muda conforme o jogador viaja (mantém as posições de render perto de 0,0,0)
-- Usada internamente por `bloxdWorldPosition()`
+- **Retorna**: um deslocamento em blocos inteiros. **Posição de render + este deslocamento = posição de mundo**
+- **Significado**: muda conforme o jogador viaja; o mecanismo que mantém as posições de render perto de 0,0,0
+- **Usos**: `bloxdWorldPosition()` a lê internamente
 
 ### bloxdSunDirection
 
@@ -34,12 +34,21 @@ fn bloxdRenderOffset() -> vec3i
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **Retorna**: vetor unitário em direção ao sol na orientação de mundo; **vetor zero quando não há sol**
+- **Retorna**: vetor unitário em direção ao sol (orientação de mundo); **vetor zero quando não há sol**
 - **Fatos**:
-  - **a lua está sempre em `-bloxdSunDirection()`** (o motor a coloca oposta ao sol)
-  - **nunca passe o vetor zero a `normalize`** — proteja com `dot(d, d) < 1e-8` e recorra a uma direção constante
-  - a build atual não tem ciclo dia/noite; sol, lua e estrelas não se movem durante uma sessão (só a opacidade alterna). No céu de terra padrão o sol fica perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°)
-- **Usos**: temperatura de cor, direção da luz, porta solar, pseudo luar
+  - **a lua está sempre na direção de `-bloxdSunDirection()`** (o motor a coloca exatamente oposta ao sol)
+  - **nunca alimente `normalize` com o vetor zero** — teste `dot(d, d) < 1e-8` para a ausência do sol e recorra a uma direção constante
+  - o jogo não tem ciclo dia/noite embutido; sol, lua e estrelas nunca se movem durante o jogo (a visibilidade é só uma configuração de opacidade). Sob o céu da Terra padrão o sol fica parado perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°)
+- **Usos**: temperatura de cor, direção da luz, detecção de sol, pseudo luar
+
+### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **Retorna**: vetor unitário da direção em que viaja a luz que lança as sombras de `bloxdShadow` (orientação de mundo). Do sol de dia (ou do skybox), da lua de noite. **Nunca aponta para cima** (0 quando o sol está no horizonte)
+- **Usos**: iluminação que mantém sombras e luz alinhadas — [Sombras](../guides/shadows.md)
 
 ### bloxdSeconds
 
@@ -47,9 +56,10 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdSeconds() -> f32
 ```
 
-- **Retorna**: segundos desde o carregamento da página (sem wrap — o f32 mantém precisão submilissegundo pelas primeiras 4,5 horas)
+- **Retorna**: segundos desde o carregamento da página
+- **Precisão**: como f32, submilissegundo pelas primeiras 4,5 horas
 - **Usos**: animação; temporizadores recorrentes via `bloxdSeconds() % period`
-- **Nota**: ao contrário do `bloxdTime()` da v2 (que dava wrap a 3600 s), não dá wrap
+- **Nota**: ao contrário do `bloxdTime()` da v2 (dá wrap a 3600 s), nunca dá wrap
 
 ### bloxdLit
 
@@ -60,22 +70,22 @@ fn bloxdLit() -> bool
 ```
 
 - **Retorna**: se a iluminação de bloco e céu está ativada
-- **Novo na v5**: substitui o ramo em tempo de compilação `#ifdef BLOXD_LIGHTING` da v4 por uma verificação em tempo de execução
-- **Garantias quando desativada** (nota do cabeçalho): `blockLight` e `heldLight` valem 0; `skyLight` e as cores de luz (`ambientLightColour` / `skyLightColour`) valem 1
-- **Uso**: condicione o código que depende da iluminação:
+- **Novo na v5**: a verificação em tempo de execução que substitui a divisão em tempo de compilação `#ifdef BLOXD_LIGHTING` da v4
+- **Garantias quando desativada** (nota do cabeçalho): `blockLight` e `heldLight` valem 0, `skyLight` e as cores de luz (`ambientLightColour` / `skyLightColour`) valem 1
+- **Usos**: condicione o código de iluminação:
 
 ```wgsl
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
     var out = bloxdDefaultLight(surface, light);
-    // ... processamento com iluminação ativada
+    // ... lighting-enabled processing
     return out;
 }
 ```
 
 Usar `BLOXD_LIGHTING` produz *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-## Conversão de coordenadas
+## Transformações de coordenadas
 
 ### bloxdWorldPosition
 
@@ -84,8 +94,9 @@ Usar `BLOXD_LIGHTING` produz *"BLOXD_LIGHTING was removed in apiVersion 5; test 
 fn bloxdWorldPosition(position: vec3f) -> vec3f
 ```
 
-- **Retorna**: `position + vec3f(bloxdRenderOffset())`
-- **Nota**: os limites de precisão do f32 fazem com que coordenadas distantes possam ser inexatas (cabeçalho: *"with possible f32 inaccuracy"*)
+- **Argumento**: uma posição de render
+- **Retorna**: a posição de mundo (`position + vec3f(bloxdRenderOffset())`)
+- **Nota**: o f32 tem precisão finita, então coordenadas distantes podem arrastar erro (nota do cabeçalho: *"with possible f32 inaccuracy"*)
 
 ### bloxdFragmentBlockPosition — indocumentada, mas ainda injetada
 
@@ -93,21 +104,21 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
 ```
 
-Esta função **não faz mais parte do cabeçalho documentado** (estava no da v4), mas o motor ainda a aceita e a define:
+Esta função **não faz mais parte do cabeçalho documentado** (fez parte até a v4), mas o motor ainda a aceita e continua injetando uma definição:
 
-- **Validador**: continua listada na tabela de assinaturas em produção, então as chamadas passam na validação de nomes em todos os hooks (incluindo hooks de vértice)
-- **Execução**: o gerador de código ainda injeta uma definição no módulo de terreno/líquido e em ambos os programas de modelo — terreno/líquido usam `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`; os pipelines de modelo usam um deslocamento de 1/64 de bloco, encaixando na célula do modelo para modelos de bloco colocados
-- **Ressalva**: por ser uma interna indocumentada, ela pode desaparecer em uma versão futura sem aviso — prefira `bloxdWorldPosition()` para posições contínuas e `flags` para "qual bloco é este" (veja [Histórico de versões: v5](../history/v5.md) para a remoção do cabeçalho)
+- **Validador**: continua na tabela de assinaturas em produção, então a validação de nomes passa em todos os hooks (incluindo hooks de vértice)
+- **Execução**: o gerador de código ainda injeta uma definição nos módulos de terreno/líquido e em ambos os programas de modelo — terreno/líquido recebem `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`, os modelos recebem uma variante com deslocamento de 1/64 de bloco que encaixa os modelos de bloco colocados na sua célula
+- **Cuidado**: é uma função interna privada e pode desaparecer sem aviso em uma versão futura — use `bloxdWorldPosition()` para valores contínuos e `flags` para "qual bloco" (para a exclusão do cabeçalho, veja [Histórico de versões: v5](../history/v5.md))
 
-Pacotes escritos para a v4 que a chamam continuam funcionando; pacotes novos não devem adotá-la.
+Pacotes escritos para a v4 que a chamam continuam funcionando. Não a adote em código novo.
 
-## Funções padrão (comportamento do motor)
+## Funções padrão (o comportamento do próprio motor)
 
 ### bloxdDefaultVertex
 
 ```wgsl
 fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
-// implementação: return BloxdVertex(vertex.position);
+// impl: return BloxdVertex(vertex.position);
 ```
 
 ### bloxdDefaultSurface
@@ -116,18 +127,26 @@ fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
 fn bloxdDefaultSurface(surface: BloxdSurfaceIn) -> BloxdSurface
 ```
 
-Passa `colour` adiante, passa `enchantColour` / `overlayColour` sem alteração, zera `emission` (e passa `alpha` em variantes `BLOXD_ALPHA`). **Structs de saída só podem ser construídas via esta função.**
+Passa `colour` adiante, passa `enchantColour` / `overlayColour` sem alteração, zera `emission` (e passa `alpha` em variantes `BLOXD_ALPHA`). **Estruturas de saída só podem ser construídas por meio desta função.**
 
 ### bloxdDefaultLight
 
 ```wgsl
 fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
-// implementação:
+// impl:
 //   let lit = bloxdLitColour(surface, light);
 //   return BloxdLight(bloxdApplyFog(lit + surface.emission, light));
 ```
 
 Literalmente, "aplique a receita do motor e depois aplique a névoa ao resultado com a emissão somada".
+
+### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+Retorna a cor do céu da Terra em `sky.position`, calculada a partir das configurações de céu do jogo (`luminance` até `tint`) exatamente como o motor o desenha. Para fazer um céu seu, parta desse valor de retorno e sobrescreva a cor ([Hooks de shader: o hook Sky](hooks.md#o-hook-sky-bloxdskylight)).
 
 ## Funções da receita de iluminação
 
@@ -142,7 +161,7 @@ A própria receita de iluminação do motor, documentada como WGSL chamável —
 
 ## Funções de sombras
 
-A API v5 adicionou à API de packs o sistema real de sombras sol/lua do engine — sombras projetadas que seguem o sol, lançadas por blocos, jogadores, mobs e itens. Estas duas funções são **injetadas no módulo compilado de cada pack** (como `bloxdFragmentBlockPosition`) e constam na tabela de funções do validador, mas não no texto legível do cabeçalho.
+A API v5 adicionou à API de packs o sistema real de sombras sol/lua do motor — sombras projetadas que seguem o sol, lançadas por blocos, jogadores, mobs e itens. `bloxdShadow`, `bloxdAirShadow` e `bloxdAirShadowSteps` são **injetadas no módulo compilado de cada pack** (como `bloxdFragmentBlockPosition`) e constam na tabela de funções do validador, mas não no texto legível do cabeçalho.
 
 ### bloxdShadow
 
@@ -166,10 +185,62 @@ fn bloxdAirShadow(t: f32) -> f32
 - Só blocos as lançam (jogadores e mobs não), desfocadas em blocos inteiros; `t` é limitado a 0–1
 - Receita: amostrar vários `t` ao longo do raio de visão e acumular — [Sombras](../guides/shadows.md)
 
-### bloxdShadowDirection
+### bloxdAirShadowSteps
 
-Pertence conceitualmente às funções de sombras, mas vive no cabeçalho legível — ver [Funções de frame](#bloxdshadowdirection).
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
 
+- **Retorna**: a média de `bloxdAirShadow((i + offset) / count)` para `i = 0 até count - 1`, **em uma única chamada** — o atalho para raios de luz
+- Limitação dos argumentos (literal da descrição do validador): `offset` é limitado a 0–1, `count` a 1 até 2²⁴
+- **Chamável de**: hooks surface / light
+- Receita: divida o raio de visão em `count` passos e deixe uma única chamada a `bloxdAirShadowSteps` fazer a amostragem — mais simples que várias chamadas a `bloxdAirShadow`
+
+## Céu, nuvens e ruído
+
+### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **Retorna**: a cor do céu em uma direção — p. ex. para reflexos. O que `bloxdSkyLight` retorna sob o céu da Terra, ou a cor do skybox em jogos que têm um. Tem o pequeno disco solar do céu da Terra, mas não o sol, a lua, as estrelas nem a névoa desenhados sobre o céu (em pré-visualizações da UI, uma única cor diurna)
+- **Nota**: onde `bloxdSkyLight` descarta, quem a chama também descarta
+- **Chamável de**: hooks surface / light (**que não `bloxdSkyLight`**) e as funções que esses hooks chamam
+
+### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **Significado**: define quanto deste pixel de céu fica coberto, de 0 (limpo, o padrão) a 1; a última chamada prevalece. As estrelas, o sol e a lua só aparecem pela fração que ficar livre
+- **Chamável de**: apenas o hook de céu (através de `bloxdSky` não faz nada)
+
+### Funções de ruído (8)
+
+O cabeçalho fornece funções de ruído que leem a textura de ruído (`bloxdNoiseTexture` / `bloxdNoiseSampler` — vinculada pelo motor). Chamáveis de todos os hooks e de funções de escopo de módulo:
+
+| Função | Assinatura | Características |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | ruído de valores suave; 4 canais independentes (cada um 0–1); repete a cada 256 em x e y |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | valores aleatórios em coordenadas inteiras (256 níveis); um hash barato; repete a cada 256 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | ruído de valores 3D; repete a cada 256 em x, y e z |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` e a sua inclinação (d/dx, d/dy) em uma leitura |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | ruído simplex (de gradiente), centrado em 0.5, 0–1; repete aproximadamente a cada 209 em direções inclinadas |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | simplex 2D que ladrilha a cada period (ambos > 0); 2 canais independentes; laços sem emenda |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | simplex 3D; repetição mais curta de cerca de 34 em direções inclinadas |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | simplex 4D; laços 2D sem emenda com o tempo em um círculo em z e w |
+
+### Leitura da textura de nuvens (3)
+
+Lêem a textura de nuvens definida pelo hook `bloxdCloudTexture` (inutilizáveis sem ele):
+
+| Função | Assinatura | Papel |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | o valor da textura de nuvens naquele texel (com wrap) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | distância com sinal, em texels, ao texel mais próximo do outro tipo (limitada a ±16) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` contando apenas os texels à frente — uma marcha nessa direção pode saltar os seus próximos `|r| - 1` passos |
 
 ## Funções especiais
 
@@ -181,11 +252,13 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **Retorna**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **Chamável de**: apenas hooks surface / light (a textura de profundidade é exclusiva do FRAGMENT)
-- **Guarda**: `#ifdef BLOXD_SCENE_DEPTH` (definida em variantes de líquido)
-- **Significado**: a face opaca atrás deste fragmento (terreno visto através da água); `hit == false` para o céu
+- **Guarda**: envolva em `#ifdef BLOXD_SCENE_DEPTH` (definida em variantes de líquido)
+- **Significado**: a superfície opaca atrás deste fragmento (terreno visto através da água); `hit == false` no céu
 - **Renomeação da v2**: `found` → `hit`
-- **A fundo**: [Histórico de versões: v3](../history/v3.md) e [Interioridades do motor](../internals/rendering-pipeline.md)
+- **A fundo**: [Histórico de versões: v3](../history/v3.md), "bloxdOpaqueBehind: a implementação exata", e [Interioridades do motor](../internals/rendering-pipeline.md)
 
 ## Relacionado
 
-- [Iluminação](lighting.md) · [API de texturas](texture-api.md) · [Formato do pacote](pack-format.md)
+- Usar as funções de iluminação e a ordem delas → [Iluminação](lighting.md)
+- Funções de textura → [API de texturas](texture-api.md)
+- O layout do uniform `bloxdPackInputs` → [Formato do pacote](pack-format.md)

@@ -9,8 +9,8 @@ Esta página resume a API disponível para shader packs e os limites importantes
 | Item | Especificação |
 |---|---|
 | Versão da API | `5` |
-| Hooks | 9 (Terrain / Liquid / Model × Vertex / Surface / Light) |
-| Variantes | 6 (allow / strict × terrain / liquid / model) |
+| Hooks | 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), além do hook de textura de nuvens `bloxdCloudTexture` |
+| Variantes | 8 (allow / strict × terrain / liquid / model / sky) |
 | Macros | `BLOXD_STRICT`, `BLOXD_ALPHA` e `BLOXD_SCENE_DEPTH`. `BLOXD_LIGHTING` não está disponível |
 | Uniform do pack | 80 bytes. Consulte [Formato do pack](../api/pack-format.md) para ver os offsets |
 | Texturas | Use constantes nomeadas no formato `bloxdTextureId<Name>`. Não fixe IDs numéricos |
@@ -30,8 +30,11 @@ Coloque exatamente um manifesto na raiz do ZIP e salve os arquivos em UTF-8. Cam
 
 ## Principais recursos da API v5
 
-- `bloxdShadow()` e `bloxdAirShadow(t)` expõem informações sobre sombras do sol e da lua.
+- `bloxdShadow()` e `bloxdAirShadow(t)` / `bloxdAirShadowSteps(offset, count)` expõem informações sobre sombras do sol e da lua.
 - `bloxdShadowDirection()` retorna a direção da luz que projeta a sombra.
+- O hook Sky `bloxdSkyLight` pinta o céu da Terra, e `bloxdCloudTexture` com as funções de textura de nuvens desenha as nuvens; para reflexos, hooks de surface / light podem chamar `bloxdSky(direction)`.
+- As 8 funções de ruído (`bloxdValueNoise*` / `bloxdGradientNoise*`) constroem detalhe procedural.
+- `bloxdTexelNeighbourhood` lê de uma vez a vizinhança 3×3 ao redor de um texel.
 - Defina o campo opcional `keepCircleShadows` em `pack.json` como `true` para manter as sombras circulares tradicionais ao usar a API de sombras.
 - Verifique a iluminação em tempo de execução com `bloxdLit()`; a macro `BLOXD_LIGHTING` não é suportada.
 

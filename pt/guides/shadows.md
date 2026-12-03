@@ -1,23 +1,58 @@
 # Sombras
 
 > API alvo: 5 · Tipo: referência técnica
-> **Desde API v5**: a API real de sombras solares foi adicionada — `bloxdShadow()` (fator de sombra 0–1; blocos, jogadores, mobs e itens projetam e seguem o sol), `bloxdAirShadow(t)` (para raios de luz) e `bloxdShadowDirection()` (direção da luz). `keepCircleShadows` no pack.json permite manter também as antigas sombras circulares. Detalhes em [Funções](../api/functions.md).
 
-As três formas de fazer "sombras" num pacote de shaders, e seus limites.
+Duas eras de fazer sombras: a receita clássica de `skyLight` (funciona em todo build desde a v4), e as **sombras reais de sol/lua** que a v5 acrescentou à API (`bloxdShadow()`). Num pacote novo num build atual, prefira a verdadeira.
 
-## Pode / não pode
+## Pode / não pode (na API v5)
 
 | Efeito | Possível? | Como |
 |---|---|---|
-| Escurecer claramente sob árvores/telhados (estilo projetado) | ◎ | inversão do lift de `skyLight` + corte por limiar (abaixo) |
-| Sombras que acompanham edições de blocos em tempo real | ◎ | o LightEngine recalcula imediatamente — automático |
-| Sombras coloridas frias / áreas ao sol quentes | ◎ | deslocamento em duas cores |
-| Sombras que acompanham o sol e a lua | ◎ | `bloxdShadow()` |
-| Acesso à profundidade do mapa de sombras | ✕ | A API retorna o fator final, não os dados de profundidade. |
-| Penumbra física | ✕ | limitada pela dispersão BFS em resolução de voxel |
-| AO em tempo real (SSAO) | ✕ | só o AO cozido nas cores de vértice |
+| Sombras reais que seguem o sol (blocos, jogadores, mobs, itens) | ◎ | `bloxdShadow()` — [a API real de sombras](#a-api-real-de-sombras-api-v5) |
+| Feixes de luz / god rays no ar | ◎ | `bloxdAirShadow(t)` amostrado ao longo do raio de visão, ou `bloxdAirShadowSteps(offset, count)` fazendo a média de muitas amostras numa única chamada (offset limitado a 0–1, count 1–2²⁴) |
+| Direção de sombreado fiel ao sol para as suas próprias contas | ◎ | `bloxdShadowDirection()` |
+| As antigas sombras circulares sob os jogadores mantidas junto das sombras reais | ◎ | `pack.json` → `"keepCircleShadows": true` |
+| Escurecer sob árvores/telhados sem a API de sombras (builds antigos) | ◎ | inversão do lift de `skyLight` + corte por limiar (abaixo) |
+| Sombras acompanham edições de blocos em tempo real | ◎ | ambos os sistemas recalculam imediatamente — automático |
+| Sombras frias / áreas ao sol quentes | ◎ | deslocamento em duas cores misturado por `bloxdShadow()` |
+| Acesso à profundidade do mapa de sombras / sombras projetadas próprias | ✕ | o volume de sombras do motor não é uma entrada do pacote; só o fator final 0-1 é |
+| Penumbra física | △ | o desfoque da sombra de blocos é por blocos inteiros; a rota de voxels do céu é limitada pelo BFS |
 
-## skyLight é um mapa de sombras por voxel
+## A API real de sombras (API v5)
+
+Três adições transformaram as "sombras" de um truque de iluminação numa entrada de primeira classe:
+
+- **`bloxdShadow() -> f32`** — a luz do sol ou da lua que alcança este fragmento: 0 na sombra, 1 iluminado. Blocos, jogadores, mobs e itens projetam estas sombras (o item na mão em primeira pessoa fica de fora de propósito). Desvanece para 0 quando o sol/a lua se põe ou a face se vira; 1 em faces `flags.emissive`.
+- **`bloxdAirShadow(t: f32) -> f32`** — a mesma luz, amostrada num ponto entre a câmera (t = 0) e este fragmento (t = 1). Só blocos projetam (desfocada para blocos inteiros) — feita para feixes de luz.
+- **`bloxdShadowDirection() -> vec3f`** — a direção de deslocamento da luz que as projeta (o sol de dia, a lua de noite, o sol do céu padrão nos demais casos; `y` nunca acima de 0). O uniform cresceu para 80 bytes por causa dela ([Formato do pack](../api/pack-format.md)).
+
+A receita mínima de luz diurna:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    // 0 in shadow, 1 lit — mix your own two colors
+    let sun = mix(vec3f(0.62, 0.66, 0.78), vec3f(1.0), bloxdShadow());
+    out.colour *= sun;
+    return out;
+}
+```
+
+Feixes de luz: amostre `bloxdAirShadow` em alguns pontos ao longo do raio de visão e acumule a fração iluminada, depois espalhe-a na névoa:
+
+```wgsl
+// in a light hook — cheap 4-tap shaft
+var shaft = 0.0;
+for (var i = 1u; i <= 4u; i++) {
+    shaft += bloxdAirShadow(f32(i) / 4.0);
+}
+let rays = shaft / 4.0;   // 0..1 how open the air is between you and this fragment
+out.colour += rayColour * rays * rayStrength;
+```
+
+**`keepCircleShadows`**: quando um jogo projeta sombras de sol para entidades e os shaders do seu pacote alcançam `bloxdShadow()`, o motor descarta por padrão as antigas sombras circulares sob jogadores e mobs (elas duplicariam as reais). Defina `"keepCircleShadows": true` no `pack.json` para manter ambas.
+
+## skyLight é um mapa de sombras por voxel (a receita clássica)
 
 `l.skyLight` não é apenas um parâmetro de brilho. O LightEngine do mesher calcula, ao estilo Minecraft, **dados de oclusão por voxel de "esta posição vê o céu?" — um mapa de sombras**:
 
@@ -47,22 +82,24 @@ A curva é monótona e se inverte exatamente: `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. 
 A implementação completa (porta solar + separação quente/frio + passagem de blockLight) está em [receitas de realismo](../recipes/realism.md). Passos-chave:
 
 ```wgsl
-// 1. restaure o valor cru (pular isto significa que as sombras nunca aparecem)
+// 1. restore the raw value (skipping this means shadows never appear)
 let skyRaw = sh_unlift(l.skyLight);
-// 2. corte por limiar — ao sol 1 / sombra 0
+// 2. threshold-cut — sunlit 1 / shadow 0
 let sky = smoothstep(shTh - shSoft, shTh + shSoft, skyRaw);
-// a essência da projeção: o sol direto só alcança lugares que veem o céu
+// the essence of projection: direct sun only reaches places that see the sky
 let lit = sunL * sky;
 ```
 
 Ajustes: **área** = `shTh` (0.93→raio 1.5 / 0.87→2 / 0.80→3 / 0.67→5); **suavidade de borda** = `shSoft`; **escuridão do núcleo** = o ambiente mínimo e o deslocamento de dois pontos da dispersão do céu; sombras longas de fim de tarde ≈ `thEff = shTh + 0.10 * (1 - clamp(sunDir.y, 0.0, 1.0))`.
 
-## Limites da técnica `skyLight`
+**Em builds atuais dá para portar toda esta receita por `bloxdShadow()`** em vez do corte por limiar — a rota de voxels do céu continua útil para sombras estilizadas de meio-tom ou como fallback quando se quer um único caminho de código para todos os builds.
 
-- Essa limitação se aplica apenas à técnica antiga baseada em `skyLight`: ela usa o céu acima como referência e **não gira com o sol**. A API atual `bloxdShadow()` acompanha a luz do sol ou da lua.
+## Limites honestos
 
-- Sombras rotativas precisas ao pixel estão fora da API atual ([Looks inalcançáveis](constraints.md))
+- A rota de voxels do céu toma o **céu acima** como referência, então ela **não gira com o sol** (as bordas suaves vêm da dispersão BFS) — quem gira é `bloxdShadow()`
+- O volume de sombras do motor não é exposto — pacotes consomem o fator final 0-1, nunca o próprio mapa de sombras
+- Penumbra precisa ao pixel continua fora de alcance: `bloxdAirShadow` desfoca para blocos inteiros, e a rota de voxels do céu é limitada pela dispersão BFS
 
 ## Relacionado
 
-- [receitas de realismo](../recipes/realism.md) (a receita completa de sombra projetada) · [Interioridades de iluminação](../internals/lighting-internals.md) · [Dicas de depuração](debugging.md)
+- [Funções: funções de sombra](../api/functions.md) · [receitas de realismo](../recipes/realism.md) (a receita clássica de sombra projetada) · [Interioridades de iluminação](../internals/lighting-internals.md) · [Dicas de depuração](debugging.md)

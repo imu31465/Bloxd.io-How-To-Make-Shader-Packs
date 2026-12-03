@@ -1,11 +1,11 @@
 # Validação
 
-> API alvo: 5 · Build alvo: `bbb6l5` (verificado em produção em 2026-11-20) · Estado: Verified
+> API alvo: 5 · Estado: Verified
 
 ## A verificação de carga em 3 etapas
 
 1. **Limites do carregador** — tamanho, forma, validade do manifesto (veja [Estrutura do pacote](pack-structure.md))
-2. **Validação estática (analisador)** — sintaxe, tipos, nomes reservados, contrato strict, em todas as 6 variantes
+2. **Validação estática (analisador)** — sintaxe, tipos, nomes reservados, contrato strict, em todas as 8 variantes
 3. **Compilação WebGPU real no navegador** — a checagem de tipos da validação estática é incompleta, então alguns erros só aparecem aqui
 
 Para ler cada erro, veja [Solução de problemas](../troubleshooting/) (organizado por sintoma).

@@ -2,7 +2,7 @@
 
 > API alvo: 5 · Estado: Verified
 
-Problemas que ocorrem em apenas algumas das 6 variantes (`strict|allow` × `terrain|liquid|model`). A v5 removeu o eixo de iluminação (a antiga `BLOXD_LIGHTING`) e o carregador valida **as 6 variantes de uma vez** no carregamento.
+Problemas que ocorrem em apenas algumas das 8 variantes (`strict|allow` × `terrain|liquid|model|sky`). A v5 removeu o eixo de iluminação (a antiga `BLOXD_LIGHTING`) e o carregador valida **as 8 variantes de uma vez** no carregamento.
 
 ## Carrega apenas em jogos não estritos / descartado em jogos estritos
 
@@ -37,9 +37,9 @@ Problemas que ocorrem em apenas algumas das 6 variantes (`strict|allow` × `terr
 - **Causa**: fora do escopo antes da v5; agora exige hooks `bloxdModel*`
 - **Correção**: defina `bloxdModelSurface` / `bloxdModelLight` ([guia de modelos](../guides/models.md))
 
-## Sobre a validação de 6 variantes
+## Sobre a validação de 8 variantes
 
-O carregador valida **as 6 variantes de uma vez** no carregamento (o eixo de iluminação não é mais compilado separadamente). Mesmo que um jogo use apenas algumas condições, pacotes distribuídos devem antecipar todas as seis.
+O carregador valida **as 8 variantes de uma vez** no carregamento (o eixo de iluminação não é mais compilado separadamente). Mesmo que um jogo use apenas algumas condições, pacotes distribuídos devem antecipar todas as oito.
 
 | Variante | Macros definidas |
 |---|---|

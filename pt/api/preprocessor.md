@@ -1,6 +1,6 @@
 # Pré-processador
 
-> API alvo: 5 · Build alvo: `bbb6l5` · Estado: Analyzed (restaurado do validador em produção)
+> API alvo: 5 · Estado: Analyzed (restaurado do validador em produção)
 
 A compilação condicional suporta apenas `#define NAME` (sem valor) / `#ifdef` / `#ifndef` / `#else` / `#endif`. O `#` vai no início da linha (dentro de funções tudo bem). A correspondência de nomes de flags não distingue maiúsculas de minúsculas; um nome errado em `#ifdef` faz a mensagem de erro listar o conjunto oficial.
 
@@ -19,11 +19,13 @@ A compilação condicional suporta apenas `#define NAME` (sem valor) / `#ifdef` 
 | `allow.terrain` | – | ✓ | – |
 | `allow.liquid` | – | ✓ | ✓ |
 | `allow.model` | – | ✓ | – |
+| `allow.sky` | – | ✓ | – |
 | `strict.terrain` | ✓ | – | – |
 | `strict.liquid` | ✓ | ✓ | ✓ |
 | `strict.model` | ✓ | – | – |
+| `strict.sky` | ✓ | – | – |
 
-As diferenças terrain / liquid / model são **programas separados, não macros** — `#ifdef BLOXD_TERRAIN` não existe.
+As diferenças terrain / liquid / model / sky são **programas separados, não macros** — `#ifdef BLOXD_TERRAIN` não existe.
 
 ## Macros removidas
 
@@ -34,15 +36,15 @@ As diferenças terrain / liquid / model são **programas separados, não macros*
 Padrão de migração da v4:
 
 ```wgsl
-// v4 (falha na validação na v5)
+// v4 (fails validation on v5)
 #ifdef BLOXD_LIGHTING
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight { ... }
 #endif
 
-// v5 (migrado)
+// v5 (migrated)
 fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
-    // ... processamento com iluminação ativada
+    // ... lighting-enabled processing
 }
 ```
 
@@ -52,13 +54,13 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(s);
     out.colour = out.colour * vec3f(1.0, 0.9, 0.8);
-    #ifdef BLOXD_ALPHA                          // o terreno só tem alpha em allow
+    #ifdef BLOXD_ALPHA                          // terrain has alpha only in allow
     out.alpha = s.alpha;
     #endif
     return out;
 }
 
-#ifndef BLOXD_STRICT                            // hooks vertex sempre precisam desta guarda
+#ifndef BLOXD_STRICT                            // vertex hooks always need this guard
 fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
     var out = bloxdDefaultVertex(v);
     out.position.y += sin(bloxdSeconds()) * 0.05;

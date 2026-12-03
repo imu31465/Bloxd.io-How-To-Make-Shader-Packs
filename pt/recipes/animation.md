@@ -2,6 +2,7 @@
 
 
 
+> API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
 > `bloxdSeconds()` envolve a cada 3600 segundos (1 hora). É tempo decorrido do shader sem garantia de sincronia com o dia/noite do jogo. Use para animação periódica visual, mas prefira `bloxdSunDirection()` e entradas de iluminação para detectar noite real.
 
 ## Ciclo dia-noite (1 dia por hora)

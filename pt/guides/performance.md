@@ -1,6 +1,6 @@
 # Desempenho
 
-> API alvo: 5 · Build alvo: `bbb6l5` · Estado: Verified (prática baseada em medições)
+> API alvo: 5 · Estado: Verified (prática baseada em medições)
 
 Os hooks do pacote rodam em cada fragmento (todos os pixels de terreno / líquido / modelo), então escolhas de estilo movem a taxa de quadros de forma significativa.
 
@@ -31,7 +31,7 @@ Os hooks do pacote rodam em cada fragmento (todos os pixels de terreno / líquid
 3. **Use os mips** — `bloxdTexel(id, uv, mipLevel + 1.0)` é uma média a ¼ de resolução ([exemplos práticos](../api/texture-api.md#exemplos-resolvidos))
 4. **Prefira hooks de surface para retoques de cor** — o hook de light é o estágio final sobre todos os pixels
 5. **Adicione detalhe de forma incremental e compare FPS** ([testes](testing.md))
-6. **As guardas `#ifdef` não economizam tempo de execução** — as variantes são unidades de compilação; a economia em tempo de execução vem de flags e distância
+6. **As guardas `#ifdef` não economizam tempo de execução** — as 8 variantes são unidades de compilação; a economia em tempo de execução vem de flags e distância
 
 ## Medição
 

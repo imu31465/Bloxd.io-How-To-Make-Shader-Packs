@@ -1,6 +1,6 @@
 # Início rápido
 
-> API alvo: 5 · Build alvo: `bbb6l5` (verificado em produção em 2026-11-20) · Estado: Verified
+> API alvo: 5 · Estado: Verified
 
 Seu primeiro pacote em cinco minutos.
 
@@ -53,4 +53,4 @@ Compacte em um zip — veja [Distribuição](distribution.md).
 
 - O que os erros significam → [Solução de problemas](../troubleshooting/)
 - Como escrever hooks → [Hooks de shader](hooks.md)
-- O template completo de 9 hooks está na próxima página, [Hooks de shader](hooks.md)
+- O template completo de 10 hooks está na próxima página, [Hooks de shader](hooks.md)

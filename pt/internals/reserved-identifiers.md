@@ -30,7 +30,7 @@ Os 42 símbolos novos vêm da implementação de sombras sol/lua do engine, que 
 
 ## A regra em nível de pacote
 
-Mais ampla que este namespace: **tudo que corresponde a `/^bloxd/i` (sem diferenciar maiúsculas de minúsculas)**. Só os 9 nomes de funções hook podem ser declarados ([Erros de validação](../troubleshooting/validation.md)).
+Mais ampla que este namespace: **tudo que corresponde a `/^bloxd/i` (sem diferenciar maiúsculas de minúsculas)**. Só os nomes de funções hook `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` e `bloxdSkyLight` / `bloxdCloudTexture` podem ser declarados ([Erros de validação](../troubleshooting/validation.md)).
 
 Identificadores com prefixo `bloxdTextureId` resolvem como nomes de textura com sua família de erros dedicada ([Problemas de texturas](../troubleshooting/textures.md)).
 

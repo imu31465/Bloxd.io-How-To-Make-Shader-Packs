@@ -2,7 +2,8 @@
 
 
 
-> `emission` é somado após o cálculo de iluminação, mas o processo padrão **o atenua com `fogVisibility`. Em distância totalmente enevoada a emissão também some. Para manter brilho ao longe, não some a emission — some diretamente como `out.colour += ...` dentro do hook light** (engineColour já leva névoa, então ao longe a luz cai sobre a cor de névoa)
+> API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
+> `emission` é somado após o cálculo de iluminação, mas o processo padrão **o atenua com a quantidade de névoa (`fogAlpha`). Em distância totalmente enevoada a emissão também some. Para manter brilho ao longe, não some a emission — some diretamente como `out.colour += ...` dentro do hook light** (engineColour já leva névoa, então ao longe a luz cai sobre a cor de névoa)
 
 ## Lamparinas pulsantes (tochas que respiram)
 

@@ -30,7 +30,7 @@ O jogo atual aceita apenas `apiVersion: 5`; pacotes antigos são desativados em 
 
 ### P. A API mudará de novo?
 
-As interioridades do motor podem mudar com as atualizações — cada página nomeia a sua build alvo. Pacotes salvos são revalidados automaticamente quando o cabeçalho ou o registro muda ([Compatibilidade](../api/compatibility.md#revalidação-de-pacotes-salvos-precisa-de-nova-verificação)).
+As interioridades do motor podem mudar com as atualizações — as páginas que dependem da estrutura interna estão organizadas sob a categoria Interior do motor e pesquisa. Pacotes salvos são revalidados automaticamente quando o cabeçalho ou o registro muda ([Compatibilidade](../api/compatibility.md#revalidação-de-packs-salvos)).
 
 ### P. E as distribuições de "cinematic shader"?
 
@@ -40,7 +40,7 @@ Uma distribuição comunitária de "cinematic shader" que analisamos acabou send
 
 - Este é um guia não oficial e não representa as opiniões dos desenvolvedores. A API pode mudar sem aviso
 - Criado com assistência de IA; a exatidão não é garantida. Verifique contra o comportamento real no jogo
-- Valores medidos (ids de textura etc.) são fotografias de builds específicas e mudam entre builds ([nomes são a API](../api/texture-catalog.md#deriva-medida-cnty9--ab90qa))
+- Valores medidos (ids de textura etc.) são fotografias de builds específicas e mudam entre builds ([nomes são a API](../api/texture-catalog.md#como-ler))
 
 ## Relacionado
 

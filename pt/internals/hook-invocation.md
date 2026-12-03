@@ -31,7 +31,7 @@ A arquitetura de injeção existia no renderizador da v2 e permaneceu estável n
 - `BloxdLightIn` ganhou `diffuse` / `emissive`, e `bloxdShading()` reconstrói a resposta do material ([Iluminação](../api/lighting.md))
 - a entrega de `localPosition` (`bloxdSpItemLocalPosition`), das entradas de encantamento (`bloxdSpEnchant`) e de `overlayColour` ([Renderização de modelos](model-rendering.md))
 - `fogVisibility` → **`fogAlpha`** (invertido)
-- o programa Model entrou na matriz de variantes (3 programas × 2 modos = 6 variantes)
+- o programa Model entrou na matriz de variantes, e depois o programa Sky que desenha o céu da Terra (`shaderPackSky` — o hook `bloxdSkyLight`) e a geração da textura de nuvens (`bloxdCloudTexture`) (4 programas × 2 modos = 8 variantes). Skyboxes e o sol, a lua e as estrelas continuam sendo desenhados sem hooks
 
 ## O que alimenta BloxdLightIn (por campo)
 

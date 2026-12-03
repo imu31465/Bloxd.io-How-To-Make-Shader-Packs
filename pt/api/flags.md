@@ -1,6 +1,6 @@
 # Flags (BloxdFlags)
 
-> API alvo: 5 · Build alvo: `bbb6l5` · Estado: Analyzed (restaurado literalmente do cabeçalho em produção)
+> API alvo: 5 · Estado: Analyzed (restaurado literalmente do cabeçalho em produção)
 
 A v5 identifica faces com uma struct de booleanos nomeados. A máscara de bits `blockFlags: u32` da v4 e as suas 6 constantes `bloxdBlockFlag*` desapareceram.
 
@@ -35,12 +35,12 @@ struct BloxdFlags {
 
 | Campo | Classe | Significado | Objetos típicos | Hooks |
 |---|---|---|---|---|
-| `opaque` | material | cubo cheio sem vazios nem furos | pedra, terra, madeira maciça | todos os 9 |
-| `emissive` | material | blocos que emitem luz | lava, minérios brilhantes | todos os 9 |
-| `vegetation` | material | folhas, blocos de grama, plantas folhosas | folhas, grama alta | todos os 9 |
-| `dirt` | material | solo (blocos de grama incluídos) | terra, bloco de grama, Rocky Dirt (também rock) | todos os 9 |
-| `sand` | material | família de areia e arenito | areia, areia vermelha, todo arenito (também rock) | todos os 9 |
-| `rock` | material | família de pedra (+ cascalho, minérios, magma) | variantes de pedra, cascalho, minérios | todos os 9 |
+| `opaque` | material | cubo cheio sem vazios nem furos | pedra, terra, madeira maciça | os 9 hooks Terrain / Liquid / Model |
+| `emissive` | material | blocos que emitem luz | lava, minérios brilhantes | os 9 hooks Terrain / Liquid / Model |
+| `vegetation` | material | folhas, blocos de grama, plantas folhosas | folhas, grama alta | os 9 hooks Terrain / Liquid / Model |
+| `dirt` | material | solo (blocos de grama incluídos) | terra, bloco de grama, Rocky Dirt (também rock) | os 9 hooks Terrain / Liquid / Model |
+| `sand` | material | família de areia e arenito | areia, areia vermelha, todo arenito (também rock) | os 9 hooks Terrain / Liquid / Model |
+| `rock` | material | família de pedra (+ cascalho, minérios, magma) | variantes de pedra, cascalho, minérios | os 9 hooks Terrain / Liquid / Model |
 | `slab` | forma | meio-blocos | lajes | hooks Model |
 | `stairs` | forma | escadas e escadas de canto | escadas | hooks Model |
 | `flat` | forma | planos (incl. planos cruzados) | grama alta, flores, plantações, teias de aranha | hooks Model |
@@ -85,10 +85,10 @@ No pipeline de modelos, as flags respondem "no que estou olhando":
 fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
     var out = bloxdDefaultSurface(surface);
     if (surface.flags.lifeform && !surface.flags.held) {
-        out.colour *= 1.05;   // levanta entidades do mundo, exclui a mão
+        out.colour *= 1.05;   // lift world entities, exclude the hand
     }
     if (surface.flags.held) {
-        out.colour *= 1.15;   // clareia os itens na mão do jogador local
+        out.colour *= 1.15;   // brighten the local player's held items
     }
     return out;
 }

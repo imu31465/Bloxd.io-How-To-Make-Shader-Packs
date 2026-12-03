@@ -1,6 +1,6 @@
 # O que pacotes de shaders podem e não podem fazer
 
-> API alvo: 5 · Build alvo: `bbb6l5` (2026-11-20, produção e preprod) · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
+> API alvo: 5 · Estado: Verified
 
 O teto de realismo dos pacotes de shaders em uma página: até onde a API atual chega, o que ela fundamentalmente não consegue, o que é condicional, por que os limites existem e os substitutos mais próximos. Avalie um look aqui antes de construí-lo.
 
@@ -9,7 +9,10 @@ O teto de realismo dos pacotes de shaders em uma página: até onde a API atual 
 - **Cores, transparência e emissão, por face** — os três hooks de `Surface` devolvem cor (mais alpha e emissão condicionais) para terreno, líquidos e modelos
 - **Uma reiluminação completa** — os três hooks de `Light` e a API de iluminação (`bloxdShading()` / `bloxdWorldLight()` / `bloxdLitColour()`) expõem a própria receita do motor como funções componíveis ([Iluminação](../api/lighting.md))
 - **Sombras que acompanham o sol e a lua** — `bloxdShadow()` retorna o fator de sombra calculado pelo motor; `bloxdAirShadow(t)` permite amostrar a sombra entre a câmera e o fragmento, e `bloxdShadowDirection()` retorna a direção da luz ([Sombras](shadows.md))
-- **Ler as texturas do próprio jogo** — `bloxdTexel()` amostra o atlas de texturas de blocos e as texturas próprias de modelo exatamente como o sampler do motor faz ([API de texturas](../api/texture-api.md))
+- **Efeitos de oclusão em nível de bloco** — o `skyLight` consegue escurecer áreas sob árvores e telhados, mas essa técnica antiga não gira com o sol ([Sombras](shadows.md))
+- **Ler as texturas do próprio jogo** — `bloxdTexel()` amostra o atlas de texturas de blocos e as texturas próprias de modelo exatamente como o sampler do motor faz ([API de texturas](../api/texture-api.md)); `bloxdTexelNeighbourhood()` lê a vizinhança 3×3 de uma só vez
+- **Cor do céu e nuvens** — o hook Sky `bloxdSkyLight` pinta o céu da Terra, e `bloxdCloudTexture` com as funções de textura de nuvens desenha as nuvens ([Hooks de shader](../api/hooks.md)); para reflexos, hooks de surface / light podem chamar `bloxdSky(direction)`
+- **Detalhe procedural** — as 8 funções de ruído (`bloxdValueNoise*` / `bloxdGradientNoise*`) estão à sua disposição ([Funções](../api/functions.md#céu-nuvens-e-ruído))
 - **Efeitos por modelo** — `flags` diz "isto é um item na mão", "isto é um item caído", "isto é um jogador", "isto é uma laje" ([Flags](../api/flags.md)); `localPosition` dá coordenadas locais de modelo ([Estruturas](../api/structures.md))
 - **Brilhos de encantamento e sobreposições de flash de dano** — `enchantTier` / `enchantColour` / `enchantSpeed` e `overlayColour` são legíveis e sobrescrevíveis ([Efeitos de encantamento](../recipes/enchant-effects.md))
 - **Tempo e animação** — `bloxdSeconds()`, a posição de mundo e a direção do sol movem as coisas ([Tempo e animação](../recipes/animation.md))
@@ -20,15 +23,15 @@ O teto de realismo dos pacotes de shaders em uma página: até onde a API atual 
 |---|---|
 | Mapas de sombras precisos ao pixel (sombras que acompanham o sol, penumbra) | Texturas de profundidade não podem ser referenciadas (`bloxdOpaqueBehind()`, exclusivo de líquidos, é só geometria e não serve como mapa de sombras). A oclusão de raios de luz não chega aos hooks |
 | SSAO | Sem acesso à profundidade de cena (só o AO de vértices cozido pelo mesher; a profundidade exclusiva de líquidos não serve para SSAO) |
-| SSR (reflexos) | Sem cor de cena. Só pseudo looks misturando cor de céu via fresnel |
+| SSR (reflexos) | Sem cor de cena. `bloxdSky()` lê a cor do céu em qualquer direção, então reflexos derivados do céu ficam perto de reais; reflexos de terreno sobre terreno continuam pseudo |
 | Bloom / glare | Sem hook no pós-processamento |
 | Profundidade de campo, aberração cromática, grão | Requerem pós-processamento de tela cheia |
-| Luz volumétrica (god rays) | Igual |
+| Luz volumétrica verdadeira (god rays) | Renderizar a dispersão no ar exige pós-processamento de tela cheia. Aproxime feixes de luz sobre terreno e água amostrando `bloxdAirShadow()` / `bloxdAirShadowSteps()` ao longo do raio de visão ([Sombras](shadows.md)) |
 | Mapas PBR próprios (texturas de normal / roughness / metalness) | Pacotes não podem adicionar texturas próprias — a API só *lê* as texturas existentes do jogo via `bloxdTexel()`, e elas são texturas de cor pura sem canais PBR. Uma resposta pseudo-PBR só pode ser estimada a partir da luminância da cor mais `flags` ([API de texturas](../api/texture-api.md)) |
 | Refração submarina | Sem cor de cena. A profundidade exclusiva de líquidos (`bloxdOpaqueBehind()`) permite absorção por espessura e projeção de fundo ([Fazendo a água parecer natural](water.md)) |
 | Remoção / mudança do véu submarino (tom azul) | O véu é um quad emissive de tela cheia gerado da cor/alpha da definição do bloco líquido em que a câmera está, desenhado fora dos pipelines de hook (na frente de tudo), então pacotes não podem mudar nem sua cor nem sua densidade |
 | Detecção submarina direta | Nenhuma entrada indica submersão da câmera, e fogStart / fogEnd / fogColour não mudam debaixo d'água, então não há forma confiável de estimar o estado submarino a partir de fogAlpha etc. |
-| Mudar o céu, as nuvens ou o próprio disco solar | Os hooks rodam por face sobre a geometria de terreno / líquido / modelo; o skybox não faz parte de nenhum pipeline de hook |
+| Mudar skyboxes, o sol, a lua e as estrelas em si | A cor do céu da Terra e a cobertura de nuvens podem ser mudadas pelo hook Sky, mas as skyboxes (`gloomy` / `interstellar`, …) e o sol, a lua e as estrelas desenhados por cima não fazem parte de nenhum pipeline de hook |
 
 ## Capacidades condicionais
 
@@ -44,7 +47,7 @@ Quatro entradas que um shader de pós-processamento "real" precisaria faltam est
 1. **Sem cor de cena** — os hooks rodam enquanto cada face é desenhada; não há textura de framebuffer para ler, então SSR, refração e qualquer coisa derivada de "o que está atrás de mim" não pode ser calculada
 2. **Sem profundidade de cena** — exceto a sonda geométrica `bloxdOpaqueBehind()` exclusiva de líquidos; SSAO e mapas de sombras precisam de um buffer de profundidade completo
 3. **Sem etapa de pós-processamento** — nenhum hook roda depois de o quadro ser composto, então bloom, DOF, aberração, grão e god rays não têm ponto de entrada
-4. **Sem acesso ao céu** — o skybox, as nuvens e o disco solar são desenhados fora dos pipelines de hook, e nenhuma entrada os descreve além de `bloxdSunDirection()`
+4. **Sem acesso a skybox nem a sol/lua/estrelas** — a cor do céu da Terra chega pelo hook Sky e a cor do céu em qualquer direção via `bloxdSky()`, mas as próprias skyboxes e o sol, a lua e as estrelas desenhados por cima ficam fora dos pipelines de hook
 
 O véu submarino é um caso especial da mesma estrutura: é um quad emissive de tela cheia desenhado na frente de tudo, gerado da definição do bloco líquido em que a câmera está — fora de todo pipeline de hook.
 
@@ -52,7 +55,7 @@ O véu submarino é um caso especial da mesma estrutura: é um quad emissive de 
 
 | Desejado | Abordagem mais próxima pelo lado do pacote |
 |---|---|
-| Reflexos | Mistura ponderada por fresnel rumo a uma cor tipo céu + brilho solar ([Fazendo a água parecer natural](water.md)) |
+| Reflexos | Mistura ponderada por fresnel rumo à cor do céu de `bloxdSky()` + brilho solar ([Fazendo a água parecer natural](water.md)) |
 | Materiais PBR | Estimativa de especular/roughness por luminância + classes de material por `flags` ([Cores](../recipes/colors.md), [Realismo](../recipes/realism.md)) |
 | Bloom / glow | Saída de emission — brilho genuinamente aditivo, mas por face, não um desfoque de pós-processamento ([Emissão](../recipes/emission.md)) |
 | Oclusão ambiente | O AO de vértices cozido pelo mesher já vem em `surface.colour`; o escurecimento por skyLight serve também de AO em grande escala ([Sombras](shadows.md)) |
@@ -60,7 +63,7 @@ O véu submarino é um caso especial da mesma estrutura: é um quad emissive de 
 | Ambiente submarino | Aceite o véu; estilize o que é visível através dele (terreno/líquido continuam renderizando normalmente debaixo d'água) |
 
 ## A técnica `skyLight` como alternativa
-A técnica `skyLight` descrita acima serve para escurecer áreas sob árvores e telhados, mas usa a visibilidade do céu acima e não gira com o sol. Para sombras que acompanham o sol ou a lua, use `bloxdShadow()`.
+A técnica `skyLight` descrita acima serve para escurecer áreas sob árvores e telhados, mas usa a visibilidade do céu acima e não gira com o sol. Para sombras que acompanham o sol ou a lua, use `bloxdShadow()`. A receita antiga passo a passo continua em [Sombras](shadows.md).
 ## Realidade submarina
 
 Os looks submarinos consistem em 3 camadas:

@@ -40,6 +40,7 @@ Erros que passam pela validação estática mas falham como WGSL, ou falham apen
 ## O pacote é descartado ao entrar em um jogo / a verificação no dispositivo nunca termina
 
 - **Causa**: a verificação no dispositivo falhou, ou atingiu o timeout forçado de 60 segundos (`skipped`) — comum em dispositivos de baixo desempenho e mundos pesados
+- **Verifique**: revise vazamentos de guardas de tipos pelas 8 variantes ([Problemas específicos de variantes](variants.md))
 - **Correção**: reduza o trabalho pesado de vértices e os loops complexos; veja [Desempenho](performance.md)
 
 ## Relacionado
