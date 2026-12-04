@@ -31,8 +31,8 @@ Guía no oficial sobre los shader packs del renderizador WebGPU de Bloxd.io. Cub
 
 - **[Primeros pasos](getting-started/)** — visión general, inicio rápido, estructura del pack, pack.json, los 10 hooks, variantes, validación, distribución.
 - **[Referencia de la API](api/)** — la especificación sistemática de la v5: hooks, flags, estructuras de entrada/salida, todas las funciones (incluidas las de cielo, nubes y ruido), iluminación, API de texturas, constantes, preprocesador, restricciones, compatibilidad y el catálogo de 1,018 nombres.
-- **[Guías](guides/)** — cómo funciona la iluminación, sombras, agua, noche, renderizado de modelos, rendimiento, conceptos de realismo.
-- **[Recetas](recipes/)** — ejemplos de código orientados a objetivo: colores, iluminación, emisión, coordenadas, animación, líquidos, vértices, matemáticas, realismo, sombreadores de modelo, efectos de encantamiento.
+- **[Guías](guides/)** — cómo funciona la iluminación, sombras, agua, noche, renderizado de modelos, rendimiento, conceptos de realismo, arquitectura del pack.
+- **[Recetas](recipes/)** — ejemplos de código orientados a objetivo: colores, iluminación, emisión, coordenadas, animación, líquidos, agua, hielo, vértices, matemáticas, realismo, sombreadores de modelo, efectos de encantamiento.
 - **[Solución de problemas](troubleshooting/)** — resolución de errores por síntoma: carga, versión de API, compilación, validación, variantes, visual, texturas, iluminación, modelos, rendimiento.
 - **[Funcionamiento interno del motor](internals/)** — canalización de renderizado, invocación de hooks, cabecera del motor, detalles internos del validador y del compilador, identificadores reservados, mecanismos internos de iluminación y niebla, muestreo y registro de texturas, renderizado de modelos, datos medidos.
 - **[Historial de versiones](history/)** — de v1 a v5: cambios por versión, pasos de migración, API eliminadas.

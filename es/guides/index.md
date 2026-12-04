@@ -6,9 +6,10 @@ Esta sección explica cómo funcionan los shader packs y los conceptos que hay d
 
 | Página | Contenido |
 |---|---|
+| [Arquitectura del pack](architecture.md) | interruptores de características, división de fuentes, la entrega surface→light, una tubería y muchos materiales |
 | [Cómo funciona la iluminación](lighting.md) | qué hace la iluminación por defecto del motor, y hasta dónde puedes reconstruirla |
 | [Sombras](shadows.md) | skyLight como mapa de sombras por vóxeles; la inversión del realce |
-| [Hacer que el agua parezca natural](water.md) | la receta integrada de agua y la realidad submarina de 3 capas |
+| [Hacer que el agua parezca natural](water.md) | la receta integrada de agua y la realidad submarina de 3 capas (el sistema completo: [Recetas de agua](../recipes/water.md)) |
 | [Diseñar looks nocturnos](night.md) | el problema de «sombras oscuras pero superficies brillantes» |
 | [Modelos y texturas](models.md) | qué dibuja y qué lee el programa Model |
 | [Realismo: dos escuelas](realism.md) | las escuelas aditiva y de reiluminación total |

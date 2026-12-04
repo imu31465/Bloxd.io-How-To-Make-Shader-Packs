@@ -3,6 +3,7 @@
     "title": "Guías",
     "theme": { "toc": false, "typesetting": "article" }
   },
+  "architecture": "Arquitectura del pack",
   "lighting": "Cómo funciona la iluminación",
   "shadows": "Sombras",
   "water": "Hacer que el agua parezca natural",

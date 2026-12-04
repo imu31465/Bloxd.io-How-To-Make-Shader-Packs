@@ -1,5 +1,7 @@
 # Hacer que el agua parezca natural
 
+> Esta página es el camino de principiante: una mezcla fresnel, un destello. El sistema completo por capas — gradientes de olas analíticos, chispas en texels fijos, espuma de orilla — está en [Recetas de agua](../recipes/water.md).
+
 > API objetivo: 5 · Estado: Verified (portado a la API actual — se recomienda reverificar en el dispositivo)
 
 Esta API no puede muestrear color de escena, así que esto es **estilizado pseudo con mezcla de color fresnel e iluminaciones solares, no reflejo/refracción reales** (el cálculo de profundidad usa el `bloxdOpaqueBehind()` exclusivo de líquidos — la receta de absorción por grosor está más abajo en esta página). La muestra conserva el color base, mezcla un poco hacia un color cielo en ángulos rasantes y añade un pequeño destello solo cuando existe el sol.

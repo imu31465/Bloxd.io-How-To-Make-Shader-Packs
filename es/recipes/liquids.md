@@ -1,5 +1,7 @@
 # Líquidos
 
+> Efectos simples de estanque entero. El sistema completo de olas/destellos/espuma está en [Recetas de agua](water.md).
+
 > API objetivo: 5 · Estado: Verified (portado a la API actual — se recomienda reverificar en el dispositivo)
 
 ## Superficie rizada (parpadeo de color)
