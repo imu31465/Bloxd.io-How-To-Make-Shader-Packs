@@ -93,7 +93,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdOpaqueBehind` | surface/light-хуки (осмысленно в жидкостных вариантах) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | только хук неба | — |
 
-> `bloxdFragmentBlockPosition` больше нет в документированном заголовке, но движок по-прежнему вставляет и принимает её — см. [Функции: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--не-документирована-но-всё-ещё-инжектится). Это была единственная специальная функция, вызываемая из вершинных хуков; в новом коде для вопроса «что это за блок» предпочитайте `flags`.
+> `bloxdFragmentBlockPosition` больше нет в документированном заголовке, но движок по-прежнему вставляет и принимает её — см. [Функции: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition). Это была единственная специальная функция, вызываемая из вершинных хуков; в новом коде для вопроса «что это за блок» предпочитайте `flags`.
 
 ## Fallback и совместное использование
 

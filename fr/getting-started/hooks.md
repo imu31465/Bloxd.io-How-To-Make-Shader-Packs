@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## Répartition des cibles de rendu
+## Cibles de rendu
 
 - **Terrain** — tous les blocs sauf l'eau et les modèles de blocs
 - **Liquid** — l'eau
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **Important** : si un pack ne définit aucun hook Liquid, **aucun hook Terrain ne tourne non plus sur l'eau** (l'eau est gérée par les seuls hooks Liquid). Cela diffère du comportement d'avant la v4, où le liquide retombait sur les hooks de terrain.
 
-## Comportements de repli et partage de code
+## Comportement par défaut et partage de code
 
 - Un hook non défini signifie que cette étape utilise le comportement par défaut du moteur (même comportement que `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Pour partager du code entre hooks**, définissez une fonction à portée de module et appelez-la depuis les deux :

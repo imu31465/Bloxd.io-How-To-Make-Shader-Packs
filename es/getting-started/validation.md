@@ -2,13 +2,13 @@
 
 > API objetivo: 5 · Estado: Verified
 
-## La comprobación de carga de 3 etapas
+## Las tres etapas de comprobación
 
 1. **Límites del cargador** — tamaño, forma, validez del manifiesto (ver [Estructura del paquete](pack-structure.md))
 2. **Validación estática (analizador)** — sintaxis, tipos, nombres reservados, contrato strict, en las 8 variantes
 3. **Compilación WebGPU real en el navegador** — la comprobación de tipos de la validación estática es incompleta, así que algunos errores solo afloran aquí
 
-Para leer cada error, ver [Solución de problemas](../troubleshooting/) (organizado por síntoma).
+Para interpretar los errores, consulta [Solución de problemas](../troubleshooting/), organizado por síntoma.
 
 ## Procedimiento
 

@@ -93,7 +93,7 @@ Le validateur du moteur restreint les hooks autorisés à atteindre certaines fo
 | `bloxdOpaqueBehind` | hooks surface / light (pertinent dans les variantes liquid) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | le hook sky uniquement | — |
 
-> `bloxdFragmentBlockPosition` ne figure plus dans l'en-tête documenté, mais le moteur l'injecte et l'accepte toujours — voir [Fonctions : bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--non-documentée-mais-toujours-injectée). C'était l'unique fonction spéciale appelable depuis les hooks de sommet ; pour du nouveau code, préférez `flags` pour « quel est ce bloc ».
+> `bloxdFragmentBlockPosition` ne figure plus dans l'en-tête documenté, mais le moteur l'injecte et l'accepte toujours — voir [Fonctions : bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition). C'était l'unique fonction spéciale appelable depuis les hooks de sommet ; pour du nouveau code, préférez `flags` pour « quel est ce bloc ».
 
 ## Replis et partage
 

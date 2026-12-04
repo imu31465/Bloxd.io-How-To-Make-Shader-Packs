@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-Das Muster der geteilten Funktion ist es, das die Standard-Pack-Vorlage selbst empfiehlt ([Hooks](../getting-started/hooks.md#fallbacks-und-code-sharing)).
+Das Muster der geteilten Funktion ist es, das die Standard-Pack-Vorlage selbst empfiehlt ([Hooks](../getting-started/hooks.md#standardverhalten-und-gemeinsame-code-nutzung)).
 
 ## Verwandte Seiten
 

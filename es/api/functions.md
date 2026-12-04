@@ -4,7 +4,7 @@
 
 Todas las funciones que proporciona la cabecera. La API de texturas (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) se trata en [API de texturas](texture-api.md), incluida la función especial `bloxdOpaqueBehind`.
 
-## Funciones de fotograma (mismo valor durante todo el fotograma)
+## Funciones de fotograma
 
 La propia nota de la cabecera: *"These functions return the same value for the entire frame."* Leen el uniform `bloxdPackInputs`, así que también son llamables desde hooks de vértice y funciones de ámbito de módulo.
 
@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **Devuelve**: vector unitario hacia el sol (orientación de mundo); **vector cero cuando no hay sol**
 - **Datos**:
-  - **la luna está siempre en la dirección de `-bloxdSunDirection()`** (el motor la coloca exactamente opuesta al sol)
+  - cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`; si devuelve cero, no revela la dirección real de la luna
   - **nunca alimentes `normalize` con el vector cero** — comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y recurre a una dirección constante
-  - el juego no tiene ciclo día/noche integrado; el sol, la luna y las estrellas nunca se mueven mientras juegas (la visibilidad es solo un ajuste de opacidad). Bajo el cielo terrestre por defecto el sol permanece inmóvil cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°)
+  - el motor no ofrece un ciclo día/noche automático. En el cielo terrestre por defecto el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°); cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna
 - **Usos**: temperatura de color, dirección de la luz, impactos del sol, luz lunar falsa
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **Devuelve**: la posición de mundo (`position + vec3f(bloxdRenderOffset())`)
 - **Nota**: f32 tiene precisión finita, así que las coordenadas lejanas pueden arrastrar error (nota de cabecera: *"with possible f32 inaccuracy"*)
 
-### bloxdFragmentBlockPosition — indocumentado pero sigue inyectado
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i

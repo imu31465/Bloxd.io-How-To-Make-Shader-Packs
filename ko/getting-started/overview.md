@@ -16,7 +16,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 물과 블록 모델을 제외한 모든 블록 |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 물 |
-| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델 (반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 화장품 |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델(반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 꾸미기 아이템 |
 | **Sky** | `bloxdSkyLight` | 지구 하늘 (스카이박스와 태양·달·별은 훅 대상이 아니다) |
 
 - **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정 ([라이팅 API](../api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 하늘 색 입히기와 구름 그리기 ([Sky 훅](hooks.md)), 노이즈 함수로 절차적 디테일 추가, 정점 애니메이션 (allow 게임만)
@@ -25,7 +25,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 
 ## strict 와 allow 모드
 
-모든 게임에는 셰이더 팩 정책 (`shaderPackPolicy`) 이 있고, **대부분의 게임은 strict 모드로 돈다** (정점 애니메이션 없음, `discard` 없음). 일반 배포용 팩은 strict 모드에서 동작해야 한다. [베리언트](variants.md) 와 [정책 레퍼런스](../internals/policy.md) 를 보라.
+모든 게임에는 셰이더 팩 정책 (`shaderPackPolicy`) 이 있고, **대부분의 게임은 strict 모드로 돈다** (정점 애니메이션 없음, `discard` 없음). 일반 배포용 셰이더 팩은 strict 모드에서 동작하도록 만들어야 한다. [베리언트](variants.md) 와 [정책 레퍼런스](../internals/policy.md) 를 보라.
 
 ## 이 문서의 전제
 

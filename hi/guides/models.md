@@ -22,7 +22,7 @@
 | एनचैंट अवस्था | `enchantTier` / `enchantColour` / `enchantSpeed` | सभी 0 |
 | एंटिटी ओवरले | `overlayColour` | 0 |
 
-और **टेक्सचर का अर्थ भी अलग है**: टेरेन फलक एटलस `textureId` ले जाते हैं, पर **अधिकांश मॉडल `textureId: 0`** ("कोई टेक्सचर नहीं") प्रयोग करते हैं — प्लेयर स्किन और मॉब टेक्सचर एटलस नेमस्पेस में नहीं होते। `surface.colour` में पहले से स्किन × रंगत शामिल है, इसलिए इसी से काम करें ([मॉडल-स्वामित्व टेक्सचर](../api/texture-api.md#मॉडल-स्वामित्व-टेक्सचर-textureid-0))।
+और **टेक्सचर का अर्थ भी अलग है**: टेरेन फलक एटलस `textureId` ले जाते हैं, पर **अधिकांश मॉडल `textureId: 0`** ("कोई टेक्सचर नहीं") प्रयोग करते हैं — प्लेयर स्किन और मॉब टेक्सचर एटलस नेमस्पेस में नहीं होते। `surface.colour` में पहले से स्किन × रंगत शामिल है, इसलिए इसी से काम करें ([मॉडल-स्वामित्व टेक्सचर](../api/texture-api.md#मॉडल-की-अपनी-टेक्सचर-textureid-0))।
 
 `flags` के `held` / `dropped` / `thrown` / `lifeform` / `placed` केवल मॉडल फलकों पर अर्थ रखते हैं ([Flags](../api/flags.md))।
 
@@ -67,6 +67,6 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 `bloxdModelLight` वही `BloxdSurface` / `BloxdLightIn` लेता है और `bloxdDefaultLight` / `bloxdLitColour()` के साथ काम करता है। एनचैंट चमक (`enchantColour`) और हर्ट फ़्लैश (`overlayColour`) `bloxdLitColour` के भीतर मिलते हैं, इसलिए **डिफ़ॉल्ट दोनों रूप अपने आप बनाए रखते हैं**; इन्हें नियंत्रित करने के लिए [एनचैंट प्रभाव](../recipes/enchant-effects.md) देखें।
 
-## इंटर्नल्स
+## आंतरिक विवरण
 
-मॉडल कैसे रेंडर होते हैं और फ़्लैग/एनचैंट इनपुट कैसे बहते हैं: [इंजन इंटर्नल्स: मॉडल रेंडरिंग](../internals/model-rendering.md); `bloxdSpItemLocalPosition` और `bloxdSpEnchant` जैसे जनरेटेड प्रतीक [प्रतिबंधों](../api/restrictions.md) में सूचीबद्ध हैं।
+मॉडल कैसे रेंडर होते हैं और फ़्लैग/एनचैंट इनपुट कैसे बहते हैं: [इंजन की आंतरिक संरचना: मॉडल रेंडरिंग](../internals/model-rendering.md); `bloxdSpItemLocalPosition` और `bloxdSpEnchant` जैसे जनरेटेड प्रतीक [प्रतिबंधों](../api/restrictions.md) में सूचीबद्ध हैं।

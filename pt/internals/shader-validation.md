@@ -44,7 +44,7 @@ Nota: `bloxdFragmentBlockPosition` saiu da geração do cabeçalho, mas sua entr
 
 ## Resolução e diagnóstico de nomes de textura
 
-A resolução de `bloxdTextureId*` tem um caminho dedicado ([as mensagens](../api/texture-api.md#erros-de-resolução-de-nomes-verbatim-do-validador)):
+A resolução de `bloxdTextureId*` tem um caminho dedicado ([as mensagens](../api/texture-api.md#erros-ao-resolver-nomes)):
 
 - **dobramento**: divisão nos caracteres não alfanuméricos, CamelCase, prefixo com `bloxdTextureId`; a coincidência reversa não distingue caixa nem sublinhados
 - **sugestões de grafia** (novo na v5): nomes sem correspondência recebem propostas de Levenshtein no limiar `max(2, floor(len/4)) + 1`

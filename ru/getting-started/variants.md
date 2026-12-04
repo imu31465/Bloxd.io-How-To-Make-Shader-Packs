@@ -31,7 +31,7 @@
 
 `BLOXD_LIGHTING` был **удалён в v5**. Его использование проваливает валидацию с сообщением: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-## Контракт strict-игр
+## Ограничения strict-игр
 
 Большинство игр — strict (без вершинной анимации, без `discard`). Неохраняемый vertex-хук сообщает `<hook> moves terrain, which strict games prevent.`, а достижимый `discard` — `discard makes terrain see-through, which strict games prevent.`; оба отключают **все хуки** в этой strict-игре. Всегда оборачивайте vertex-хуки в `#ifndef BLOXD_STRICT`.
 

@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## 描画対象の分担
+## 描画対象
 
 v5 では4系統のフックの分担が明確です:
 
@@ -42,7 +42,7 @@ v5 では4系統のフックの分担が明確です:
 
 **重要**: パックに Liquid Hook がない場合、**水には Terrain Hook は実行されません** (水は Liquid Hook だけで処理される)。Terrain Hook だけで水も変わるとした旧バージョンの説明とは異なります。
 
-## フォールバックの規則
+## 未定義フックの動作とコード共有
 
 - フックが未定義なら、その段階は**エンジンのデフォルト** (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` と同じ挙動) になる
 - **同じ処理を複数フックで共有したい**場合は、モジュールスコープの関数を定義して両方から呼ぶ:

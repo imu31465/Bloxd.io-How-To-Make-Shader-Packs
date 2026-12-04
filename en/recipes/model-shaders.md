@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-The shared-function pattern is what the default pack template itself recommends ([hooks](../getting-started/hooks.md#fallbacks-and-code-sharing)).
+The shared-function pattern is what the default pack template itself recommends ([hooks](../getting-started/hooks.md#fallback-behavior-and-code-reuse)).
 
 ## Related
 

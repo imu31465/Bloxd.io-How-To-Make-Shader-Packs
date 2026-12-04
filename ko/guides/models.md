@@ -69,4 +69,4 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ## 내부
 
-모델이 어떻게 렌더되고 플래그/인챈트 입력이 어떻게 흐르는가: [엔진 내부와 연구: 모델 렌더링](../internals/model-rendering.md). `bloxdSpItemLocalPosition` 이나 `bloxdSpEnchant` 같은 생성 심볼은 [제한과 예약명](../api/restrictions.md) 에 실려 있다.
+모델이 어떻게 렌더되고 플래그/인챈트 입력이 어떻게 흐르는가: [엔진 내부: 모델 렌더링](../internals/model-rendering.md). `bloxdSpItemLocalPosition` 이나 `bloxdSpEnchant` 같은 생성 심볼은 [제한과 예약명](../api/restrictions.md) 에 실려 있다.

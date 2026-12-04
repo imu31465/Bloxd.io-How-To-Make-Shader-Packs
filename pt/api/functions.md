@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **Retorna**: vetor unitário em direção ao sol (orientação de mundo); **vetor zero quando não há sol**
 - **Fatos**:
-  - **a lua está sempre na direção de `-bloxdSunDirection()`** (o motor a coloca exatamente oposta ao sol)
+  - quando esta função retorna um vetor diferente de zero, a direção da lua é `-bloxdSunDirection()`; se retorna zero, ela não revela a direção real da lua
   - **nunca alimente `normalize` com o vetor zero** — teste `dot(d, d) < 1e-8` para a ausência do sol e recorra a uma direção constante
-  - o jogo não tem ciclo dia/noite embutido; sol, lua e estrelas nunca se movem durante o jogo (a visibilidade é só uma configuração de opacidade). Sob o céu da Terra padrão o sol fica parado perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°)
+  - a engine não fornece um ciclo dia/noite automático. No céu da Terra padrão o sol permanece perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°); cada mundo pode implementar seu próprio ciclo atualizando `inclination`, o que altera as direções do sol e da lua
 - **Usos**: temperatura de cor, direção da luz, detecção de sol, pseudo luar
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **Retorna**: a posição de mundo (`position + vec3f(bloxdRenderOffset())`)
 - **Nota**: o f32 tem precisão finita, então coordenadas distantes podem arrastar erro (nota do cabeçalho: *"with possible f32 inaccuracy"*)
 
-### bloxdFragmentBlockPosition — indocumentada, mas ainda injetada
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i

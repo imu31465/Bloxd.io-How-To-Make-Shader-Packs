@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## 渲染目标的划分
+## 渲染目标
 
 - **Terrain** — 水与方块模型以外的所有方块
 - **Liquid** — 水
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **重要**: 包若未定义任何 Liquid 钩子，**水面上任何 Terrain 钩子也不运行** (水只由 Liquid 钩子处理)。这与 v4 之前液体回退到 terrain 钩子的行为不同。
 
-## 回退与代码共享
+## 默认行为与代码复用
 
 - 未定义的钩子表示该阶段使用引擎默认 (与 `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 行为相同)
 - **要在钩子间共享代码**，定义一个模块级函数，两处都调用：

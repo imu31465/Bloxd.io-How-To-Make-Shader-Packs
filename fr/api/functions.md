@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **Renvoie** : vecteur unitaire vers le soleil en orientation monde ; **vecteur nul quand il n'y a pas de soleil**
 - **Faits** :
-  - **la lune est toujours dans la direction de `-bloxdSunDirection()`** (le moteur la place exactement à l'opposé du soleil)
+  - lorsque cette fonction renvoie un vecteur non nul, la direction de la lune est `-bloxdSunDirection()` ; si elle renvoie zéro, la direction réelle de la lune est inconnue
   - **ne donnez jamais le vecteur nul à `normalize`** — testez `dot(d, d) < 1e-8` pour l'absence de soleil et retombez sur une direction constante
-  - le jeu n'a pas de cycle jour/nuit intégré ; le soleil, la lune et les étoiles ne bougent jamais pendant la partie (la visibilité n'est qu'un réglage d'opacité). Sous le ciel « terre » par défaut, le soleil reste immobile près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°)
+  - le moteur ne fournit pas de cycle jour/nuit automatique. Dans le ciel « terre » par défaut, le soleil reste près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°) ; chaque monde peut implémenter son propre cycle en mettant à jour `inclination`, ce qui modifie les directions du soleil et de la lune
 - **Usages** : température de couleur, direction de la lumière, plein soleil, faux clair de lune
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **Renvoie** : la position monde (`position + vec3f(bloxdRenderOffset())`)
 - **Note** : le f32 a une précision finie, donc les coordonnées lointaines peuvent porter une erreur (note d'en-tête : *« with possible f32 inaccuracy »*)
 
-### bloxdFragmentBlockPosition — non documentée mais toujours injectée
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i

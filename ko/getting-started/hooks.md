@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## 렌더 대상 분할
+## 렌더 대상
 
 - **Terrain** — 물과 블록 모델을 제외한 모든 블록
 - **Liquid** — 물
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **중요**: 팩이 Liquid 훅을 하나도 정의하지 않으면, **물 위에서는 Terrain 훅도 돌지 않는다** (물은 Liquid 훅이 단독 처리). 액체가 terrain 훅으로 폴백하던 v4 이전 동작과 다르다.
 
-## 폴백과 코드 공유
+## 기본 동작과 코드 재사용
 
 - 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 와 같은 동작)
 - **훅 간 코드 공유**는 모듈 스코프 함수를 정의해 양쪽에서 호출한다:

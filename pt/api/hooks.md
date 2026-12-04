@@ -93,7 +93,7 @@ O validador do motor restringe quais hooks podem alcançar certas funções (vio
 | `bloxdOpaqueBehind` | hooks surface / light (significativo em variantes liquid) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | apenas o hook de céu | — |
 
-> `bloxdFragmentBlockPosition` não está mais no cabeçalho documentado, mas o motor ainda o injeta e o aceita — veja [Funções: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--indocumentada-mas-ainda-injetada). Ela era a única função especial chamável de hooks vertex; para código novo, prefira `flags` para "qual é este bloco".
+> `bloxdFragmentBlockPosition` não está mais no cabeçalho documentado, mas o motor ainda o injeta e o aceita — veja [Funções: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition). Ela era a única função especial chamável de hooks vertex; para código novo, prefira `flags` para "qual é este bloco".
 
 ## Fallbacks e compartilhamento
 

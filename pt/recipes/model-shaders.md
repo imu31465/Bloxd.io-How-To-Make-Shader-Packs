@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-O padrão de função compartilhada é exatamente o que o próprio template de pacote padrão recomenda ([hooks](../getting-started/hooks.md#fallbacks-e-compartilhamento-de-código)).
+O padrão de função compartilhada é exatamente o que o próprio template de pacote padrão recomenda ([hooks](../getting-started/hooks.md#comportamento-padrão-e-reutilização-de-código)).
 
 ## Relacionado
 

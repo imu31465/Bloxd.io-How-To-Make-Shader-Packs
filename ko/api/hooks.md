@@ -93,7 +93,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdOpaqueBehind` | 서피스 / light 훅 (액체 베리언트에서 의미 있음) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | Sky 훅만 | — |
 
-> `bloxdFragmentBlockPosition` 은 더 이상 문서화된 헤더에 없지만, 엔진은 여전히 주입하고 받아들인다 — [함수: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--문서화되지-않았지만-여전히-주입된다) 참조. 버텍스 훅에서 호출 가능한 유일한 특수 함수였다. 새 코드에서는 「어느 블록인가」에 `flags` 를 쓰는 것이 낫다.
+> `bloxdFragmentBlockPosition` 은 더 이상 문서화된 헤더에 없지만, 엔진은 여전히 주입하고 받아들인다 — [함수: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition) 참조. 버텍스 훅에서 호출 가능한 유일한 특수 함수였다. 새 코드에서는 「어느 블록인가」에 `flags` 를 쓰는 것이 낫다.
 
 ## 폴백과 공유
 
@@ -121,4 +121,4 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - 10개 훅 전체를 담은 공식 기본 템플릿 → [시작하기: 셰이더 훅](../getting-started/hooks.md)
 - 각 구조체의 모든 필드 → [입출력 구조체](structures.md)
 - 노이즈 함수와 구름 텍스처 읽기 → [함수](functions.md)
-- 훅 호출의 내부 → [엔진 내부와 연구: 훅 호출](../internals/hook-invocation.md)
+- 훅 호출의 내부 → [엔진 내부: 훅 호출](../internals/hook-invocation.md)

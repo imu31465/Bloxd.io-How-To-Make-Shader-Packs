@@ -25,7 +25,7 @@ Un pack se branche sur le **pipeline en 3 étapes par face** du renderer. Les ci
 
 ## Modes strict et allow
 
-Chaque jeu possède une politique de packs de shaders (`shaderPackPolicy`), et **la plupart des jeux tournent en mode strict** (pas d'animation de sommets, pas de `discard`). Les packs destinés à la distribution générale doivent fonctionner en mode strict. Voir [Variantes](variants.md) et la [référence de politique](../internals/policy.md).
+Chaque jeu possède une politique de packs de shaders (`shaderPackPolicy`), et **la plupart des jeux fonctionnent en mode strict** (pas d'animation de sommets, pas de `discard`). Les packs destinés à la distribution générale doivent fonctionner en mode strict. Voir [Variantes](variants.md) et la [référence de politique](../internals/policy.md).
 
 ## Hypothèses de cette documentation
 

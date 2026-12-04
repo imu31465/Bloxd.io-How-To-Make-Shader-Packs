@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **Rückgabe**: Einheitsvektor zur Sonne (Welt-Ausrichtung); **Nullvektor, wenn es keine Sonne gibt**
 - **Fakten**:
-  - **der Mond steht immer in Richtung `-bloxdSunDirection()`** (die Engine setzt den Mond exakt der Sonne gegenüber)
+  - gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung `-bloxdSunDirection()`; bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen
   - **den Nullvektor nie an `normalize` übergeben** — mit `dot(d, d) < 1e-8` auf das Fehlen der Sonne prüfen und auf eine konstante Richtung zurückfallen
-  - das Spiel hat keinen eingebauten Tag/Nacht-Zyklus; Sonne, Mond und Sterne bewegen sich beim Spielen nie (die Sichtbarkeit ist reine Opacity-Steuerung). Im Standard-Erde-Himmel steht die Sonne still bei etwa `(−0.56, 0.81, −0.18)` (≈ 54° Elevation)
+  - die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Erde-Himmel bleibt die Sonne nahe `(−0.56, 0.81, −0.18)` (≈ 54° Elevation) stehen; eine Welt kann einen eigenen Zyklus implementieren, indem sie `inclination` aktualisiert, wodurch sich Sonnen- und Mondrichtung ändern
 - **Einsatz**: Farbtemperatur, Lichtrichtung, Sonnen-Erkennung, Pseudo-Mondlicht
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **Rückgabe**: die Weltposition (`position + vec3f(bloxdRenderOffset())`)
 - **Hinweis**: f32 hat endliche Präzision, daher können ferne Koordinaten Fehler tragen (Header-Notiz: *"with possible f32 inaccuracy"*)
 
-### bloxdFragmentBlockPosition — undokumentiert, aber weiterhin injiziert
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i

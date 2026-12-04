@@ -2,7 +2,7 @@
 
 > API cible : 5 · Type : référence technique
 
-Texte de référence de l'en-tête WGSL ajouté par le moteur à chaque shader pack. Consultez la [Référence de l'API](../api/) pour comprendre chaque champ et chaque fonction.
+Texte de référence de l'en-tête WGSL ajouté par le moteur à chaque shader pack. Consultez la [Référence de l’API](../api/) pour comprendre chaque champ et chaque fonction.
 
 Guide de lecture :
 - Explications champ par champ → [Structures](../api/structures.md)
@@ -480,6 +480,6 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ## Voir aussi
 
-- [Référence API](../api/) — la version annotée de cet en-tête
+- [Référence de l’API](../api/) — la version annotée de cet en-tête
 - [Validation des shaders](shader-validation.md) — HEADER_VERSION et la revalidation des packs sauvegardés
 - [Relevé des données du moteur](engine-data.md) — le relevé de mesures

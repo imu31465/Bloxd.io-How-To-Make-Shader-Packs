@@ -238,4 +238,4 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ## 관련 문서
 
 - **사용 가능 896 이름 전체** → [텍스처 카탈로그](texture-catalog.md)
-- [엔진 내부와 연구: 텍스처 레지스트리](../internals/texture-registry.md) · [텍스처 샘플링](../internals/texture-sampling.md)
+- [엔진 내부: 텍스처 레지스트리](../internals/texture-registry.md) · [텍스처 샘플링](../internals/texture-sampling.md)

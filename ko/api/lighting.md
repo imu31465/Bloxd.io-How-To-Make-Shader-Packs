@@ -137,7 +137,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - **`blockLight` / `skyLight` / `heldLight` 는 0–1 로 매핑되어 도착한다**: 0–15 레벨을 이즈아웃 곡선에 통과시킨 것 (예: `6 → 0.45`, `12 → 0.92`). 셋 모두 `ambientLightColour` 를 제외한 값이다
 - **리프트 곡선**: `skyLight` 의 실체는 「이 장소에서 하늘이 보이는가」 — 복셀 가림 데이터, 즉 섀도맵이다. 임계값 기반의 양지/음지 분리에는 역변환이 필요할 수 있다 ([리얼화 가이드](../guides/realism.md) 참조)
-- **포그 내부**: 선형 모드에서 `fogAlpha = 1 - (fogEnd - dist) / (fogEnd - fogStart)` (0..1 클램프), 뷰 공간에서 정점별로 계산된다. 현행 빌드는 선형뿐이다 (상세는 [엔진 내부와 연구: 포그의 내부](../internals/fog-internals.md))
+- **포그 내부**: 선형 모드에서 `fogAlpha = 1 - (fogEnd - dist) / (fogEnd - fogStart)` (0..1 클램프), 뷰 공간에서 정점별로 계산된다. 현행 빌드는 선형뿐이다 (상세는 [엔진 내부: 포그의 내부](../internals/fog-internals.md))
 
 ## 레시피
 
@@ -178,4 +178,4 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ## 관련 문서
 
-- [함수](functions.md) · [가이드: 라이팅](../guides/lighting.md) · [엔진 내부와 연구: 라이팅의 내부](../internals/lighting-internals.md)
+- [함수](functions.md) · [가이드: 라이팅](../guides/lighting.md) · [엔진 내부: 라이팅의 내부](../internals/lighting-internals.md)

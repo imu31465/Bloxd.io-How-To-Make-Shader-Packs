@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-El patrón de función compartida es el que la propia plantilla de paquete por defecto recomienda ([hooks](../getting-started/hooks.md#fallbacks-y-compartición-de-código)).
+El patrón de función compartida es el que la propia plantilla de paquete por defecto recomienda ([hooks](../getting-started/hooks.md#comportamiento-predeterminado-y-reutilización-de-código)).
 
 ## Relacionado
 

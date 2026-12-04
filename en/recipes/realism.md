@@ -3,9 +3,9 @@
 > Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
 > Physical recipes for "rebuilding vanilla's look from materials". Read these premises first:
 >
-> 1. **The light hook is called at the final fragment stage**. Its returned colour becomes the final colour as-is. **You must re-apply fog yourself** (R9.10)  
-> 2. **The engine's default lighting is multiplication only**. Specular / fresnel / warm-cool separation / hemisphere ambient can all be built from zero  
-> 3. `l.engineColour` is the finished color (already fogged). Rebuilding from `s.colour` (albedo) is the full-fledged approach  
+> 1. **The light hook is called at the final fragment stage**. Its returned colour becomes the final colour as-is. **You must re-apply fog yourself** (R9.10)
+> 2. **The engine's default lighting is multiplication only**. Specular / fresnel / warm-cool separation / hemisphere ambient can all be built from zero
+> 3. `l.engineColour` is the finished color (already fogged). Rebuilding from `s.colour` (albedo) is the full-fledged approach
 > 4. Textures are prohibited → all detail must be **procedural** (hash/noise) (R9.8)
 
 ## R9.1 Warm torches × cool skylight
@@ -66,7 +66,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.4 Hemisphere ambient (sky above / ground bounce below)
+## R9.4 Hemispheric ambient
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -101,9 +101,9 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.6 Aerial perspective ("atmosphere" via distance desaturation)
+## R9.6 Aerial perspective
 
-> Unlike fog (color replacement), layering "distance desaturation" makes distant views much more realistic.  
+> Unlike fog (color replacement), layering "distance desaturation" makes distant views much more realistic.
 > Caution: only reduce saturation — never touch luminance.
 
 ```wgsl
@@ -118,7 +118,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.7 Wave normals + sun glitter ("sun road" on water)
+## R9.7 Wave normals and sun glitter
 
 ```wgsl
 fn pack_waveNormal(p: vec3f, t: f32) -> vec3f {
@@ -149,7 +149,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.8 Procedural micro-bump (texture-ban workaround)
+## R9.8 Procedural micro-bump
 
 ```wgsl
 fn pack_hash(p: vec3f) -> f32 {
@@ -181,7 +181,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.9 Nonlinear cave darkening + lamp protection
+## R9.9 Nonlinear cave darkening
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -197,7 +197,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.10 Re-applying fog (required when discarding engineColour)
+## R9.10 Reapplying fog
 
 > Setting a floor like `min(l.fogAlpha, 0.75)` caps "no denser than this"
 > (0.0 = engine-accurate / 0.3–0.5 = clearer distance).
@@ -219,7 +219,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.11 Cinema grade (cool shadows / warm highlights / night desaturation)
+## R9.11 Cinematic color grading
 
 ```wgsl
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
@@ -236,25 +236,25 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-## R9.12 Projected shadows — lift inversion + threshold cut (definitive)
+## R9.12 Projected shadows
 
 > **On `bbb6l5`+ builds you can skip the threshold cut**: `bloxdShadow()` gives the engine's real sun-following shadow factor (0–1, entity shadows included) directly — see [Shadows](../guides/shadows.md). The recipe below remains the one-route-for-all-builds classic and the stylized half-tone look.
 
 
-> **Premise recheck (section 10)**: `l.skyLight` is not the raw voxel value (n/15) but the value after the engine's "lift curve"  
+> **Premise recheck (section 10)**: `l.skyLight` is not the raw voxel value (n/15) but the value after the engine's "lift curve"
 > `y = 1-(1-x/(3-2x))³` (an S-curve lifting dark areas).
 >
-> | Place | raw voxel | lifted (= l.skyLight) | pow(·, 5.0) |  
-> |---|---|---|---|  
-> | open sky | 1.00 | 1.00 | 1.00 |  
-> | under tree (radius 2) | 0.87 | **0.97** | **0.86** ← nearly untouched |  
-> | radius 3 | 0.80 | **0.92** | 0.66 |  
+> | Place | raw voxel | lifted (= l.skyLight) | pow(·, 5.0) |
+> |---|---|---|---|
+> | open sky | 1.00 | 1.00 | 1.00 |
+> | under tree (radius 2) | 0.87 | **0.97** | **0.86** ← nearly untouched |
+> | radius 3 | 0.80 | **0.92** | 0.66 |
 > | radius 5 | 0.67 | 0.78 | 0.29 |
 >
-> **This is the proven root cause of "shadows won't deepen no matter the gamma"**. But the curve is monotonic, so it can be inverted algebraically:  
-> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. After restoring raw values, just binarize with a threshold cut (`smoothstep`).  
-> LightEngine's BFS lateral spread is "1 block = -1", so the threshold `th = 1 - r/15` directly dials  
-> "occlusion of radius r or more counts as shadow". Breaking blocks moves shadows instantly (LightEngine recalculates in real time).  
+> **This is the proven root cause of "shadows won't deepen no matter the gamma"**. But the curve is monotonic, so it can be inverted algebraically:
+> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. After restoring raw values, just binarize with a threshold cut (`smoothstep`).
+> LightEngine's BFS lateral spread is "1 block = -1", so the threshold `th = 1 - r/15` directly dials
+> "occlusion of radius r or more counts as shadow". Breaking blocks moves shadows instantly (LightEngine recalculates in real time).
 > Limitation: shadows are "upward sky" based, so they don't rotate with the sun (section 15, "The truth about shadows").
 
 ```wgsl
@@ -297,8 +297,9 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-> Tuning guide: **shadow area is set by `shTh` alone** — `0.93` = radius 1.5+ / `0.87` = radius 2 / `0.80` = radius 3 / `0.67` = radius 5.  
-> Edge hardness is `shSoft` (0.02 = hard / 0.08 = soft). Shadow core darkness is the two-point shift of `0.09` (minimum ambient) and `0.16` (sky scatter).  
-> To widen shadows at dusk, add `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` (long-dusk-shadow approximation.  
+> Tuning guide: **shadow area is set by `shTh` alone** — `0.93` = radius 1.5+ / `0.87` = radius 2 / `0.80` = radius 3 / `0.67` = radius 5.
+> Edge hardness is `shSoft` (0.02 = hard / 0.08 = soft). Shadow core darkness is the two-point shift of `0.09` (minimum ambient) and `0.16` (sky scatter).
+> To approximate longer shadows near sunset, add `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` to the threshold.
+> `sunDir` is `bloxdSunDirection() / length(bloxdSunDirection())`. For bluer shadows, increase the B channel in `vec3f(0.72, 0.82, 1.05)`.
 > `sunDir` is `bloxdSunDirection() / length(bloxdSunDirection())`). For bluer shadows raise the B of `vec3f(0.72, 0.82, 1.05)`.
 >

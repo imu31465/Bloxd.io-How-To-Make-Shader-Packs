@@ -25,4 +25,4 @@ Le jeu actuel n'accepte que les packs avec `apiVersion: 5`. Les anciens packs ne
 - Pack v2 → [v3](v3.md) → [v4](v4.md) → [v5](v5.md)
 - Pack v1 → [v2](v2.md) → [v3](v3.md) → [v4](v4.md) → [v5](v5.md)
 
-Pour consulter l'API actuelle, voir la [Référence de l'API](../api/).
+Pour consulter l'API actuelle, voir la [Référence de l’API](../api/).

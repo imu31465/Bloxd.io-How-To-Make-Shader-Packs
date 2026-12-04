@@ -15,4 +15,4 @@ Ce guide vous accompagne de la découverte des bases jusqu’aux tests et à la 
 9. [Distribution](distribution.md) — compression en zip et hygiène de publication
 
 
-Quand vous avez besoin de la spécification complète, poursuivez vers la [Référence API](../api/) ; pour des effets prêts à l'emploi, voyez les [Recettes](../recipes/).
+Quand vous avez besoin de la spécification complète, poursuivez vers la [Référence de l’API](../api/) ; pour des effets prêts à l'emploi, voyez les [Recettes](../recipes/).

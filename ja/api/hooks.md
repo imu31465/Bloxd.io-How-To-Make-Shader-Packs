@@ -93,7 +93,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdOpaqueBehind` | Surface / Light のみ (Liquid バリアントで意味を持つ) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | Sky フックのみ | — |
 
-> `bloxdFragmentBlockPosition` はドキュメントされたヘッダーから外れましたが、エンジンは今も注入して受け入れています — [関数: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--非公開だが今も注入される) を参照。Vertex フックから呼べる唯一の特殊関数でした。新規コードでは「どのブロックか」に `flags` を使ってください。
+> `bloxdFragmentBlockPosition` はドキュメントされたヘッダーから外れましたが、エンジンは今も注入して受け入れています — [関数: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition) を参照。Vertex フックから呼べる唯一の特殊関数でした。新規コードでは「どのブロックか」に `flags` を使ってください。
 
 ## フォールバックとコード共有
 

@@ -55,5 +55,5 @@ La taille minimale de liaison de l'uniform est de 80 octets. Les autres liaisons
 ## Voir aussi
 
 - [Créer le manifeste](../getting-started/manifest.md)
-- [Référence de l'API](./)
+- [Référence de l’API](./)
 - [Guide de migration vers l'API v5](../history/v5.md)

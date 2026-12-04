@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-공유 함수 패턴은 기본 팩 템플릿 자신이 권하는 방식이다 ([훅](../getting-started/hooks.md#폴백과-코드-공유)).
+공유 함수 패턴은 기본 팩 템플릿 자신이 권하는 방식이다 ([훅](../getting-started/hooks.md#기본-동작과-코드-재사용)).
 
 ## 관련 문서
 

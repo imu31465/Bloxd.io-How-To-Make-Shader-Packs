@@ -31,7 +31,7 @@ v4 और उससे पहले का "लाइटिंग चालू/�
 
 `BLOXD_LIGHTING` **v5 में हटा दिया गया है**। इस्तेमाल करने पर सत्यापन इस संदेश के साथ असफल होता है: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-## strict गेमों का अनुबंध
+## strict गेमों की सीमाएँ
 
 ज़्यादातर गेम strict होते हैं (कोई vertex एनिमेशन नहीं, कोई `discard` नहीं)। बिना गार्ड का vertex हुक `<hook> moves terrain, which strict games prevent.` रिपोर्ट करता है, और पहुँच योग्य `discard` के लिए `discard makes terrain see-through, which strict games prevent.` आता है — दोनों ही उस strict गेम में **सभी हुक** बंद कर देते हैं। vertex हुक हमेशा `#ifndef BLOXD_STRICT` में लपेटें।
 

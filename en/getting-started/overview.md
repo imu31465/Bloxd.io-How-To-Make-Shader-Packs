@@ -1,6 +1,6 @@
 # Overview & prerequisites
 
-> API: 5 · Status: Verified
+> Target API: 5 · Status: Verified
 
 ## What a shader pack is
 

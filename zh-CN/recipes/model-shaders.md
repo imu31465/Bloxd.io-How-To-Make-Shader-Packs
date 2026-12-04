@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-共享函数模式正是默认包模板自己推荐的做法 ([钩子](../getting-started/hooks.md#回退与代码共享))。
+共享函数模式正是默认包模板自己推荐的做法 ([钩子](../getting-started/hooks.md#默认行为与代码复用))。
 
 ## 相关
 

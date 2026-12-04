@@ -118,4 +118,4 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ## 관련 문서
 
 - v4 전체 이주 → [버전 히스토리: v5](../history/v5.md)
-- 플래그 전달의 내부 → [엔진 내부와 연구](../internals/rendering-pipeline.md)
+- 플래그 전달의 내부 → [엔진 내부](../internals/rendering-pipeline.md)

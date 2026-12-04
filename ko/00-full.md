@@ -4,7 +4,7 @@
 
 # Bloxd.io 셰이더 팩 개발 문서
 
-Bloxd.io의 WebGPU 렌더러를 위한 셰이더 팩에 대한 비공식 가이드 — 제작·구현·검증·배포부터 API 사양과 엔진 내부 연구까지.
+Bloxd.io WebGPU 렌더러용 셰이더 팩의 제작·구현·검증·배포 방법부터 API 명세와 엔진 내부 분석까지 정리한 비공식 문서입니다.
 
 ---
 
@@ -46,7 +46,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | 물과 블록 모델을 제외한 모든 블록 |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | 물 |
-| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델 (반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 화장품 |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델(반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 꾸미기 아이템 |
 | **Sky** | `bloxdSkyLight` | 지구 하늘 (스카이박스와 태양·달·별은 훅 대상이 아니다) |
 
 - **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정 ([라이팅 API](api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 하늘 색 입히기와 구름 그리기 ([Sky 훅](getting-started/hooks.md)), 노이즈 함수로 절차적 디테일 추가, 정점 애니메이션 (allow 게임만)
@@ -55,7 +55,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 
 ### strict 와 allow 모드
 
-모든 게임에는 셰이더 팩 정책 (`shaderPackPolicy`) 이 있고, **대부분의 게임은 strict 모드로 돈다** (정점 애니메이션 없음, `discard` 없음). 일반 배포용 팩은 strict 모드에서 동작해야 한다. [베리언트](getting-started/variants.md) 와 [정책 레퍼런스](internals/policy.md) 를 보라.
+모든 게임에는 셰이더 팩 정책 (`shaderPackPolicy`) 이 있고, **대부분의 게임은 strict 모드로 돈다** (정점 애니메이션 없음, `discard` 없음). 일반 배포용 셰이더 팩은 strict 모드에서 동작하도록 만들어야 한다. [베리언트](getting-started/variants.md) 와 [정책 레퍼런스](internals/policy.md) 를 보라.
 
 ### 이 문서의 전제
 
@@ -74,10 +74,10 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 셰이더 팩은 WebGPU 렌더러 전용이다. WebGPU 지원 브라우저가 필요하다:
 
 - Chromium 계열 브라우저 (Chrome / Edge / Opera 등) — 데스크톱에서 안정
-- Safari 17+ / Firefox (WebGPU 지원은 시기에 따라 다르다)
+- Safari 17+ / Firefox (WebGPU 지원 여부는 브라우저와 버전에 따라 다를 수 있다)
 - **모바일**: iOS / Android 에서는 WebGPU 지원이 제한될 수 있다. 팩 릴리스 페이지에 이 점을 명시하라
 
-팩이 설치되어 있는 동안, WebGPU 렌더러 게임 설정이 강제로 켜진다.
+팩이 설치되어 있는 동안, WebGPU 렌더러 게임 설정이 자동으로 활성화된다.
 
 ### 개발 환경
 
@@ -87,7 +87,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 - 배포용 zip 도구. 개발 중에는 폴더 로드를 쓸 수 있다 (데스크톱 브라우저만)
 - 브라우저 개발자 도구 — 컴파일 오류는 게임 내 UI 에도, 콘솔에도 표시된다
 
-### 실기기 검증 환경
+### 실제 기기 테스트
 
 배포 전에 ([검증](getting-started/validation.md)) 다음에서 확인하라:
 
@@ -102,14 +102,14 @@ URL 파라미터나 localStorage 에 남은 렌더러 오버라이드는 팩의 
 
 ---
 
-## 퀵 스타트
+## 빠른 시작
 > 대상 API: 5 · 상태: Verified
 
-5분 만에 첫 팩을 만든다.
+5분이면 첫 셰이더 팩을 만들 수 있다.
 
 ### 1. 파일 만들기
 
-`pack.json` 과 `pack.wgsl` 을 넣은 폴더를 만든다:
+`pack.json`과 `pack.wgsl`을 넣을 폴더를 만든다:
 
 **`pack.json`**:
 
@@ -121,7 +121,7 @@ URL 파라미터나 localStorage 에 남은 렌더러 오버라이드는 팩의 
 }
 ```
 
-**`pack.wgsl`** — 최소한의 난색 틴트 팩:
+**`pack.wgsl`** — 은은하게 따뜻한 색감을 더하는 최소 셰이더 팩:
 
 ```wgsl
 const packWarmth = 0.18;
@@ -134,7 +134,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-> 엔진 헤더 (상수 · 구조체 · 함수) 는 로드 시 모든 팩 앞에 자동으로 붙는다 — 직접 쓸 일은 없다. 헤더 전문은 [엔진 내부와 연구](internals/engine-header.md) 에 재현되어 있다.
+> 엔진 헤더 (상수 · 구조체 · 함수) 는 로드 시 모든 팩 앞에 자동으로 붙는다 — 직접 쓸 일은 없다. 헤더 전문은 [엔진 내부](internals/engine-header.md) 에 재현되어 있다.
 
 ### 2. 게임에서 로드
 
@@ -167,8 +167,8 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 ### 배포 형식
 
 - **형식**: 단일 `.zip`, 또는 폴더 (폴더 로드는 데스크톱 브라우저만)
-- **내용물**: `pack.json` 하나 (팩 최상위에. 대소문자 무구) + 1–256개 `.wgsl` 파일
-- 여러 `.wgsl` 파일은 하나의 모듈로 연결되므로, 분할과 서브디렉터리는 자유다. 파일명 제약도 없다. 연결은 **경로명의 사전 순**으로 일어난다 (모듈 스코프 선언은 순서 무관이므로, `var` 초기화 순서에 의존하는 코드에만 영향한다). `.wgsl` 이 아닌 파일 (README 등) 은 무시된다
+- **내용물**: `pack.json` 하나 (팩 최상위에. 대소문자를 구분하지 않음) + 1–256개 `.wgsl` 파일
+- 여러 `.wgsl` 파일은 하나의 모듈로 이어 붙이므로, 코드를 여러 파일과 하위 디렉터리로 나눠도 된다. 파일 이름에는 제한이 없다. 파일은 **경로의 사전순**으로 연결된다 (모듈 범위 선언은 순서와 무관하며, `var` 초기화 순서에 의존하는 코드에만 영향을 준다). `.wgsl`이 아닌 파일(README 등)은 무시된다.
 
 ### 크기·형식 제한
 
@@ -209,7 +209,7 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 | 필드 | 형 | 필수 | 설명 |
 |---|---|---|---|
-| `apiVersion` | number | 필수 | **`5` 와 정확히 같아야 한다** (엄격 `===`). 문자열 `"5"` 나 다른 형은 실패하며, JSON 철자 그대로 보고된다 |
+| `apiVersion` | number | 필수 | **`5` 와 정확히 같아야 한다** (엄격 `===`). 문자열 `"5"` 나 다른 형은 실패하며, 오류 메시지에는 JSON 표기 그대로 표시된다 |
 | `name` | string | 필수 | 트림 후 비어 있지 않을 것. 설정 UI 에 표시된다 |
 | `author` | string | 선택 | 생략 가능. 있으면 string 이어야 한다 |
 | `description` | string | 선택 | 생략 가능. 있으면 트림 후 비어 있지 않은 string 이어야 한다 |
@@ -217,7 +217,7 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 그 외의 모든 필드는 로더가 무시한다.
 
-### 버전 불일치 시 일어나는 일
+### API 버전이 맞지 않는 경우
 
 로더는 `manifest.apiVersion !== 5` 를 엄격히 비교해 **로드하는 순간 실패**한다. 메시지, 라이브 i18n 사전에서 그대로:
 
@@ -265,7 +265,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-### 렌더 대상 분할
+### 렌더 대상
 
 - **Terrain** — 물과 블록 모델을 제외한 모든 블록
 - **Liquid** — 물
@@ -274,7 +274,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **중요**: 팩이 Liquid 훅을 하나도 정의하지 않으면, **물 위에서는 Terrain 훅도 돌지 않는다** (물은 Liquid 훅이 단독 처리). 액체가 terrain 훅으로 폴백하던 v4 이전 동작과 다르다.
 
-### 폴백과 코드 공유
+### 기본 동작과 코드 재사용
 
 - 정의하지 않은 훅은 그 단계가 엔진 기본값을 쓴다는 뜻이다 (`bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` 와 같은 동작)
 - **훅 간 코드 공유**는 모듈 스코프 함수를 정의해 양쪽에서 호출한다:
@@ -405,11 +405,11 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언�
 
 `BLOXD_LIGHTING` 은 **v5 에서 제거되었다**. 쓰면 다음과 함께 검증에 실패한다: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-### strict 게임 계약
+### strict 게임의 제한
 
 대부분의 게임은 strict 다 (정점 애니메이션 없음, `discard` 없음). 가드 없는 버텍스 훅은 `<hook> moves terrain, which strict games prevent.` 를, 도달 가능한 `discard` 는 `discard makes terrain see-through, which strict games prevent.` 를 낸다 — 둘 다 그 strict 게임에서 **모든 훅**을 비활성화한다. 버텍스 훅은 항상 `#ifndef BLOXD_STRICT` 로 감싸라.
 
-게임별 정책의 내부는 [엔진 내부와 연구: 정책](internals/policy.md) 을 보라.
+게임별 정책의 내부는 [엔진 내부: 정책](internals/policy.md) 을 보라.
 
 
 ---
@@ -497,9 +497,9 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언�
 ---
 
 ## API 레퍼런스
-이 페이지는 현행 API v5 사양을 설명한다. API 정의의 기본 자료는 엔진이 모든 팩의 앞에 자동으로 추가하는 엔진 헤더다 (전체 내용은 [엔진 내부와 연구](internals/engine-header.md) 참조).
+이 페이지는 현행 API v5 사양을 설명한다. API 정의의 기본 자료는 엔진이 모든 팩의 앞에 자동으로 추가하는 엔진 헤더다 (전체 내용은 [엔진 내부 구조](internals/engine-header.md) 참조).
 
-### 구성
+### 목차
 
 | 페이지 | 내용 |
 |---|---|
@@ -516,7 +516,7 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언�
 | [호환성](api/compatibility.md) | 구버전 팩의 취급, 저장 팩 재검증 |
 | [텍스처 카탈로그](api/texture-catalog.md) | 사용 가능한 이름 지정 상수 1,018개 (검색 가능) |
 
-> 대상 API: 5 · 검증 상태: Analyzed (엔진 헤더와 검증기에서 복원)
+> 대상 API: 5 · 상태: Analyzed (엔진 헤더와 검증기에서 복원)
 
 v4 에서 이주해야 한다면 [버전 히스토리: v5](history/v5.md) 를 보라.
 
@@ -679,7 +679,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 | `bloxdOpaqueBehind` | 서피스 / light 훅 (액체 베리언트에서 의미 있음) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | Sky 훅만 | — |
 
-> `bloxdFragmentBlockPosition` 은 더 이상 문서화된 헤더에 없지만, 엔진은 여전히 주입하고 받아들인다 — [함수: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--문서화되지-않았지만-여전히-주입된다) 참조. 버텍스 훅에서 호출 가능한 유일한 특수 함수였다. 새 코드에서는 「어느 블록인가」에 `flags` 를 쓰는 것이 낫다.
+> `bloxdFragmentBlockPosition` 은 더 이상 문서화된 헤더에 없지만, 엔진은 여전히 주입하고 받아들인다 — [함수: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition) 참조. 버텍스 훅에서 호출 가능한 유일한 특수 함수였다. 새 코드에서는 「어느 블록인가」에 `flags` 를 쓰는 것이 낫다.
 
 ### 폴백과 공유
 
@@ -707,7 +707,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - 10개 훅 전체를 담은 공식 기본 템플릿 → [시작하기: 셰이더 훅](getting-started/hooks.md)
 - 각 구조체의 모든 필드 → [입출력 구조체](api/structures.md)
 - 노이즈 함수와 구름 텍스처 읽기 → [함수](api/functions.md)
-- 훅 호출의 내부 → [엔진 내부와 연구: 훅 호출](internals/hook-invocation.md)
+- 훅 호출의 내부 → [엔진 내부: 훅 호출](internals/hook-invocation.md)
 
 
 ---
@@ -831,7 +831,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ### 관련 문서
 
 - v4 전체 이주 → [버전 히스토리: v5](history/v5.md)
-- 플래그 전달의 내부 → [엔진 내부와 연구](internals/rendering-pipeline.md)
+- 플래그 전달의 내부 → [엔진 내부](internals/rendering-pipeline.md)
 
 
 ---
@@ -839,7 +839,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ## 입출력 구조체
 > 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](internals/engine-header.md) 에 있다.
+9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부](internals/engine-header.md) 에 있다.
 
 ### BloxdVertexIn (버텍스 훅 입력)
 
@@ -1102,9 +1102,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **반환값**: 태양을 향하는 단위 벡터 (월드 방향 기준). **태양이 없을 때는 제로 벡터**
 - **사실**:
-  - **달은 항상 `-bloxdSunDirection()` 방향에 있다** (엔진이 달을 태양의 정확히 반대쪽에 놓는다)
+  - 이 함수가 영벡터가 아닌 값을 반환하면 달의 방향은 `-bloxdSunDirection()`이다. 영벡터를 반환하면 실제 달의 방향을 알 수 없다
   - **제로 벡터를 `normalize` 에 넘기지 마라** — `dot(d, d) < 1e-8` 으로 태양의 부재를 검사하고 상수 방향으로 폴백한다
-  - 게임에는 낮밤 사이클이 없다. 플레이 중에는 태양·달·별이 움직이지 않는다 (보이고 숨기는 것은 불투명도 설정뿐이다). 기본 지구 하늘에서 태양은 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다
+  - 엔진은 자동 낮밤 주기를 제공하지 않는다. 기본 지구 하늘에서는 태양이 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다. 월드에서 `inclination`을 갱신하면 자체 낮밤 주기를 구현해 태양과 달의 방향을 바꿀 수 있다
 - **용도**: 색 온도, 광원 방향, 햇빛 판정, 유사 달빛
 
 #### bloxdShadowDirection
@@ -1164,7 +1164,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **반환값**: 월드 위치 (`position + vec3f(bloxdRenderOffset())`)
 - **주의**: f32 는 정밀도가 유한하므로 먼 좌표에는 오차가 있을 수 있다 (헤더 주석: *"with possible f32 inaccuracy"*)
 
-#### bloxdFragmentBlockPosition — 문서화되지 않았지만 여전히 주입된다
+#### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
@@ -1326,7 +1326,7 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 - **가드**: `#ifdef BLOXD_SCENE_DEPTH` 로 감싼다 (액체 베리언트에서 정의)
 - **의미**: 이 프래그먼트 뒤의 불투명 서피스 (물 너머로 보이는 지형). 하늘에서는 `hit == false`
 - **v2 에서의 개명**: `found` → `hit`
-- **심층 해설**: [버전 히스토리: v3](history/v3.md) 의 «bloxdOpaqueBehind: 정확한 구현» 과 [엔진 내부와 연구](internals/rendering-pipeline.md)
+- **심층 해설**: [버전 히스토리: v3](history/v3.md) 의 «bloxdOpaqueBehind: 정확한 구현» 과 [엔진 내부](internals/rendering-pipeline.md)
 
 ### 관련 문서
 
@@ -1475,7 +1475,7 @@ fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - **`blockLight` / `skyLight` / `heldLight` 는 0–1 로 매핑되어 도착한다**: 0–15 레벨을 이즈아웃 곡선에 통과시킨 것 (예: `6 → 0.45`, `12 → 0.92`). 셋 모두 `ambientLightColour` 를 제외한 값이다
 - **리프트 곡선**: `skyLight` 의 실체는 「이 장소에서 하늘이 보이는가」 — 복셀 가림 데이터, 즉 섀도맵이다. 임계값 기반의 양지/음지 분리에는 역변환이 필요할 수 있다 ([리얼화 가이드](guides/realism.md) 참조)
-- **포그 내부**: 선형 모드에서 `fogAlpha = 1 - (fogEnd - dist) / (fogEnd - fogStart)` (0..1 클램프), 뷰 공간에서 정점별로 계산된다. 현행 빌드는 선형뿐이다 (상세는 [엔진 내부와 연구: 포그의 내부](internals/fog-internals.md))
+- **포그 내부**: 선형 모드에서 `fogAlpha = 1 - (fogEnd - dist) / (fogEnd - fogStart)` (0..1 클램프), 뷰 공간에서 정점별로 계산된다. 현행 빌드는 선형뿐이다 (상세는 [엔진 내부: 포그의 내부](internals/fog-internals.md))
 
 ### 레시피
 
@@ -1516,7 +1516,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ### 관련 문서
 
-- [함수](api/functions.md) · [가이드: 라이팅](guides/lighting.md) · [엔진 내부와 연구: 라이팅의 내부](internals/lighting-internals.md)
+- [함수](api/functions.md) · [가이드: 라이팅](guides/lighting.md) · [엔진 내부: 라이팅의 내부](internals/lighting-internals.md)
 
 
 ---
@@ -1755,7 +1755,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ### 관련 문서
 
 - **사용 가능 896 이름 전체** → [텍스처 카탈로그](api/texture-catalog.md)
-- [엔진 내부와 연구: 텍스처 레지스트리](internals/texture-registry.md) · [텍스처 샘플링](internals/texture-sampling.md)
+- [엔진 내부: 텍스처 레지스트리](internals/texture-registry.md) · [텍스처 샘플링](internals/texture-sampling.md)
 
 
 ---
@@ -1899,7 +1899,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 관련 문서
 
-- [시작하기: 베리언트](getting-started/variants.md) · [엔진 내부와 연구: 셰이더 검증](internals/shader-validation.md)
+- [시작하기: 베리언트](getting-started/variants.md) · [엔진 내부: 셰이더 검증](internals/shader-validation.md)
 
 
 ---
@@ -1967,7 +1967,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 관련 문서
 
-- [문제 해결: 컴파일](troubleshooting/compilation.md) · [엔진 내부와 연구: 셰이더 검증](internals/shader-validation.md)
+- [문제 해결: 컴파일](troubleshooting/compilation.md) · [엔진 내부: 셰이더 검증](internals/shader-validation.md)
 
 
 ---
@@ -3128,7 +3128,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ---
 
 ## 가이드
-「구조와 사고방식」을 설명하는 자료다. 애초에 무엇이 가능한지는 [셰이더 팩으로 되는 것과 안 되는 것](guides/constraints.md) 에 정리되어 있다. 목적별 코드 예시는 [레시피](recipes/) 로 나뉘어 있다.
+셰이더 팩의 작동 원리와 설계 개념을 설명한다. 가능한 작업과 제한 사항은 [셰이더 팩으로 되는 것과 안 되는 것](guides/constraints.md)을, 목적별 코드 예시는 [레시피](recipes/)를 참고한다.
 
 ### 구성
 
@@ -3158,7 +3158,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 | 기능 | 기존 | 팩으로 가능? |
 |---|---|---|
-| 확산 (Lambert) | 방향광의 스칼라 총합뿐 | ◎ `bloxdSunDirection()` 으로 직접 구현 (랩 폴오프 등) |
+| 확산 (Lambert) | 방향광의 스칼라 총합뿐 | ◎ `bloxdSunDirection()`으로 직접 구현 (주기적 감쇠 등) |
 | 스페큘러 (경면 반사) | 전무 | ◎ Blinn-Phong (R9.2) |
 | 프레넬 | 전무 | ◎ Schlick 근사 (R9.3) |
 | 난색 토치 / 냉색 하늘빛 분리 | 무색 | ◎ (R9.1) |
@@ -3167,8 +3167,8 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | 대기 원근법 | 포그 (색 교체) 뿐 | ◎ 거리 디새추레이트 (R9.6) |
 | 표면 디테일 | 텍스처 해상도뿐 | △ 해시 노이즈 절차적 마이크로범프 (R9.8) |
 | 정점파 (수면) | 전무 (평면) | ◎ allow 한정 (R7) |
-| 파법선 / 태양 글린트 | 전무 | ◎ (R9.7) |
-| 밤의 달빛 처리 | 하늘색이 어두워질 뿐 | △ 달 방향 입력이 없어 유사 표현뿐 (R2의 파란 환경광 / R9.11의 디새추레이트) |
+| 파도 노멀 / 햇빛 반짝임 | 전무 | ◎ (R9.7) |
+| 밤의 달빛 | 기본 상태에서는 하늘색만 어두워짐 | ◎ 달의 방향은 `-bloxdSunDirection()`으로 구할 수 있으며, R-A에서 방향성 달빛을 추가할 수 있음 (달은 낮밤 주기가 있는 월드에서만 움직임) |
 | 그림자 (하늘 가림) | `mix(환경색, 하늘색, skyLight)` 로 살짝 섞을 뿐 | ◎ 리프트 역변환 + 임계값 커트 + 태양 게이트 (R9.12). 나무 그늘·처마 밑이 명확히 떨어지고 블록 편집에 실시간 추종 |
 
 
@@ -3349,9 +3349,9 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ## 야간 표현 설계
 > 대상 API: 5 · 상태: Verified (현재 API로 이식됨 — 실기기 재확인 권장)
 
-그림자만 어둡게 하면, 태양 없을 때 엔진 완성색 (`engineColour`) 이 밝은 채 남아, 면과 그림자의 차이가 부자연스러워질 수 있다. 그림자의 색조가 아니라 완성색 전체에 감쇠를 걸 필요가 있다.
+그림자만 어둡게 처리하면 태양이 없는 상황에서도 엔진이 출력하는 최종 색상 (`engineColour`) 은 밝게 남을 수 있다. 그 결과 밝게 비친 면과 그림자 영역의 명암 차이가 부자연스러워진다. 그림자만 조정하는 대신 최종 색상 전체를 어둡게 해야 한다.
 
-다음 예는 `bloxdSunDirection()` 이 제로면 밤측, 방향이 있으면 낮측으로 보고, 어두운 시간은 지형의 완성색을 감쇠시킨다. 조명 대응 베리언트에서는 `blockLight` 와 `heldLight` 가 강한 장소일수록 감쇠를 약하게 해, 횃불 등의 근거리광을 가급적 남긴다. `0.52` 는 조정값으로, 더 어둡게 하고 싶으면 작게 한다.
+아래 예제는 `bloxdSunDirection()`이 영벡터이면 밤, 영벡터가 아니면 낮으로 판단해 밤에 지형의 최종 색상을 어둡게 한다. 조명 기능이 활성화된 변형에서는 `blockLight` 또는 `heldLight`가 강한 곳일수록 어둡게 만드는 정도를 줄여 횃불 같은 가까운 광원이 최대한 유지되도록 한다. `0.52`는 조정 가능한 값이며, 밤을 더 어둡게 하려면 값을 낮춘다.
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3365,14 +3365,14 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
         let localLight = clamp(max(blockAmt, heldAmt), 0.0, 1.0);
         let protectLocalLight = smoothstep(0.03, 0.35, localLight);
         scale = mix(nightDim, 1.0, protectLocalLight);
-}
+    }
     // 완성색을 감쇠시키고, 소재의 emission 은 기존대로 포그를 통해 가산한다
     out.colour = l.engineColour * scale + s.emission * (1.0 - l.fogAlpha);
     return out;
 }
 ```
 
-**이 처리의 한계:** `bloxdSunDirection()` 의 동작이 「태양 있음=단위 방향, 태양 없음=제로」 의 두 값이라면, 낮과 밤의 구별은 되어도 노을·박명을 연속적으로 추정할 수 없다. 또 완성색을 감쇠시키므로, 엔진측의 주광·환경광을 함께 약하게 하는 방식이며, 시간대를 완전히 재현하는 것은 아니다. 액체에도 같은 처리를 적용하고 싶으면 액체 훅의 폴백 관계를 확인할 것.
+**이 방법의 한계:** `bloxdSunDirection()`이 태양이 있을 때는 단위 방향 벡터를, 없을 때는 영벡터를 반환하는 방식이라면 낮과 밤은 구분할 수 있지만, 해 질 녘이나 박명 시간대를 연속적으로 추정할 수는 없다. 또한 최종 색상을 어둡게 만들기 때문에 엔진의 주광과 환경광도 함께 약해진다. 하루 동안의 조명 변화를 완전히 재현하는 방법은 아니다. 액체에도 같은 방법을 적용하려면 액체 훅의 폴백 동작을 확인해야 한다.
 
 
 ---
@@ -3447,7 +3447,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### 내부
 
-모델이 어떻게 렌더되고 플래그/인챈트 입력이 어떻게 흐르는가: [엔진 내부와 연구: 모델 렌더링](internals/model-rendering.md). `bloxdSpItemLocalPosition` 이나 `bloxdSpEnchant` 같은 생성 심볼은 [제한과 예약명](api/restrictions.md) 에 실려 있다.
+모델이 어떻게 렌더되고 플래그/인챈트 입력이 어떻게 흐르는가: [엔진 내부: 모델 렌더링](internals/model-rendering.md). `bloxdSpItemLocalPosition` 이나 `bloxdSpEnchant` 같은 생성 심볼은 [제한과 예약명](api/restrictions.md) 에 실려 있다.
 
 
 ---
@@ -3619,7 +3619,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 - shader pack 은 terrain / liquid 훅에 한정되며, 하늘·엔티티·UI를 같은 코드로 처리하는 구조가 아니다.
 - 섀도맵, 화면 공간 반사, 굴절, 블룸 등을 추가하기 위한 입력은 이 API에 없다 (씬 깊이는 액체 한정의 `bloxdOpaqueBehind()` 로 열려 있다 — [함수](api/functions.md) 참조).
 - `bloxdSeconds()` 은 애니메이션용 시간으로, 게임 안의 낮밤과 연동된다는 보장은 없다.
-- `bloxdSunDirection()` 이 제로 벡터면 진짜 달의 방향은 알 수 없으며, 파란 환경광을 더하는 처리는 「달빛 물리」가 아니라 분위기를 만드는 근사다. 방향성 달빛은 `-bloxdSunDirection()` 으로 만든다 (낮밤 사이클 월드 한정 — [태양과 달](internals/sun-and-moon.md) 참조).
+- `bloxdSunDirection()`이 영벡터이면 실제 달의 방향을 알 수 없다. 이때는 방향성 달빛을 흉내 내기보다 약한 푸른 환경광으로 밤 분위기를 표현한다. 낮과 밤의 주기를 구현한 월드에서는 `-bloxdSunDirection()`으로 달빛의 방향을 구할 수 있다 ([태양과 달](internals/sun-and-moon.md) 참조).
 - `s.position` / `l.position` 은 로컬 좌표이므로, 월드 위치에 의존하는 효과에서는 `bloxdRenderOffset()` 을 더한다. 블록 안 로컬 무늬를 만들 경우는, 의도적으로 로컬 좌표를 쓸 수도 있다.
 
 
@@ -3787,7 +3787,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 밤 (skyLight 구동의 파랑 시프트 + 등불 보호)
+### 밤의 푸른빛과 조명 보호
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3802,7 +3802,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 동굴을 깜깜하게 (skyLight 없는 곳을 더 어둡게)
+### 동굴 어둡게 하기
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3818,7 +3818,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 > `skyLight` 는 리프트 후의 값 (10장) 이므로, 옅은 가림 (나무 밑 등. 생값 0.87 → 리프트 후 0.97) 은 이 방법으로는 거의 어두워지지 않는다. 동굴 (생값 0) 에는 통한다. 「숲그늘」 을 또렷하게 하고 싶으면 R9.12 의 리프트 역변환 + 임계값 방식을 쓴다.
 
-### 밤의 파란 환경광 (달의 방향을 쓰지 않는 유사 표현)
+### 밤의 푸른 환경광
 
 > 이 API에서는 태양 없는 하늘의 `bloxdSunDirection()` 은 제로이다. 방향성 달빛이 아니라, 어두운 하늘에 희미한 파란 환경광을 더할 뿐이다. 단 달의 방향 자체는 `-bloxdSunDirection()` 으로 얻을 수 있다 (낮밤 사이클 월드 한정 — [태양과 달](internals/sun-and-moon.md) 참조).
 
@@ -3836,7 +3836,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 노을의 따뜻함 (태양 고도로 색을 기울이기)
+### 노을의 따뜻한 색감
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3852,7 +3852,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 엔진 출력의 완전 교체 (가장 단순한 재조명)
+### 엔진 출력 교체
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4040,7 +4040,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 고도를 사용한 투명도의 유사 변화 (진짜 여울 판정이 아니다)
+### 높이 기반 유사 투명 효과
 
 > 진짜 수심에는 액체 한정의 `bloxdOpaqueBehind()` 가 필요하다 — 안쪽 불투명면까지의 두께를 잰다 (완전한 레시피: [물을 자연스럽게 보이게 하기](guides/water.md)). 아래는 그것을 쓰지 않는 더 간단한 유사 스타일링이다: `s.position.y` 는 로컬 좌표이므로 그대로 쓰면 청크 원점의 변화로 효과가 어긋난다. 월드 고도는 `bloxdWorldPosition()` 으로 변환해 쓴다. 아래는 월드 고도로 알파를 바꿀 뿐인 유사 연출이며, 해안선이나 수중 바닥을 따른 여울 표현이 아니다. `packWaterReferenceY` 는 월드 고도에 맞춰 조정한다.
 
@@ -4246,7 +4246,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.4 반구 환경광 (위=하늘 / 아래=바닥의 튐)
+### R9.4 반구형 주변광
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4281,7 +4281,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.6 대기 원근법 (거리로 채도가 떨어지는 「공기감」)
+### R9.6 대기 원근감
 
 > 포그 (색 교체) 와 달리 「거리 디새추레이트」를 겹쳐 쓰면 원경이 훨씬 리얼해진다.  
 > 주의: 채도만 떨어뜨릴 것 — 휘도는 절대 건드리지 않는다.
@@ -4298,7 +4298,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.7 파법선 + 태양 글린트 (수면의 「태양의 길」)
+### R9.7 파도 노멀과 햇빛 반짝임
 
 ```wgsl
 fn pack_waveNormal(p: vec3f, t: f32) -> vec3f {
@@ -4329,7 +4329,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.8 절차적 마이크로범프 (텍스처 금지의 회피책)
+### R9.8 절차적 미세 범프
 
 ```wgsl
 fn pack_hash(p: vec3f) -> f32 {
@@ -4361,7 +4361,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.9 동굴의 비선형 암화 + 등불 보호
+### R9.9 동굴 비선형 어둡게 하기
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4377,7 +4377,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.10 포그를 다시 거는 정석 (engineColour 를 버렸을 때 필수)
+### R9.10 안개 다시 적용
 
 > `(1.0 - l.fogAlpha)` 를 `min(l.fogAlpha, 0.75)` 처럼 하한과 함께 쓰면 「이 이상 짙어지지 않는다」 조정이 된다  
 > (0.0 = 엔진 준수 / 0.3~0.5 = 원경 클리어).  
@@ -4399,7 +4399,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.11 시네마-grade (그림자는 한색 / 하이라이트는 난색 / 밤은 디새추레이트)
+### R9.11 시네마틱 색 보정
 
 ```wgsl
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
@@ -4416,7 +4416,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.12 투영풍 섀도우 — 리프트 역변환 + 임계값 커트 (결정판)
+### R9.12 투영 그림자
 
 > **전제 재확인 (10장)**: `l.skyLight` 는 생 voxel 값 (n/15) 이 아니라 엔진이 「리프트 곡선」  
 > `y = 1-(1-x/(3-2x))³` (어두운 곳을 들어올리는 S 커브) 를 통과시킨 후의 값.
@@ -4475,7 +4475,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > 조정 가이드: **그림자의 면적은 `shTh`만으로 정해진다** — `0.93`=반경1.5 이상 / `0.87`=반경2 / `0.80`=반경3 / `0.67`=반경5.  
 > 그림자 가장자리의 딱딱함은 `shSoft` (0.02=딱딱 / 0.08=소프트). 그림자 심의 어둡기는 `0.09` (최저 환경광) 와 `0.16` (하늘 산란광)  
 > 의 2점 시프트로 정해진다. 해 질 녘에 그림자를 넓히고 싶으면  
-> `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` 를 더한다 (긴 해 질 녘 그림자의 근사.  
+> 해 질 무렵 길어지는 그림자를 근사하려면 임계값에 `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))`를 더한다.
+> `sunDir`는 `bloxdSunDirection() / length(bloxdSunDirection())`이다. 그림자를 더 푸르게 하려면 `vec3f(0.72, 0.82, 1.05)`의 B 채널 값을 높인다.
 > `sunDir` 은 `bloxdSunDirection() / length(bloxdSunDirection())`). 그림자의 푸름은 `vec3f(0.72, 0.82, 1.05)` 의 B 를 올린다.
 
 
@@ -4624,7 +4625,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-공유 함수 패턴은 기본 팩 템플릿 자신이 권하는 방식이다 ([훅](getting-started/hooks.md#폴백과-코드-공유)).
+공유 함수 패턴은 기본 팩 템플릿 자신이 권하는 방식이다 ([훅](getting-started/hooks.md#기본-동작과-코드-재사용)).
 
 ### 관련 문서
 
@@ -4797,14 +4798,17 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 **로더 단계** (첫 관문) 에서 거부되는 오류. 설정 상태줄에 `shaderPack:load*` ID 로 표시된다.
 
-### "There's no pack.json at the top of the pack."
+### 팩 매니페스트를 찾을 수 없음
+
+> `There's no pack.json at the top of the pack.`
 
 - **원인**: zip 루트에 `pack.json` 이 없다 (예: 폴더를 한 단계 더 감싸서 압축함)
 - **확인**: zip 을 열어본다 — `pack.json` 이 최상위에 (또는 공통 루트 폴더 하나 바로 아래에) 있는가
 - **해결**: `pack.json` 과 `.wgsl` 파일을 직접 zip 한다. 단일 공통 루트 폴더는 자동으로 벗겨진다 ([팩 구조](getting-started/pack-structure.md))
 - **예방**: 압축 절차를 고정한다. macOS 「Compress」 는 그대로 통한다 (OS 찌꺼기는 자동 제외)
 
-### zip 로드 시 `loadDuplicateManifest`
+### 중복 매니페스트
+
 
 - **원인**: `pack.json` 이 두 개 (대소문자 차이 포함)
 - **해결**: 정확히 하나만 둔다
@@ -4842,7 +4846,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 | `loadDuplicatePath` / `loadNotUtf8` / `loadDecompressFailed` / `loadZipDamaged` | 경로 중복 / 비UTF-8 / 압축 해제 실패 / zip 손상 |
 | `loadNoManifest` / `loadDuplicateManifest` | 매니페스트 위치 / 중복 |
 
-### "Ready. Reload the page to use it." 인데 아무 변화가 없다
+### 로드 후 페이지 새로고침 필요
+
+> `Ready. Reload the page to use it." 인데 아무 변화가 없다`
 
 - **원인**: 팩은 활성화에 **페이지 새로고침** 이 필요하다
 - **해결**: 선택 후 다시 불러온다. 상태가 `Ready to use` 가 되어야 한다
@@ -4860,14 +4866,18 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 `apiVersion` 관련 오류. 현행 게임은 **`5` 만** 받는다.
 
-### "pack.json needs "apiVersion": {{version}}."
+### apiVersion 누락
+
+> `pack.json needs "apiVersion": {{version}}.`
 
 - **증상**: 로드 직후 이 메시지 (`loadNoApiVersion`)
 - **원인**: `apiVersion` 키가 통째로 없다
 - **해결**: `"apiVersion": 5` 를 추가 — **숫자**로 (문자열 `"5"` 는 실패)
 - **예방**: [pack.json](getting-started/manifest.md) 템플릿에서 시작한다
 
-### "This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}."
+### API 버전 불일치
+
+> `This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}.`
 
 - **증상**: `loadWrongApiVersion`
 - **원인**: `apiVersion` 은 있지만 5가 아니다 (v1–v4 팩)
@@ -4912,29 +4922,39 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 정적 검증은 통과하지만 WGSL 로는 실패하거나, 브라우저의 WGSL 컴파일러 (2단계) 에서만 실패하는 오류.
 
-### "bloxdTerrainVertex must be declared as: fn ..."
+### 훅 함수 시그니처 불일치
+
+> `bloxdTerrainVertex must be declared as: fn ...`
 
 - **원인**: 훅 시그니처 불일치 (인수/반환형)
 - **해결**: 메시지에 표시된 선언으로 다시 쓴다 (파라미터명은 자유. 형은 정확히 맞아야 한다)
 - **예방**: [훅 비교표](api/hooks.md) 에서 시작한다
 
-### "mixing '*' and '^' requires parenthesis (only in ...)"
+### 연산자 우선순위
+
+> `mixing '*' and '^' requires parenthesis (only in ...)`
 
 - **원인**: WGSL 은 `^` `&` `|` `<<` `>>` 를 다른 연산자와 섞을 때 괄호를 요구한다
 - **해결**: 피연산자에 괄호를 친다
 
-### "... can only be a function's parameter or return type, ..."
+### 출력 변수 선언
+
+> `... can only be a function's parameter or return type, ...`
 
 - **원인**: `var x: BloxdSurface;` — 형 주석만 붙은 선언은 거부된다. 헤더 구조체가 필드를 얻기 때문이다
 - **해결**: `var out = bloxdDefaultSurface(s);` (light 훅에서는 `var out = s;`)
 - **예방**: 출력은 항상 `bloxdDefault*` 에서 구축한다 ([작성 규칙](api/structures.md#작성-규칙-재정리))
 
-### "_ can only be the target of a phony assignment, as in _ = f();"
+### 밑줄 대입 규칙
+
+> `_ can only be the target of a phony assignment, as in _ = f();`
 
 - **원인**: `let _ = f();` 은 무효한 WGSL 이다
 - **해결**: `_ = f();` 로 쓴다
 
-### "Lite: …reads scene depth on a page that didn't turn it on"
+### 씬 깊이 사용 조건
+
+> `Lite: …reads scene depth on a page that didn't turn it on`
 
 - **원인**: 깊이를 읽는 팩 (`bloxdOpaqueBehind`) 이 활성화된 채 페이지가 생성되었다. 깊이 가용 여부는 페이지 생성 시점에 정해진다
 - **해결**: 팩을 켠 채 페이지를 다시 불러온다
@@ -4953,7 +4973,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ### 관련 문서
 
-- [검증 오류](troubleshooting/validation.md) · [엔진 내부와 연구: WGSL 컴파일](internals/wgsl-compilation.md) · [제한과 예약명](api/restrictions.md)
+- [검증 오류](troubleshooting/validation.md) · [엔진 내부: WGSL 컴파일](internals/wgsl-compilation.md) · [제한과 예약명](api/restrictions.md)
 
 
 ---
@@ -4963,28 +4983,38 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 정적 검증 (분석기, 1단계) 오류 — 대부분 예약명, strict 계약, 훅 간 호출 제한.
 
-### "Packs can't construct BloxdSurface directly" / "Packs can't construct BloxdLight directly, since header structs gain fields; ..."
+### 출력 구조체 직접 생성 금지
+
+> `Packs can't construct BloxdSurface directly" / "Packs can't construct BloxdLight directly, since header structs gain fields; ...`
 
 - **원인**: `BloxdSurface(...)` 같은 생성자 호출
 - **해결**: `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` 에서 시작해 필드를 바꾼다 (light 훅에서는 `var out = s;` 도 통한다)
 
-### "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
+### 예약된 식별자
+
+> `Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`
 
 - **원인**: `bloxd` 로 시작하는 식별자 (대소문자 무관)
 - **해결**: 이름을 바꾼다 (예: `packTint`). 허용되는 것은 훅 함수명 (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) 뿐이다
 - **예방**: 자신의 이름에는 `pack` / `my` 등의 접두사를 붙인다
 
-### "bloxdPackInputs isn't part of the bloxd_ header"
+### 잘못된 유니폼 입력 이름
+
+> `bloxdPackInputs isn't part of the bloxd_ header`
 
 - **원인**: uniform 을 직접 참조함
 - **해결**: 헤더 함수를 통해 쓴다 ([팩 형식](api/pack-format.md#팩-uniform))
 
-### "... reaches bloxdTexel, which only surface and light hooks can use."
+### 정점 훅에서 텍스처 접근
+
+> `... reaches bloxdTexel, which only surface and light hooks can use.`
 
 - **원인**: 버텍스 훅 (또는 거기서 도달 가능한 함수) 에서 호출함 — 「reaches」 는 **호출 경로** 를 뜻한다
 - **해결**: 호출을 서피스 / light 훅으로 옮긴다
 
-### "... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ..."
+### 씬 깊이 접근에는 조건 확인이 필요함
+
+> `... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ...`
 
 - **원인**: `bloxdOpaqueBehind()` 에는 모든 액체 베리언트에서만 정의되는 `BLOXD_SCENE_DEPTH` 가 필요하다. terrain/model 훅 코드에서 공유하면 컴파일 불가능한 베리언트가 생긴다
 - **해결**: 호출을 `#ifdef BLOXD_SCENE_DEPTH` 로 감싼다
@@ -5014,7 +5044,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ### 관련 문서
 
-- [제한과 예약명](api/restrictions.md) · [엔진 내부와 연구: 셰이더 검증](internals/shader-validation.md) · [베리언트 고유 문제](troubleshooting/variants.md)
+- [제한과 예약명](api/restrictions.md) · [엔진 내부: 셰이더 검증](internals/shader-validation.md) · [베리언트 고유 문제](troubleshooting/variants.md)
 
 
 ---
@@ -5031,12 +5061,16 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **해결**: 버텍스 훅과 `discard` 를 `#ifndef BLOXD_STRICT` 로 감싼다
 - **예방**: 버텍스 훅은 항상 가드된 템플릿에서 시작한다 ([베리언트](getting-started/variants.md))
 
-### ".alpha is undefined"
+### 이 베리언트에서는 `alpha` 필드를 사용할 수 없음
+
+> `.alpha is undefined`
 
 - **원인**: `alpha` 는 `#ifdef BLOXD_ALPHA` (모든 액체 + 비strict 지형/모델) 뒤에만 존재한다
 - **해결**: alpha 를 만지는 코드를 `#ifdef BLOXD_ALPHA` 로 감싼다 ([전처리기](api/preprocessor.md#매크로--베리언트-매트릭스))
 
-### "BloxdVertex only exists when BLOXD_STRICT isn't defined"
+### 정점 훅에는 allow 모드가 필요함
+
+> `BloxdVertex only exists when BLOXD_STRICT isn't defined`
 
 - **원인**: strict 베리언트에는 버텍스 훅 자체가 없어 `BloxdVertex` 도 없다. 버텍스 코드가 strict 베리언트에서 도달 가능하다
 - **해결**: 버텍스 훅을 가드한다
@@ -5140,29 +5174,39 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 `bloxdTextureId*` / `bloxdTexel` 관련 문제. 896 이름 전체는 [텍스처 카탈로그](api/texture-catalog.md) 에서 검색하라.
 
-### "There's no texture called X. Did you mean bloxdTextureIdY?"
+### 알 수 없는 텍스처 이름
+
+> `There's no texture called X. Did you mean bloxdTextureIdY?`
 
 - **원인**: 오철자. 검증기에는 **레벤슈타인 제안** 이 있다 (임계값 `max(2, floor(len/4)) + 1`)
 - **해결**: 제안을 받아들인다. [카탈로그](api/texture-catalog.md) 와 교차 확인한다
 - **예방**: 이름은 카탈로그에서 복사·붙여넣기 한다
 
-### "...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates."
+### 애니메이션 텍스처 프레임 이름
+
+> `...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates.`
 
 - **원인**: 애니메이션 텍스처에 **프레임 번호**를 씀 (`lava0` 등)
 - **해결**: 기본명을 쓴다 — 샘플이 현재 프레임을 자동으로 반환한다
 - **예방**: 42개 애니메이션 계열에는 프레임 접미사를 절대 쓰지 않는다 ([명명 규칙](api/texture-api.md#철자-규칙과-명명의-자유))
 
-### "...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ..."
+### 회전 텍스처 이름
+
+> `...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ...`
 
 - **원인**: 회전 계열의 회전 사본 철자 (`[rot[N`) 를 씀
 - **해결**: 루트명을 쓴다 — `bloxdTexel` 이 회전을 다시 적용한다
 
-### "...could name X and Y, which differ only by case or underscores, so it can't be used."
+### 모호한 텍스처 식별자
+
+> `...could name X and Y, which differ only by case or underscores, so it can't be used.`
 
 - **원인**: 대소문자/언더스코어 무관 접기가 이름을 **모호하게** 남겼다
 - **해결**: 철자를 비모호하게 고친다
 
-### "bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?"
+### 잘못된 텍스처 상수 이름
+
+> `bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?`
 
 - **원인**: 접두사 오철자 (예: `bloxdTextureID`, `bloxdtextureid`)
 - **해결**: 이름을 정확히 `bloxdTextureId` 로 시작하게 한다
@@ -5180,7 +5224,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 - **한계**: 셰이더 팩 API 는 아틀라스를 **읽기만** 한다. 텍스처 추가는 텍스처팩 시스템의 임무다 ([조합](guides/combinations.md))
 
-### "Packs can't use X: the engine binds every texture and sampler..."
+### 텍스처 접근 제한
+
+> `Packs can't use X: the engine binds every texture and sampler...`
 
 - **원인**: `texture_*` / `sampler` 형을 직접 선언함
 - **해결**: `bloxdTexel()` 을 경유한다 ([제한과 예약명](api/restrictions.md))
@@ -5214,7 +5260,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 ### 밤이 너무 어둡다
 
-- **해결**: 최저 앰비언트를 보장한다. `bloxdSunDirection()` 이 제로면 진짜 달 방향은 알 수 없으므로 유사 파란 앰비언트를 쓴다 ([밤 레시피](recipes/lighting.md)). 달 방향 자체는 `-bloxdSunDirection()` 이다 (낮밤 사이클 월드 한정)
+- **해결 방법**: 최소한의 환경광을 유지한다. `bloxdSunDirection()`이 영벡터이면 실제 달의 방향을 알 수 없으므로, 시각적 대안으로 희미한 푸른 환경광을 사용한다 ([야간 레시피](recipes/lighting.md)). 낮과 밤의 주기를 구현한 월드에서는 `-bloxdSunDirection()`으로 달빛의 방향을 구할 수 있다.
 
 ### 낮이 뽀개진다
 
@@ -5234,7 +5280,9 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **원인**: 라이팅 전용 입력 (`blockLight` 등) 을 가드 없이 씀. v5 에는 `#ifdef BLOXD_LIGHTING` 이 없다 — **런타임 `bloxdLit()`** 으로 분기한다
 - **해결**: `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` 로 조기 반환한다 ([라이팅](api/lighting.md#bloxdlit--게이트))
 
-### "LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk"
+### LightEngine 대기열 초과
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
 
 - **원인**: 빛나는 블록이 밀집한 구역이 라이트 시드 큐를 넘쳐하게 해, 그 청크의 라이트 계산이 도중에 잘린다. **팩 탓이 아니다**. 다만 빛나는 덩어리 근처의 라이트 빈틈은 여기서 온다
 - **해결**: 월드에서 광원을 흩어 놓는다
@@ -5242,7 +5290,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 ### 이론이 궁금하다면
 
 - 그림자: [그림자](guides/shadows.md) (skyLight = 복셀 섀도맵)
-- 포그: [엔진 내부와 연구: 포그의 내부](internals/fog-internals.md)
+- 포그: [엔진 내부: 포그의 내부](internals/fog-internals.md)
 
 ### 관련 문서
 
@@ -5364,7 +5412,7 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 #### Q. 어떤 게임에서 동작하나?
 
-대부분의 게임은 strict 모드로 돈다 (정점 애니메이션 없음, `discard` 없음). 정점 애니메이션은 allow 목록 게임에서만 동작한다. 타이틀별 목록은 [엔진 내부와 연구: 정책](internals/policy.md) 에 있다.
+대부분의 게임은 strict 모드로 돈다 (정점 애니메이션 없음, `discard` 없음). 정점 애니메이션은 allow 목록 게임에서만 동작한다. 타이틀별 목록은 [엔진 내부: 정책](internals/policy.md) 에 있다.
 
 #### Q. 모바일에서 동작하나?
 
@@ -5380,7 +5428,7 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 
 #### Q. API 는 또 바뀌나?
 
-엔진 내부는 업데이트로 바뀔 수 있다 — 내부 구조에 의존하는 서술은 「엔진 내부와 연구」 카테고리로 정리되어 있다. 헤더나 레지스트리가 바뀌면 저장 팩은 자동 재검증된다 ([호환성](api/compatibility.md#저장된-팩-재검증)).
+엔진 내부는 업데이트로 바뀔 수 있다 — 내부 구조에 의존하는 서술은 「엔진 내부」 카테고리로 정리되어 있다. 헤더나 레지스트리가 바뀌면 저장 팩은 자동 재검증된다 ([호환성](api/compatibility.md#저장된-팩-재검증)).
 
 #### Q. 「시네마틱 셰이더」 배포물은 뭔가?
 
@@ -5399,22 +5447,22 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 
 ---
 
-## 엔진 내부와 연구
+## 엔진 내부
 이 분류는 셰이더 팩의 실행을 이해하는 데 도움이 되는 엔진 내부 동작을 설명합니다. 구현 세부 사항은 게임 업데이트에 따라 바뀔 수 있습니다. 안정적인 사용 규칙과 지원 API는 [API 참조](api/)를 확인하세요.
 
-### 구성
+### 목차
 
 | 페이지 | 내용 |
 |---|---|
-| [렌더링 파이프라인](internals/rendering-pipeline.md) | alphaTest 위치, 2광원 구성, uniform 의 실상, greedy 메싱 |
-| [훅 호출](internals/hook-invocation.md) | 훅이 엔진의 WGSL 에 어떻게 이어지는가 |
+| [렌더링 파이프라인](internals/rendering-pipeline.md) | alphaTest 위치, 2광원 구성, uniform의 실제 구조, greedy 메싱 |
+| [훅 호출](internals/hook-invocation.md) | 훅이 엔진의 WGSL 코드에 삽입되는 방식 |
 | [엔진 헤더](internals/engine-header.md) | 셰이더 팩 앞에 추가되는 WGSL 선언 |
 | [셰이더 검증](internals/shader-validation.md) | 분석기 내부, 시그니처 표, HEADER_VERSION |
 | [WGSL 컴파일](internals/wgsl-compilation.md) | 2단계 진짜 컴파일과 검증 스텁 |
 | [예약 식별자](internals/reserved-identifiers.md) | 46개 `bloxdSp*` 심볼 |
 | [라이팅의 내부](internals/lighting-internals.md) | blockLight / heldLight 의 구조 |
-| [포그의 내부](internals/fog-internals.md) | 선형뿐, 32블록 기울기대 |
-| [텍스처 샘플링](internals/texture-sampling.md) | 3변형 텍스처 코드젠 |
+| [포그의 내부](internals/fog-internals.md) | 선형 감쇠만 사용하며, 32블록에 걸쳐 서서히 변화한다 |
+| [텍스처 샘플링](internals/texture-sampling.md) | 3개 베리언트의 텍스처 코드 생성 |
 | [텍스처 레지스트리](internals/texture-registry.md) | 이름 해석, 애니메이션 및 회전 이름 |
 | [모델 렌더링](internals/model-rendering.md) | v5 의 Model 프로그램 |
 | [엔진 데이터](internals/engine-data.md) | API v5 기능 및 팩 제한 |
@@ -5441,7 +5489,7 @@ WebGPU 지원 환경에서만이다 ([요구 사항](getting-started/requirement
 - 로딩 때 청크 경계의 미세 체크무늬는 엔진의 화면 공간 Bayer 4×4 디더 청크 페이드이며, 팩 유래 버그가 아니다 (그래픽 설정의 `chunkFadeIn` 을 끄면 무효화할 수 있다)
 - **`mod` 는 예약어**: `pack.wgsl:3 'mod' is a reserved word in WGSL.` 로 거부된다. 나머지는 `%` 연산자로 쓴다
 
-### R-C. Bayer 디더 용해 — out.alpha 가 discard 를 제어한다
+### R-C. Bayer 디더 용해
 
 엔진이 청크 페이드에 쓰는 것과 **같은 Bayer 4×4 테이블**을 재현해, 낮은 블록부터 순서대로 디더로 「녹는」 cutout 을 만든다. alphaTest 소재 (풀·잎) 에서는 discard 가 돌고, 액체에서는 블렌드 투명도가 된다.
 
@@ -5484,7 +5532,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### R-D. 물의 카메라 근접 페이드 — 액체의 alpha 로 시야를 확보한다
+### R-D. 카메라 근처의 물 페이드
 
 액체 훅의 `out.alpha` 는 블렌딩에 직결된다. 카메라 바로 아래 수면만 비워서, 잠수·수상 카메라의 시야를 확보하는 레시피.
 
@@ -6507,30 +6555,30 @@ strict 측에서 특히 오해하기 쉬운 점:
 ## 태양과 달
 > 대상 API: 5 · 문서 유형: 기술 참조
 
-`bloxdSunDirection()` 의 공급원은 스카이박스 종류가 바뀔 때만 다시 쓰는 태양 방향 버퍼이며, 판단 기준은 「하늘에 태양이 있는가」 가 아니라 **「스카이박스가 earth 타입인가」** 이다.
+`bloxdSunDirection()`은 태양 방향 버퍼를 읽는다. 이 버퍼는 스카이박스 종류가 바뀔 때만 갱신된다. 판단 기준은 하늘에 태양이 보이는지가 아니라 **스카이박스의 종류가 `earth`인지 여부**이다.
 
 | 스카이박스 | `bloxdSunDirection()` |
 |---|---|
-| `default` (절차 하늘) | 0이 아님 (기존값 아래) |
+| `default` (절차적 하늘) | 0이 아님 (기본값은 아래 참조) |
 | `gloomy` / `interstellar` / `space_*` (큐브 텍스처) | **항상 (0,0,0)** |
 
-**달은 항상 `-bloxdSunDirection()` 에 있다** (엔진이 달의 위치를 태양의 정반대로 계산하기 때문). 밤낮 판정은 태양 고도로 한다 — `bloxdSunDirection().y < 0` (태양이 지평선 밑) 일 때 달이 위에 있다. 단 기존 월드에서는 태양이 정지해 있으므로 달도 정지해 있으며, 움직이는 달이 의미 있는 것은 낮밤 사이클을 구현한 월드뿐이다.
+`bloxdSunDirection()`이 영벡터가 아닌 값을 반환할 때 달의 방향은 태양의 반대쪽인 `-bloxdSunDirection()`이다(엔진이 달을 태양의 정반대 위치에 둔다). 영벡터를 반환하면 이 함수만으로는 실제 달의 방향을 알 수 없다. 밤인지는 태양의 고도로 판단한다. `bloxdSunDirection().y < 0`(태양이 지평선 아래)일 때 달은 지평선 위에 있다. 기본 월드에서는 태양이 고정되어 있으므로 달도 움직이지 않는다. 달은 낮과 밤의 주기를 구현한 월드에서만 움직인다.
 
-기존 월드의 태양 방향은 약 `(-0.56, 0.81, -0.18)` (inclination = −0.2 / azimuth = 0.55 에서 계산되는 단위 벡터, 정지). 배포 팩 테스트 때 하이라이트 방향을 미리 예측할 수 있는 실용 기준값이다.
+기본 월드의 태양 방향은 약 `(-0.56, 0.81, -0.18)`이다 (`inclination` = −0.2 / `azimuth` = 0.55에서 계산한 정적 단위 벡터). 배포할 셰이더 팩을 테스트할 때 하이라이트 방향을 가늠하는 기준값으로 사용할 수 있다.
 
-낮밤 사이클은 엔진에 내장되어 있지 않다 — inclination 은 정적인 수치이며, 낮밤이 움직이는 월드는 게임측이 갱신한다. 그 갱신 때마다 `bloxdSunDirection()` 도 다시 쓰이므로 따라간다.
+엔진에는 낮과 밤의 주기가 내장되어 있지 않다. `inclination`은 정적인 값이며, 낮과 밤의 변화를 구현한 월드는 게임 로직에서 이 값을 갱신한다. `bloxdSunDirection()`은 그 변경 사항을 반영한다.
 
-지형의 방향광은 씬 기동시에 만들어지는 2등뿐이며 **방향도 강도도 고정, 낮밤에 변하지 않는다**. 정리하면 **지형 밝기를 정하는 요소는 어느 것도 시간에 의존하지 않는다. 낮밤의 「겉모습」 은 스카이박스와 bloxdSunDirection() 뿐**이며, 밤에 지형을 어둡게 하고 싶은 팩은 bloxdSunDirection() 에서 직접 시간대를 추정할 수밖에 없다 ([야간 표현 설계](guides/night.md)의 `sunPresent` 수법).
+지형 조명에는 씬 시작 시 생성되는 방향광 2개만 사용되며, **방향과 강도는 낮과 밤에 관계없이 고정되어 있다**. 즉, 지형의 밝기는 시간에 따라 변하지 않는다. 낮과 밤의 시각적 차이는 스카이박스와 `bloxdSunDirection()`으로만 표현된다. 밤에 지형을 어둡게 만들려는 셰이더 팩은 `bloxdSunDirection()`을 바탕으로 시간대를 직접 추정해야 한다 ([야간 표현 설계](guides/night.md)의 `sunPresent` 기법 참조).
 
-### R-A. 방향성 달빛 — moonDir = −bloxdSunDirection()
+### R-A. 달빛 효과
 
-달이 위에 있을 때만 푸르스름한 흰 Lambert 와 약한 스페큘러를 더한다. `moonUp` 이 0인 세계 (기존 정지 태양 월드) 에서는 아무 일도 일어나지 않으므로, **낮밤 사이클 있는 월드에서만 발동하는 안전한 달빛**이 된다.
+달이 지평선 위에 있을 때만 푸른빛이 도는 흰색 Lambert 조명과 약한 정반사광을 더한다. 태양이 고정된 기본 월드에서는 `moonUp`이 0이므로 아무 효과도 나타나지 않는다. **이 달빛 효과는 낮과 밤의 주기를 구현한 월드에서만 활성화된다.**
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     var out = bloxdDefaultLight(s, l);
     if (bloxdLit()) {
-        // 달은 항상 태양의 정반대. 낮 동안은 moonDir.y < 0 으로 자동 소등된다
+        // 태양 방향 벡터가 영벡터가 아닐 때만 달이 태양의 반대쪽에 있다.
         let moonDir = -bloxdSunDirection();
         let moonUp  = smoothstep(0.0, 0.15, moonDir.y);
         if (moonUp > 0.0) {
@@ -6634,11 +6682,11 @@ v1 은 최초의 셰이더 팩 API 다. v2 가 식별자를 전면 개명했으�
 > 버전: 2 · 상태: 기록 (v1에서 v2로 마이그레이션하는 안내서)
 
 
-### 31. v1 팩의 운명 (먼저 결론)
+### 31. v1 팩 호환성
 
 게임은 manifest의 `apiVersion` 이 **2와 엄밀히 일치할 것**을 요구한다. v1 팩을 읽히면 `This pack is for shader pack API version 1. Bloxd supports version 2.` (i18n 키 `shaderPack:loadWrongApiVersion`) 로 거부된다. v1/v2 **병행 지원은 존재하지 않는다**. 또 엔진은 저장된 팩의 `validation.headerVersion` (헤더 전체의 해시) 을 재검사하므로, 엔진 업데이트 때 저장 팩이 자동으로 「재확인 필요」 가 되는 구조는 v1과 같다.
 
-### 32. 식별자의 전면 개명 (대응표)
+### 32. 식별자 이름 변경
 
 v2에서는 언더스코어 명명에서 캐멜케이스로 통일됐다. **구명은 일절 쓸 수 없다.**
 
@@ -6676,7 +6724,7 @@ v1에서는 `time` / `eyePosition` / `sunDirection` / `originOffset` 이 구조�
 | `s.position + vec3f(...)` 에 의한 월드 좌표화 | `bloxdWorldPosition(s.position)` |
 | `vec3i(floor(pos - normal*0.5)) + originOffset` | `bloxdFaceBlock(pos, normal)` |
 
-### 34. 새 기능 ①: `blockId` (블록 고유 셰이딩)
+### 34. blockId를 사용한 블록별 셰이딩
 
 `BloxdVertexIn` / `BloxdSurfaceIn` / `BloxdLightIn` 3개 구조체 모두에 `blockId: u32` 가 추가됐다. **면이 속한 블록의 ID** (0~65535) 로, 같은 면 안에서는 일정 (`@interpolate(flat)` 으로 전달). 텍스처 색에 의존하지 않는 블록 종류 식별에 쓴다. 단 ID와 블록 종류의 대응표는 엔진 내부에 있어 팩에서는 참조할 수 없으므로, **어느 ID가 무슨 블록인지는 월드 안에서 실측하거나 아래의 참고 자료로 확인**한다. 내부에서는 이 ID 는 정점색의 α (하위 8bit) 와 법선의 w (상위 8bit) 의 합계 16bit 에 각인되어 운반되며, 상한 65535 는 이 경로 폭에 유래한다. blockId 시스템 자체는 액티브한 셰이더 팩이 존재할 때에만 유효화된다 (팩 없이는 와이어의 목적지는 패딩인 채이지만, 당시 API부의 구조체 정의상 이 차이는 관측할 수 없다).
 
@@ -6714,7 +6762,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 35. 새 기능 ②: `BLOXD_SCENE_DEPTH` 와 `bloxdOpaqueBehind()` (본명)
+### 35. 씬 깊이 접근
 
 v1에서 구조적으로 불가능했던 깊이 액세스가 **액체 (liquid) 프로그램에 한해** 풀렸다. 색은 얻을 수 없지만, **안쪽 불투명면까지의 거리와 위치라는 기하 정보를 얻을 수 있다**. 전형적인 용법은 물의 두께를 잰 흡수색 계산이다.
 
@@ -6774,7 +6822,7 @@ fn bloxdLiquidSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 9. (임의) `litColour` 를 기점으로 포그를 직접 관리 / `bloxdOpaqueBehind()` 로 물의 두께 흡수를 추가 / `blockId` 로 블록 고유 표현
 10. **제2단계 (브라우저 Tint) 도 검증한다** — 특히 `^` `&` `|` `<<` `>>` 를 포함한 식의 괄호. 정적 검증을 통과해도 브라우저에서 거부되는 코드가 존재한다 (§38)
 
-### 38. 제2검증단계 — 브라우저의 WGSL 컴파일러는 내장 파서보다 엄격하다
+### 38. 브라우저 WGSL 검증
 
 게임의 팩 검증은 **2단계**가 있다. 제1단계는 정적 검증 (엔진 내장 JS 파서. 훅 서명·금지 구문·sceneDepth 이용 등 팩 고유 규칙을 검사) 이며, 제2단계는 브라우저 검증 (컴파일 결과에 동봉되는 스텁을 진짜 WebGPU 구현으로 컴파일하고, 에러를 팩의 원본 파일 행으로 역매핑해 표시한다. UI의 「Saved, but it won't run until you fix these errors」가 이 단계) 이다. 에러 표시 말미의 `(only in terrain)` 등의 접미사는 「그 에러가 난 베리언트의 program 종」이다.
 
@@ -6809,17 +6857,17 @@ let h = (a * 73856093u) ^ (b * 19349663u) ^ (c * 83492791u);
 
 당시의 입문~내부 각 부는 여전히 v2 기준으로 작성되어 있었다. 본 가이드는 [v2 마이그레이션 가이드](history/v2.md)와 같은 순서로 v2 → v3 이전 포인트와 v3의 새 기능을 모은다. 변환은 대부분 기계적이지만 (§47), 실제 동작을 바꾸는 변경은 하나뿐이다 — 기본 light가 이제 emission을 포그로 감쇠시킨다 (§43) — 그리고 `blockId`가 `blockFlags`로 전면 교체되었으므로 (§42), 배포 전에는 반드시 게임 내 컴파일로 확인할 것.
 이번 개정에서 새로 추가된 **§49–§54**는 이전 자체를 넘어 프로덕션 빌드에서 복원한 엔진 내부로 들어간다 — Lite 렌더러가 실제로 훅을 호출하는 방식, 실제 4모드 포그 함수, `bloxdOpaqueBehind()`의 정확한 구현, 블록 등록에서 훅까지 이어지는 blockFlags의 완전한 전달 경로, 그리고 실측 헤더 해시가 포함된 검증 파이프라인이다. 이는 현재까지 팩 시스템에 관해 공개된 가장 깊은 사실이며, 다른 가이드가 아직 미해결로 남겨 둔 여러 질문에 답한다.
-### 40. v2 팩의 운명 (먼저 결론)
+### 40. v2 팩 호환성
 이 빌드는 manifest의 `apiVersion`이 **3과 엄밀히 일치**할 것을 요구하며, **v2/v3 병행 지원은 없다**. v2 팩은 로드 시 「API 버전 불일치」 메시지로 거부된다 (i18n 키와 플레이스홀더 텍스트):
 > `loadWrongApiVersion`: "This pack is for shader pack API version {{packVersion}}. Bloxd supports version {{version}}."
 > `statusWrongApiVersion`: "This shader pack is for API version {{packVersion}}, so it won't run. Load a version {{version}} pack to replace it."
 저장된 팩은 v2 라이프사이클을 그대로 따른다 ([v2 마이그레이션 가이드](history/v2.md) §31): 모든 빌드는 엔진 헤더의 해시를 계산하고, 엔진 업데이트는 저장된 팩을 자동으로 「재확인 필요」로 표시하며, `apiVersion`이 현재 버전이 아닌 저장 팩은 오류를 내는 대신 실행되지 않음으로 표시된다 (위 상태 메시지가 대체 팩을 가리킨다).
-### 41. pack.json과 uniform 버퍼 (변하지 않는 부분)
+### 41. pack.json과 유니폼 버퍼
 - 필수 manifest 필드는 그대로다: `{ apiVersion, name, author }`.
 - 로더 제한도 그대로다: 32MB zip / 1024개 항목 / `.wgsl` 파일 256개 / 코드 총량 256KB / manifest 64KB.
 - 엔진 uniform 블록의 형태는 그대로다: `@group(3) @binding(0)`, 64 B, 선언 순서대로 시간, 렌더 오프셋, 태양 방향, 눈 위치를 담는다. 레이아웃은 `minBindingSize: 64`로 등록되며, 정확한 필드 배치는 `seconds: f32` @ 바이트 0, `renderOffset: vec3i` @ 16, `sunDirection: vec3f` @ 32, `eyePosition: vec3f` @ 48이다. 내부 필드 이름 두 개가 바뀌었다: `time` → `seconds`, `originOffset` → `renderOffset`. **바이트 레이아웃은 v2와 동일**하며, 팩 코드에는 어차피 영향이 없다. 팩은 이 uniform을 직접 이름 붙일 수 없기 때문이다 (엔진 헤더가 엔진 제공·읽기 전용으로 표시하며, 「팩은 이름을 붙일 수 없다」). 계속 헤더 함수 `bloxdSeconds()` / `bloxdRenderOffset()`을 사용할 것.
 - 팩의 group 3에는 문서화된 두 번째 점유자가 생겼다: `@group(3) @binding(1)`은 `bloxdOpaqueBehind()`가 읽는 씬 깊이 텍스처다 (전체 구현은 §51). 64 B uniform은 binding 0에 그대로 있으며, 팩은 여전히 어느 binding도 이름 붙일 수 없다.
-### 42. blockId가 blockFlags로: 블록별 머티리얼을 비트 플래그로 (핵심)
+### 42. blockId에서 blockFlags로
 세 훅 입력 구조체 모두에서 (`BloxdVertexIn` / `BloxdSurfaceIn` / `BloxdLightIn`) v2 필드 `blockId: u32`가 `blockFlags: u32`로 **교체**되었다. 이 필드에 대한 엔진 설명: *「이 면이 어떤 종류의 블록인지: `bloxdBlockFlag*` 비트이며, 면 전체에서 같다.」* 이제 엔진이 머티리얼 데이터를 직접 제공하므로, 숫자 id 범위로 머티리얼을 추측하거나 월드 내 id 표를 유지하던 v2 방식 ([v2 마이그레이션 가이드](history/v2.md) §34)은 필요 없다.
 비트는 이름 있는 상수로 공개된다:
 ```wgsl
@@ -6841,7 +6889,7 @@ const bloxdBlockFlagRock: u32 = 32;
 | 32 | `bloxdBlockFlagRock` | 돌과 그 종류, 안산암, 섬록암, 화강암, 자갈, 광석, 사암, Rocky Dirt, 기반암, 흑요석, 마그마. |
 여러 머티리얼로 이루어진 블록은 **각각** 일치하는 플래그를 모두 가진다 (엔진 자신의 예: 사암은 모래이자 암석이므로 둘 다 가진다). 나뭇잎은 vegetation이지만 dirt는 아니고, 잔디 블록은 vegetation과 dirt를 동시에 가진다.
 vegetation / dirt / sand / rock 플래그는 블록의 등록된 **표시명**으로부터 부여된다 (opaque / emissive는 대신 엔진 자체의 불투명도·발광 데이터에서 온다): 이름이 `Leaves`로 끝나거나 `Grass Block`인 것은 vegetation; `Dirt` / `Soil` 이름 (그리고 모든 `Grass Block`)은 dirt; 정확히 `Sand`와 `Red Sand`, 그리고 `Sandstone`을 포함하는 모든 이름은 sand; `Stone` / `Andesite` / `Diorite` / `Granite`를 포함하는 이름, 모든 `Ore`, 그리고 Yellowstone, Gravel, Bedrock, Obsidian, Magma, Rocky Dirt (와 사암)는 rock이다.
-#### 정확한 이름 규칙 (모든 블록의 플래그를 직접 도출하기)
+#### 식별자 이름 규칙
 네 머티리얼 비트는 블록의 등록된 표시명에 대한 고정 분류기에서 나온다. 베리언트 이름(`|` 뒤의 모든 것)은 먼저 잘라내므로, 베리언트는 기본 블록의 플래그를 물려받는다. 그다음:
 | 비트 | 규칙 (잘라낸 이름에 대해 평가) |
 |---|---|
@@ -6875,7 +6923,7 @@ let isGrassBlock = (blockFlags & bloxdBlockFlagVegetation) != 0u
 v2 R-H id 배열이 측정한 것과 같은 22개)과 일치하고, `vegetation && dirt`는 정확히
 8개의 잔디 블록과 일치한다. 어느 방향으로도 예외는 없다 — 레지스트리 집계는 해당 빌드 시점 기준이며, 새 블록이 추가되면 규칙은 그대로인 채 숫자만 늘어난다. `vertex.normal`
 (위/아래)과 조합하면 면을 고를 수 있다. 예를 들어 잔디 블록의 윗면만 고른다.
-### 43. 함수 이름 변경과 의미 변화
+### 43. 함수 이름 및 동작 변경
 | v2 | v3 | 비고 |
 |---|---|---|
 | `bloxdTime()` | `bloxdSeconds()` | 페이지 로드 후 경과 초 (f32 정밀도 주의는 아래) |
@@ -6896,14 +6944,14 @@ v2 R-H id 배열이 측정한 것과 같은 22개)과 일치하고, `vegetation 
   out.colour = bloxdApplyFog(light.litColour + surface.emission, light);
   ```
 - **이름과 의미가 그대로인 것**: `bloxdEyePosition()`, `bloxdSunDirection()`, `bloxdFaceBlock()`, `bloxdApplyFog()`, `bloxdWorldPosition()`.
-### 44. 새 헤더 상수: `bloxdPi`와 `bloxdTau`
+### 44. 헤더 상수 추가
 ```wgsl
 // 반 바퀴와 한 바퀴, 라디안 단위.
 const bloxdPi: f32 = 3.1415926535898;
 const bloxdTau: f32 = 6.2831853071796;
 ```
 삼각함수 계산에 유용하고, 팩이 더 이상 π를 하드코딩할 필요도 없다. 이름 재사용에 주의할 것: 같은 이름의 팩 로컬 상수는 이제 헤더의 중복 식별자 검사와 충돌한다. 코드에서 `bloxdPi` / `bloxdTau`를 다시 선언한 부분이 있으면 삭제하거나 이름을 바꿀 것.
-### 45. 6훅 템플릿 (액체 훅 공식 공개)
+### 45. 6개 훅 템플릿
 빌드와 함께 공개된 기본 팩 텍스트는 이제 **여섯 훅 모두**를 제공한다 — terrain / liquid × vertex / surface / light이며, 각각 엔진 기본값을 반환한다. 엔진 주석이 소개한다: *「모든 훅은 엔진 기본값을 반환한다. 훅을 복사해 출력을 바꾸면 셰이더 팩을 만들 수 있다.」*
 ```wgsl
 // 모든 훅은 엔진 기본값을 반환한다. 훅을 복사해
@@ -6937,7 +6985,7 @@ fn bloxdLiquidLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - 훅 주석이 액체 규칙을 직접 말한다: **물에는 세 훅이 필요하며, 삭제하면 물은 terrain 훅을 재사용한다** (v2에서 알려진 폴백 동작이며, 이제 [v2 마이그레이션 가이드](history/v2.md) §36의 내용이 템플릿 자체에 적혀 있다).
 - `bloxdLiquidVertex`는 `bloxdTerrainVertex`와 같은 `#ifndef BLOXD_STRICT` 가드 안에 있다 — 가드가 없으면 terrain 쪽 vertex 효과와 마찬가지로 strict 게임에서 팩 전체를 꺼 버린다.
 - 템플릿 표기는 이제 전체 매개변수 이름 `vertex` / `surface` / `light`를 쓴다 (v2 템플릿은 짧은 `v` / `s` / `l`이었다). 자신의 코드에서 매개변수 이름은 자유이며, 시그니처만 중요하다.
-### 46. 베리언트 매트릭스: 프로그램 축과 매크로 변화
+### 46. 베리언트 매트릭스
 베리언트는 **strict × lighting × program** 매트릭스 위에서 생성된다 — v2와 같은 8가지 조합이지만, 이제 terrain / liquid가 매트릭스의 명시적 축이다. 베리언트 이름은 `allow|strict · unlit|lit · terrain|liquid`로 이를 드러내며, UI에서는 ``terrain`` / `liquid`, `strict` / `non-strict`, `lighting on` / `lighting off`로 표시된다 (오류 표시에는 `"(only in {{variants}})"`가 덧붙을 수 있다).
 | 매크로 | 정의되는 곳 |
 |---|---|
@@ -6977,7 +7025,7 @@ v2 규칙 ([v2 마이그레이션 가이드](history/v2.md) §36)과 비교해 �
 
 이 페이지는 API v3 팩을 v4로 마이그레이션하기 위한 역사적 안내서입니다. 현재 버전으로 옮기려면 [API v5 마이그레이션 가이드](history/v5.md)를 적용하세요. 새 팩을 만들 때는 [API 참조](api/)를 확인하세요.
 
-이 릴리스 전후로 번들 밖에서 바뀐 것이 하나 있다: **엔진이 참조 파일을 이름으로 인용한다.** 엔진 자신의 에러 메시지가 `bloxd-api.wgsl` (주석 달린 엔진 헤더)과 `BLOCK_TEXTURES.md` (텍스처 이름 전체 목록)을 가리킨다 — `...BLOCK_TEXTURES.md lists them.` 이 가이드는 그 두 파일을 다른 곳으로 안내하는 대신 내용을 싣는다: 라이브 빌드에서 그대로 복원한 완전한 헤더는 [엔진 내부와 연구: 엔진 헤더](internals/engine-header.md)에, 사용 가능한 텍스처 이름의 완전한 카탈로그 (v4 빌드에서 905개)는 [텍스처 카탈로그](api/texture-catalog.md)이다. 이 가이드의 팩 대면 사실은 모두 프로덕션 번들에서 복원했다.
+이 릴리스 전후로 번들 밖에서 바뀐 것이 하나 있다: **엔진이 참조 파일을 이름으로 인용한다.** 엔진 자신의 에러 메시지가 `bloxd-api.wgsl` (주석 달린 엔진 헤더)과 `BLOCK_TEXTURES.md` (텍스처 이름 전체 목록)을 가리킨다 — `...BLOCK_TEXTURES.md lists them.` 이 가이드는 그 두 파일을 다른 곳으로 안내하는 대신 내용을 싣는다: 라이브 빌드에서 그대로 복원한 완전한 헤더는 [엔진 내부: 엔진 헤더](internals/engine-header.md)에, 사용 가능한 텍스처 이름의 완전한 카탈로그 (v4 빌드에서 905개)는 [텍스처 카탈로그](api/texture-catalog.md)이다. 이 가이드의 팩 대면 사실은 모두 프로덕션 번들에서 복원했다.
 v4 변경 세트를 한 화면에:
 | 영역 | v3 | v4 |
 |---|---|---|
@@ -6990,7 +7038,7 @@ v4 변경 세트를 한 화면에:
 | strict 게임 | 정책 + 가드를 문서화 | 번들 내장 **검증기가 강제**, 정확한 진단 (§60) |
 | 그 외 전부 | — | 동결: 6 훅, `blockFlags` 비트, uniform 레이아웃, 로더 제한, 배리언트 행렬, 팩 `@group(3)` 바인딩 |
 v3에서의 변환은 기계적이다 (§61). 단 하나의 조용한 함정이 있을 뿐: `fogAlpha` 반전을 무시한 채 나머지를 전부 이식하면, 포그 의존 코드는 포그가 반전된 채 동작하고 *컴파일은 깨끗이 통과*한다. 언제나처럼 배포 전에는 게임 내 컴파일로 확인할 것.
-### 55. v3 팩의 운명 (먼저 결론)
+### 55. v3 팩 호환성
 **v3 팩 전부 — v3로 배포된 팩도 포함 — 는 이제 프로덕션에서 로드 시점에 정확히 실패한다.** 로더는 `manifest.apiVersion !== 4`를 JavaScript 엄격 비교 `!==`로 판정하므로, 비교는 타입·값이 완전히 일치해야 한다: JSON은 *숫자* `4`를 담아야 한다. 문자열 `"4"`는 실패하며 JSON 상의 표기 그대로 보고된다 (`{{packVersion}}`는 `JSON.stringify`되므로, 설정 화면에는 `This pack is for shader pack API version "4"...`처럼 따옴표가 붙어 나온다 — 문자열을 썼다는 유용한 신호).
 로드 시점의 두 메시지, 라이브 i18n 사전에서 그대로:
 > `This pack is for shader pack API version {{packVersion}}. Bloxd supports version {{version}}.` — 키는 존재하지만 4와 같지 않다.
@@ -7002,7 +7050,7 @@ v3에서의 변환은 기계적이다 (§61). 단 하나의 조용한 함정이 
 - `name`은 필수이며 문자열이고, 앞뒤 공백을 제거한 뒤에도 비어 있지 않아야 한다.
 - `author`는 선택이지만, 있다면 문자열이어야 한다 — 명시적 `null`은 거부된다 (`pack.json's "author" must be a string.`).
 - manifest의 나머지는 전부 로더가 무시한다.
-### 56. pack.json과 uniform 버퍼 (불변인 것)
+### 56. pack.json과 유니폼 버퍼
 | 제한 | 값 | 초과 시 메시지 |
 |---|---|---|
 | 팩당 `.wgsl` 파일 | 256 | `The pack has more than 256 .wgsl files.` |
@@ -7048,9 +7096,11 @@ fn bloxdLiquidLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
 ```
-### 57. 텍스처 API: `bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` (헤드라인)
+### 57. 텍스처 API
 v3 팩은 면의 *색*은 읽을 수 있었지만 *텍스처*는 읽을 수 없었다. v4는 블록 텍스처 아틀라스 자체를 연다: 엔진 함수 3개, 명명 상수 패밀리 1개, 새 입력 필드 4개 (§58). 헤드라인에 대한 엔진 헤더 자신의 한 줄 요약: *"This face's texture. Compare with `bloxdTextureId*`."*
-#### 57.1 `bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f`
+#### 57.1 `bloxdTexel`
+
+> `bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f`
 블록 텍스처 아틀라스를 **엔진 자신의 샘플러와 정확히 같은 방식으로** 샘플링한다 — 같은 `texture_2d_array<f32>` 아틀라스, 같은 `atlasSampler`, `round(mipLevel)`에서의 `textureSampleLevel` — 이므로, 당신이 읽은 텍셀과 엔진이 렌더링한 텍셀은 구성상 일치한다. 시맨틱, 생성된 WGSL에서 전부 복원 (§63에 전문이 있다):
 - **`textureId == 0`은 `vec4f(1.0)`을 반환** — 흰색. 그것이 「텍스처 없음」 id이며, 면에 텍스처가 없을 때 4개 입력 필드가 담는 값이기도 하다. 따라서 `bloxdTexel(surface.textureId, ...)`은 항상 안전하게 호출할 수 있다.
 - **애니메이션 텍스처는 현재 프레임을 자동으로 반환한다.** 프레임은 게임의 애니메이션 시계와 함께 진행된다 — 멈추거나 한 프레임씩 밟을 수 없고, 그럴 필요도 없다: 애니메이션 텍스처의 id를 샘플링하는 것은 곧 살아 있는 프레임을 샘플링하는 것이다 (프레임 수식은 §63.3).
@@ -7215,7 +7265,7 @@ fn bloxdApplyFog(colour: vec3f, light: BloxdLightIn) -> vec3f {
 순수한 개명이다 — 엔진 자신의 문서 주석이 "the world block the face ... belongs to"에서 "identify the block's world position"으로 바뀌었고, 본체는 바이트 동일이며, 매개변수 이름은 여전히 자유다. 레시피 R4와 모든 `bloxdFaceBlock(l.position, l.normal)` 호출 지점은 검색·치환으로 이식된다.
 #### 59.3 `found` → `hit`
 `bloxdOpaqueBehind()`는 여전히 `BloxdOpaqueBehind`를 반환하고, 여전히 `BLOXD_SCENE_DEPTH`가 정의된 곳에서만 컴파일되며 (액체 프로그램 — §60.4), 구현은 필드 이름 외에는 불변이다. `behind.found` → `behind.hit`으로 이식하고, v4 헤더 주석에서 시맨틱을 다시 읽을 것: `!hit`일 때 `position`과 `distance`는 `0`이다 (「무의미」가 아니다). R-E (물 흡수)와 그 친구들은 기계적으로 이식된다.
-### 60. strict 게임 계약: 버텍스 훅, `discard`, 엑스레이
+### 60. strict 게임 제한
 #### 60.1 강제되는 두 규칙과 그 정확한 진단
 > `bloxdTerrainVertex moves terrain, which strict games prevent.`
 > `discard makes terrain see-through, which strict games prevent.`
@@ -7336,7 +7386,7 @@ API v4용으로 만든 팩은 마이그레이션하지 않으면 API v5와 호�
 
 uniform은 `@group(3) @binding(0)`에 바인딩됩니다. `minBindingSize`는 80입니다. 그룹 3의 나머지 바인딩은 Liquid 배리언트용 씬 깊이 텍스처와 `bloxdSpTextureLayers` 스토리지 버퍼입니다.
 
-### 71. flags 재작성: `blockFlags` → `BloxdFlags` (헤드라인)
+### 71. 플래그 유형 변경
 
 v4는 면을 `blockFlags: u32`와 여섯 `bloxdBlockFlag*` 상수 (opaque 1, emissive 2, vegetation 4, dirt 8, sand 16, rock 32) 로 식별했다. v5는 그 메커니즘 전체를 명명 불리언의 구조체로 바꾼다, 라이브 헤더에서 그대로 인용:
 
@@ -7399,7 +7449,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 바뀌지 *않은* 것도 적어 두자: 필드는 세 입력 구조체 모두 같은 자리에 있다 (`BloxdVertexIn`, `BloxdSurfaceIn`, `BloxdLightIn` — 필드명 `flags`, 타입 `BloxdFlags`), 살아남은 여섯 불리언의 시맨틱은 헤더가 이제 명시하는 같은 예외를 딴 v4 시맨틱이고 ("Rocky Dirt is rock too", "every sandstone is rock too"), 여러 플래그는 여전히 자유롭게 결합된다 ("sandstone is sand and rock", "possibly even none").
 
-### 72. 새 입력: `localPosition`, 인챈트 4중항, 그리고 `overlayColour`
+### 72. 새 입력 필드
 
 `BloxdVertexIn`, `BloxdSurfaceIn`, `BloxdLightIn` 모두 같은 새 멤버를 얻는다. 헤더에서 그대로:
 
@@ -7429,7 +7479,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 낡은 4중항 (`textureId`, `textureRotation`, `uv`, `mipLevel`) 은 그대로 이어지고, 주석만 다시 쓰였다: v4는 `uv`를 "texture coordinates in blocks"라 했고 v5는 "The texture spans 0-1. `fract(uv)` is drawn."라 한다 — 같은 필드를 텍스처 관점에서 기술한 것이다: 텍스처 타일 하나가 uv의 `0.0–1.0`에 펼쳐지고, uv의 정수 스텝이 반복되는 벽에 타일을 깐다. 여러 블록에 걸친 폭에 대한 자체 가정을 굴리지 않는 한 이식할 것은 없다.
 
-### 73. 새 출력: `BloxdSurface`가 `enchantColour`와 `overlayColour`를 얻다
+### 73. 새 출력 필드
 
 surface **출력** 구조체는 필드가 두 개 자란다, 그대로:
 
@@ -7452,7 +7502,7 @@ struct BloxdSurface {
 - **`out.overlayColour.a`를 증폭하면** 베이스 색을 건드리지 않고 피격 플래시를 더 강하게 만든다; 혼합은 `bloxdLitColour` (§74) 에서, 셰이딩 뒤에, 엔진이 두었던 바로 그 자리에서 일어난다.
 - emission 순서 주석은 그대로 이어진다: emission은 *조명 뒤, 포그 앞에 가산*된다 — 그리고 새 두 필드는 `bloxdLitColour`가 *혼합*하며, 그것은 emission과 포그의 *앞*이다. 전체 출력 사슬을 순서대로: `colour` → 오버레이 혼합 → 셰이딩 → 인챈트 혼합 → 월드 라이트 → `+ emission` → 포그.
 
-### 74. 조명 레시피의 공개: `bloxdLit()`와 세 헬퍼
+### 74. 라이팅 보조 함수
 
 v4는 조명 코드를 컴파일 시점에 게이트했다: 8 배리언트 (`strict|allow` × `lit|unlit` × `terrain|liquid`), `#ifdef BLOXD_LIGHTING`이 light 훅이 lit 경로와 unlit 경로 중 어느 쪽을 달릴지 결정했다. v5는 조명 축을 컴파일에서 통째로 뺀다:
 
@@ -7535,7 +7585,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 75. 제거: `bloxdFragmentBlockPosition()`, `bloxdBlockFlag*`, `bloxdSpLitColour`
+### 75. 제거된 API
 
 세 가지가 사라졌고, 검증기는 이름을 들어 말해 준다:
 

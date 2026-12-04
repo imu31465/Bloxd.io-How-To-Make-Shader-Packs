@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## Reparto de objetivos de render
+## Objetivos de renderizado
 
 - **Terrain** — todo bloque salvo el agua y los modelos de bloque
 - **Liquid** — el agua
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **Importante**: si un paquete no define ningún hook de Liquid, **tampoco corre ningún hook de Terrain sobre el agua** (el agua la manejan solos los hooks de Liquid). Esto difiere del comportamiento anterior a v4, donde el líquido caía en los hooks de terreno.
 
-## Fallbacks y compartición de código
+## Comportamiento predeterminado y reutilización de código
 
 - Un hook indefinido significa que esa etapa usa el valor por defecto del motor (mismo comportamiento que `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Para compartir código entre hooks**, define una función de ámbito de módulo y llámala desde ambos:

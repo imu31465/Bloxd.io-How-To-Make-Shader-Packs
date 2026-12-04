@@ -40,7 +40,7 @@ Placez un seul manifeste à la racine du ZIP et enregistrez les fichiers en UTF-
 
 ## Voir aussi
 
-- [Référence de l'API](../api/) — fonctions, structures et constantes
+- [Référence de l’API](../api/) — fonctions, structures et constantes
 - [Format du pack](../api/pack-format.md) — manifeste, uniform et limites du chargeur
 - [Catalogue de textures](../api/texture-catalog.md) — noms de textures disponibles
 - [Politique par jeu](policy.md) — couverture allow / strict

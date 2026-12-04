@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## Aufteilung der Render-Ziele
+## Renderziele
 
 - **Terrain** — jeder Block außer Wasser und Block-Modellen
 - **Liquid** — Wasser
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **Wichtig**: Definiert ein Paket keinen Liquid-Hook, **läuft auf Wasser auch kein Terrain-Hook** (Wasser wird ausschließlich von Liquid-Hooks behandelt). Das unterscheidet sich vom Verhalten vor v4, wo Liquid auf Terrain-Hooks zurückfiel.
 
-## Fallbacks und Code-Sharing
+## Standardverhalten und gemeinsame Code-Nutzung
 
 - Ein undefinierter Hook bedeutet: Diese Stufe benutzt den Engine-Standard (dasselbe Verhalten wie `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Um Code über Hooks zu teilen**, eine Funktion auf Modul-Ebene definieren und aus beiden aufrufen:

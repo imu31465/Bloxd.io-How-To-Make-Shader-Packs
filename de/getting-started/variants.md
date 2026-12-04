@@ -31,7 +31,7 @@ Verfügbar sind nur `#define NAME` (ohne Wert) / `#ifdef` / `#ifndef` / `#else` 
 
 `BLOXD_LIGHTING` wurde **in v5 entfernt**. Die Verwendung scheitert an der Validierung mit: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-## Der strict-Spiele-Vertrag
+## Einschränkungen in strict-Spielen
 
 Die meisten Spiele sind strict (keine Vertex-Animation, kein `discard`). Ein ungeschützter Vertex-Hook meldet `<hook> moves terrain, which strict games prevent.`, und ein erreichbares `discard` meldet `discard makes terrain see-through, which strict games prevent.` — beides schaltet **alle Hooks** in diesem strict-Spiel ab. Vertex-Hooks immer in `#ifndef BLOXD_STRICT` einpacken.
 

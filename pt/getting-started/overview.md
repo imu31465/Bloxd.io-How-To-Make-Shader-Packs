@@ -25,7 +25,7 @@ Um pacote se conecta ao **pipeline de 3 estágios por face** do renderizador. Os
 
 ## Modos strict e allow
 
-Cada jogo tem uma política de pacotes de shaders (`shaderPackPolicy`), e **a maioria dos jogos roda em modo strict** (sem animação de vértices, sem `discard`). Pacotes para distribuição geral devem funcionar em modo strict. Veja [Variantes](variants.md) e a [referência de política](../internals/policy.md).
+Cada jogo tem uma política de pacotes de shaders (`shaderPackPolicy`), e **a maioria dos jogos funciona em modo strict** (sem animação de vértices, sem `discard`). Pacotes para distribuição geral devem funcionar em modo strict. Veja [Variantes](variants.md) e a [referência de política](../internals/policy.md).
 
 ## Premissas desta documentação
 

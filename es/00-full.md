@@ -4,7 +4,7 @@
 
 # Documentación de shader packs de Bloxd.io
 
-Una guía no oficial sobre shader packs para el renderizador WebGPU de Bloxd.io — desde la creación, implementación, validación y distribución hasta la especificación de la API y la investigación de las interioridades del motor.
+Guía no oficial sobre los shader packs del renderizador WebGPU de Bloxd.io. Cubre todo el proceso —desde la creación y las pruebas hasta la referencia de la API y el análisis del funcionamiento interno del motor—.
 
 ---
 
@@ -46,7 +46,7 @@ Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Lo
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | Todos los bloques salvo el agua y los modelos de bloque |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | El agua |
-| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), ítems, jugadores, mobs, NPC, armaduras, cosmética |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), objetos, jugadores, mobs, NPC, armaduras y objetos cosméticos |
 | **Sky** | `bloxdSkyLight` | El cielo terrestre (los skyboxes y el sol, la luna y las estrellas no tienen hook) |
 
 - **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; sombrear el cielo y dibujar nubes ([el hook de cielo](getting-started/hooks.md)); añadir detalle procedural con las funciones de ruido; animar vértices (solo juegos allow)
@@ -55,7 +55,7 @@ Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Lo
 
 ### Modos strict y allow
 
-Cada juego tiene una política de shader packs (`shaderPackPolicy`), y **la mayoría de los juegos corre en modo strict** (sin animación de vértices, sin `discard`). Los paquetes para distribución general deben funcionar en modo strict. Ver [Variantes](getting-started/variants.md) y la [referencia de política](internals/policy.md).
+Cada juego tiene una política de shader packs (`shaderPackPolicy`), y **la mayoría de los juegos funciona en modo strict** (sin animación de vértices, sin `discard`). Los paquetes para distribución general deben funcionar en modo strict. Ver [Variantes](getting-started/variants.md) y la [referencia de política](internals/policy.md).
 
 ### Supuestos de esta documentación
 
@@ -74,10 +74,10 @@ Cada juego tiene una política de shader packs (`shaderPackPolicy`), y **la mayo
 Los shader packs son exclusivos del renderizador WebGPU. Necesitas un navegador con WebGPU:
 
 - Navegadores basados en Chromium (Chrome / Edge / Opera etc.) — estables en escritorio
-- Safari 17+ / Firefox (el soporte de WebGPU varía según la época)
+- Safari 17+ / Firefox (la disponibilidad de WebGPU depende del navegador y de su versión)
 - **Móvil**: el soporte de WebGPU puede estar limitado en iOS / Android. Menciónalo en la página de publicación de tu paquete
 
-Mientras un paquete está instalado, el ajuste del juego para el renderizador WebGPU queda activado por la fuerza.
+Mientras un paquete está instalado, el ajuste del juego para el renderizador WebGPU se activa automáticamente mientras el paquete está instalado.
 
 ### Entorno de desarrollo
 
@@ -87,7 +87,7 @@ No se requieren herramientas especiales, aunque estas ayudan:
 - Una herramienta de zip para la distribución; durante el desarrollo puedes usar la carga por carpeta (solo navegadores de escritorio)
 - Las herramientas de desarrollador del navegador — los errores de compilación se muestran en la interfaz del juego y también en la consola
 
-### Entornos de verificación en el dispositivo
+### Pruebas en dispositivos
 
 Antes de distribuir, verifica en ([Validación](getting-started/validation.md)):
 
@@ -168,7 +168,7 @@ Comprímelo en zip — ver [Distribución](getting-started/distribution.md).
 
 - **Formato**: un único `.zip`, o una carpeta (la carga por carpeta es solo para navegadores de escritorio)
 - **Contenido**: un `pack.json` (en el nivel superior del paquete; sin distinguir mayúsculas) + 1–256 archivos `.wgsl`
-- Los múltiples archivos `.wgsl` se concatenan en un solo módulo, así que dividir y usar subdirectorios es gratis. Sin restricciones en los nombres de archivo. La concatenación ocurre en **orden de diccionario por nombre de ruta** (las declaraciones de ámbito de módulo son independientes del orden, así que esto solo importa para código que dependa del orden de inicialización de `var`). Los archivos que no son `.wgsl` (READMEs etc.) se ignoran
+- Los archivos `.wgsl` se concatenan en un único módulo, así que puedes repartir el código entre varios archivos y subdirectorios. No hay restricciones para los nombres. La concatenación sigue el **orden lexicográfico de las rutas** (las declaraciones a nivel de módulo no dependen del orden; esto solo importa si el código depende del orden de inicialización de `var`). Los archivos que no sean `.wgsl` (como los README) se ignoran.
 
 ### Límites de tamaño y formato
 
@@ -183,7 +183,7 @@ Comprímelo en zip — ver [Distribución](getting-started/distribution.md).
 
 Todos los archivos deben ser UTF-8 válidos.
 
-### Consejos de comprimido
+### Consejos para crear el ZIP
 
 Un zip que guarda todo bajo una carpeta raíz común ve ese prefijo eliminado automáticamente (el «Comprimir» de macOS funciona tal cual; los archivos con prefijo `__MACOSX`, `._` y `.DS_Store` se excluyen automáticamente). Los archivos sueltos en el nivel raíz rompen la detección del nivel superior, así que el método más seguro es comprimir `pack.json` y los archivos `.wgsl` directamente (verifica que `pack.json` quede en la raíz del zip).
 
@@ -209,7 +209,7 @@ Un zip que guarda todo bajo una carpeta raíz común ve ese prefijo eliminado au
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `apiVersion` | número | obligatorio | Debe ser **exactamente `5`** (`===` estricto). Un string `"5"` o cualquier otro tipo falla, e informa con la grafía JSON |
+| `apiVersion` | número | obligatorio | Debe ser **exactamente `5`** (`===` estricto). Un string `"5"` o cualquier otro tipo falla, y el mensaje muestra su representación JSON |
 | `name` | string | obligatorio | No vacío tras recortar espacios. Se muestra en la interfaz de ajustes |
 | `author` | string | opcional | Puede omitirse; debe ser un string si está presente |
 | `description` | string | opcional | Puede omitirse; si está presente, debe ser un string no vacío tras recortar espacios |
@@ -217,7 +217,7 @@ Un zip que guarda todo bajo una carpeta raíz común ve ese prefijo eliminado au
 
 El cargador ignora todos los demás campos.
 
-### Qué pasa al no coincidir la versión
+### Si la versión no coincide
 
 El cargador compara `manifest.apiVersion !== 5` estrictamente y **falla en el instante mismo de la carga**. Mensajes, literales del diccionario i18n en vivo:
 
@@ -265,7 +265,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-### Reparto de objetivos de render
+### Objetivos de renderizado
 
 - **Terrain** — todo bloque salvo el agua y los modelos de bloque
 - **Liquid** — el agua
@@ -274,7 +274,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **Importante**: si un paquete no define ningún hook de Liquid, **tampoco corre ningún hook de Terrain sobre el agua** (el agua la manejan solos los hooks de Liquid). Esto difiere del comportamiento anterior a v4, donde el líquido caía en los hooks de terreno.
 
-### Fallbacks y compartición de código
+### Comportamiento predeterminado y reutilización de código
 
 - Un hook indefinido significa que esa etapa usa el valor por defecto del motor (mismo comportamiento que `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight`)
 - **Para compartir código entre hooks**, define una función de ámbito de módulo y llámala desde ambos:
@@ -405,7 +405,7 @@ Solo están disponibles `#define NAME` (sin valor) / `#ifdef` / `#ifndef` / `#el
 
 `BLOXD_LIGHTING` fue **eliminada en v5**. Usarla falla la validación con: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-### El contrato de los juegos strict
+### Restricciones de los juegos strict
 
 La mayoría de los juegos son strict (sin animación de vértices, sin `discard`). Un hook de vértice sin guarda informa `<hook> moves terrain, which strict games prevent.` y un `discard` alcanzable informa `discard makes terrain see-through, which strict games prevent.` — ambos desactivan **todos los hooks** en ese juego strict. Envuelve siempre los hooks de vértice en `#ifndef BLOXD_STRICT`.
 
@@ -417,13 +417,13 @@ Para las interioridades de la política por juego, ver [Interior del motor: pol�
 ## Validación
 > API objetivo: 5 · Estado: Verified
 
-### La comprobación de carga de 3 etapas
+### Las tres etapas de comprobación
 
 1. **Límites del cargador** — tamaño, forma, validez del manifiesto (ver [Estructura del paquete](getting-started/pack-structure.md))
 2. **Validación estática (analizador)** — sintaxis, tipos, nombres reservados, contrato strict, en las 8 variantes
 3. **Compilación WebGPU real en el navegador** — la comprobación de tipos de la validación estática es incompleta, así que algunos errores solo afloran aquí
 
-Para leer cada error, ver [Solución de problemas](troubleshooting/) (organizado por síntoma).
+Para interpretar los errores, consulta [Solución de problemas](troubleshooting/), organizado por síntoma.
 
 ### Procedimiento
 
@@ -497,9 +497,9 @@ Puedes publicar tu propio paquete desde la misma pantalla. Las reglas principale
 ---
 
 ## Referencia de la API
-Esta página documenta la API v5 actual. La fuente principal de sus definiciones es la cabecera que el motor añade automáticamente al inicio de cada pack (consulta [Interior del motor](internals/engine-header.md) para ver la cabecera completa).
+Esta página documenta la API v5 actual. La fuente principal de sus definiciones es la cabecera que el motor añade automáticamente al inicio de cada pack (consulta [Funcionamiento interno del motor](internals/engine-header.md) para ver la cabecera completa).
 
-### Mapa
+### Contenido
 
 | Página | Contenido |
 |---|---|
@@ -509,7 +509,7 @@ Esta página documenta la API v5 actual. La fuente principal de sus definiciones
 | [Estructuras](api/structures.md) | cada campo de cada estructura (incl. campos condicionales) |
 | [Funciones](api/functions.md) | todas las firmas de funciones de fotograma/por defecto/especiales |
 | [Iluminación](api/lighting.md) | la API de iluminación y el orden de procesamiento |
-| [API de texturas](api/texture-api.md) | `bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*` y el nombrado |
+| [API de texturas](api/texture-api.md) | `bloxdTexel` / `bloxdTextureSize` / `bloxdTextureId*` y la nomenclatura |
 | [Constantes](api/constants.md) | `bloxdPi` / `bloxdTau` / `bloxdChunkSize` |
 | [Preprocesador](api/preprocessor.md) | `BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` |
 | [Restricciones](api/restrictions.md) | límites del lenguaje, identificadores reservados |
@@ -679,7 +679,7 @@ El validador del motor restringe qué hooks pueden alcanzar ciertas funciones (l
 | `bloxdOpaqueBehind` | hooks surface / light (con sentido en variantes de líquido) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | solo el hook de cielo | — |
 
-> `bloxdFragmentBlockPosition` ya no está en la cabecera documentada, pero el motor la sigue inyectando y aceptando — ver [Funciones: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition--indocumentado-pero-sigue-inyectado). Era la única función especial llamable desde hooks de vértice; para código nuevo prefiere `flags` para «qué bloque es este».
+> `bloxdFragmentBlockPosition` ya no está en la cabecera documentada, pero el motor la sigue inyectando y aceptando — ver [Funciones: bloxdFragmentBlockPosition](api/functions.md#bloxdfragmentblockposition). Era la única función especial llamable desde hooks de vértice; para código nuevo prefiere `flags` para «qué bloque es este».
 
 ### Fallbacks y compartición
 
@@ -1070,7 +1070,7 @@ Valor de retorno de `bloxdOpaqueBehind()`. Úsalo en variantes de líquido tras 
 
 Todas las funciones que proporciona la cabecera. La API de texturas (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) se trata en [API de texturas](api/texture-api.md), incluida la función especial `bloxdOpaqueBehind`.
 
-### Funciones de fotograma (mismo valor durante todo el fotograma)
+### Funciones de fotograma
 
 La propia nota de la cabecera: *"These functions return the same value for the entire frame."* Leen el uniform `bloxdPackInputs`, así que también son llamables desde hooks de vértice y funciones de ámbito de módulo.
 
@@ -1102,9 +1102,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **Devuelve**: vector unitario hacia el sol (orientación de mundo); **vector cero cuando no hay sol**
 - **Datos**:
-  - **la luna está siempre en la dirección de `-bloxdSunDirection()`** (el motor la coloca exactamente opuesta al sol)
+  - cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`; si devuelve cero, no revela la dirección real de la luna
   - **nunca alimentes `normalize` con el vector cero** — comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y recurre a una dirección constante
-  - el juego no tiene ciclo día/noche integrado; el sol, la luna y las estrellas nunca se mueven mientras juegas (la visibilidad es solo un ajuste de opacidad). Bajo el cielo terrestre por defecto el sol permanece inmóvil cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°)
+  - el motor no ofrece un ciclo día/noche automático. En el cielo terrestre por defecto el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°); cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna
 - **Usos**: temperatura de color, dirección de la luz, impactos del sol, luz lunar falsa
 
 #### bloxdShadowDirection
@@ -1164,7 +1164,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **Devuelve**: la posición de mundo (`position + vec3f(bloxdRenderOffset())`)
 - **Nota**: f32 tiene precisión finita, así que las coordenadas lejanas pueden arrastrar error (nota de cabecera: *"with possible f32 inaccuracy"*)
 
-#### bloxdFragmentBlockPosition — indocumentado pero sigue inyectado
+#### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
@@ -1538,12 +1538,12 @@ El motor genera una definición distinta de `bloxdTexel` por pipeline, así que 
 | Pipeline | `textureId == 0` | `textureId` no nulo | Notas |
 |---|---|---|---|
 | **Pipelines de atlas** — terreno, líquido y modelos de bloque dibujados desde el atlas de bloques | `vec4f(1.0)` (blanco — «sin textura») | muestrea **esa entrada del atlas** | las constantes con nombre aplican; animación y rotación son automáticas |
-| **Pipelines de textura propia** — modelos cuya malla lleva su propia textura difusa (pieles de jugador, texturas de mobs, sprites de ítem) | muestrea **la textura propia de la malla** en el uv que pases | `vec4f(1.0)` (blanco) | exactamente una textura está en alcance; las constantes con nombre no aplican |
+| **Pipelines de textura propia** — modelos cuya malla lleva su propia textura difusa (pieles de jugador, texturas de mobs, sprites de ítem) | muestrea **la textura propia de la malla** en el uv que pases | `vec4f(1.0)` (blanco) | solo hay una textura disponible en ese contexto; las constantes con nombre no aplican |
 | **Pipelines sin textura** | blanco | blanco | stub; `bloxdTextureSize() -> vec2u(1u)` |
 
 Semántica de los pipelines de atlas en detalle:
 
-- **`textureId == 0` devuelve `vec4f(1.0)` (blanco).** Ese es el id de «sin textura»; las caras sin textura llevan 0 en los cuatro campos de entrada, así que `bloxdTexel(surface.textureId, ...)` siempre es seguro de llamar
+- **`textureId == 0` devuelve `vec4f(1.0)` (blanco).** Ese es el id de «sin textura»; las caras sin textura llevan 0 en los cuatro campos de entrada, así que `bloxdTexel(surface.textureId, ...)` siempre se puede llamar de forma segura
 - **Las texturas animadas devuelven automáticamente el fotograma actual.** Los fotogramas avanzan con el reloj de animación del juego — no puedes detenerlos ni avanzarlos a pasos, y nunca lo necesitarás
 - **`mipLevel` se acota exactamente como el del motor**: `clamp(round(mipLevel), 0, textureNumLevels(textureAtlas0) - 1)`; los mips fuera de rango saturan en lugar de dar error
 - **La `textureRotation` propia del fragmento se aplica al uv que pases** (ver abajo)
@@ -1553,8 +1553,8 @@ Semántica de los pipelines de atlas en detalle:
 #### El patrón de llamada universal
 
 ```wgsl
-// Works in every pipeline: on atlas faces it samples the atlas entry;
-// on own-texture models textureId is 0 and it samples the model's own texture.
+// Funciona en todas las pipelines: en las caras de atlas toma una muestra de la entrada del atlas;
+// en los modelos con textura propia, textureId es 0 y toma una muestra de la textura del modelo.
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 
@@ -1634,7 +1634,7 @@ Cada nombre de textura utilizable se convierte en una `const` comparable. **La g
 - **Las texturas animadas no llevan número de fotograma**: `lava` es el nombre; `lava0` es un error dedicado
 - **Las familias de rotación usan el nombre raíz**: escribir la grafía de una copia girada produce un mensaje dedicado
 
-#### Errores de resolución de nombres (literales del validador)
+#### Errores al resolver nombres
 
 > **Grafía del prefijo / mayúsculas:** `bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?`
 > **Fotograma de animación:** `...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates.`
@@ -3123,7 +3123,7 @@ Estas texturas existen solo como copias prerrotadas (`name[rot[1..4`). El regist
 ---
 
 ## Guías
-Material de «mecanismo y mentalidad». Qué es posible en primer lugar está en [Qué pueden y no pueden hacer los shader packs](guides/constraints.md); los ejemplos de código orientados a objetivo viven en [Recetas](recipes/).
+Esta sección explica cómo funcionan los shader packs y los conceptos que hay detrás. Para consultar sus límites, ve a [Qué pueden y no pueden hacer los shader packs](guides/constraints.md). Los ejemplos de código organizados por objetivo están en [Recetas](recipes/).
 
 ### Mapa
 
@@ -3153,7 +3153,7 @@ La iluminación por defecto del motor es "solo multiplicación" — no existen e
 
 | Función | Por defecto | ¿Construible en paquetes? |
 |---|---|---|
-| Difuso (Lambert) | Solo suma escalar de direccionales | ◎ Propio con `bloxdSunDirection()` (caída envuelta etc.) |
+| Difuso (Lambert) | Solo suma escalar de direccionales | ◎ Implementación propia con `bloxdSunDirection()` (atenuación periódica, etc.) |
 | Especular | Ninguno | ◎ Blinn-Phong (R9.2) |
 | Fresnel | Ninguno | ◎ Aproximación de Schlick (R9.3) |
 | Separación antorcha cálida / cielo frío | Sin color | ◎ (R9.1) |
@@ -3163,7 +3163,7 @@ La iluminación por defecto del motor es "solo multiplicación" — no existen e
 | Detalle de superficie | Solo resolución de textura | △ Micro-relieve procedural con hash (R9.8) |
 | Ondas de vértice (agua) | Ninguna (plano) | ◎ Solo allow (R7) |
 | Normales de ola / destello solar | Ningunas | ◎ (R9.7) |
-| Luz lunar nocturna | El color del cielo solo oscurece | △ Sin entrada de dirección lunar, así que solo looks pseudo (ambiente azul en R2 / desaturación en R9.11) |
+| Luz lunar nocturna | Por defecto, solo se oscurece el color del cielo | ◎ La dirección lunar se obtiene con `-bloxdSunDirection()`; R-A añade luz lunar direccional (solo se mueve en mundos con ciclo día/noche) |
 | Sombras (oclusión de cielo) | Solo mezcla suave vía `mix(ambiente, cielo, skyLight)` | ◎ Inversión del realce + corte por umbral + puerta solar (R9.12). La sombra de árboles y bajo techos cae claramente, siguiendo ediciones de bloques en tiempo real |
 
 
@@ -3346,9 +3346,9 @@ Puntos prácticos: los paquetes siguen funcionando bajo el agua / el velo no se 
 ## Diseñar looks nocturnos
 > API objetivo: 5 · Estado: Verified (portado a la API actual — se recomienda reverificar en el dispositivo)
 
-Oscurecer solo sombras deja el color terminado (`engineColour`) brillante sin sol, y el salto cara/sombra se vuelve antinatural. Atenúa todo el color terminado.
+Oscurecer únicamente las sombras deja brillante el color final que produce el motor (`engineColour`) cuando no hay sol. Como resultado, el contraste entre las caras iluminadas y las zonas en sombra se ve poco natural. En lugar de modificar solo las sombras, atenúa el color final en su conjunto.
 
-El ejemplo trata `bloxdSunDirection()` cero como noche y sol direccional como día, atenuando los colores terminados del terreno en horas oscuras. Donde `blockLight` y `heldLight` son fuertes, la atenuación se debilita para preservar lámparas cercanas como antorchas. `0.52` es un valor de ajuste — bájalo para noches más oscuras.
+El ejemplo interpreta un vector `bloxdSunDirection()` igual a cero como noche y un vector no nulo como día, y reduce el color final del terreno durante las horas oscuras. Cuando `blockLight` o `heldLight` tienen valores altos, aplica una reducción menor para conservar fuentes de luz cercanas, como las antorchas. El valor `0.52` se puede ajustar: redúcelo para conseguir noches más oscuras.
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3362,14 +3362,14 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
         let localLight = clamp(max(blockAmt, heldAmt), 0.0, 1.0);
         let protectLocalLight = smoothstep(0.03, 0.35, localLight);
         scale = mix(nightDim, 1.0, protectLocalLight);
-}
+    }
     // atenúa el color terminado; suma la emisión del material con niebla por defecto
     out.colour = l.engineColour * scale + s.emission * (1.0 - l.fogAlpha);
     return out;
 }
 ```
 
-**Límites de esta corrección:** si `bloxdSunDirection()` se comporta como "dirección unitaria con sol, cero sin él", día/noche se distinguen pero el ocaso no se estima suavemente. Y como atenúa el color terminado, debilita juntos la luz diurna y el ambiente del motor — no es una reproducción total del horario. Para aplicar lo mismo a líquidos, revisa la relación de fallback de los hooks de líquido.
+**Limitaciones:** si `bloxdSunDirection()` devuelve un vector unitario cuando hay sol y cero cuando no lo hay, este método permite distinguir el día de la noche, pero no estimar gradualmente el crepúsculo. Además, al reducir el color final, también atenúa a la vez la luz diurna y la iluminación ambiental del motor; no reproduce por completo los cambios de iluminación a lo largo del día. Para aplicar el mismo método a los líquidos, revisa el comportamiento de fallback de sus hooks.
 
 
 ---
@@ -3618,7 +3618,7 @@ El éxito de compilación y el "buen aspecto" son cosas distintas. Revisa en est
 - Los paquetes se limitan a hooks de terreno / líquido — sin manejo de cielo, entidades o UI con el mismo código.
 - No existen entradas para añadir mapas de sombras, reflejos en espacio de pantalla, refracción, bloom, etc. (la profundidad de escena se desbloquea solo para líquidos como `bloxdOpaqueBehind()` — ver [Funciones](api/functions.md)).
 - `bloxdSeconds()` es tiempo de animación sin vínculo garantizado con el día/noche del juego.
-- Con `bloxdSunDirection()` cero la verdadera dirección lunar es desconocida, no "física de luz lunar" sino aproximación de ambiente. La luz lunar direccional se construye desde `-bloxdSunDirection()` (solo mundos con ciclo día/noche — [El sol y la luna](internals/sun-and-moon.md)).
+- Cuando `bloxdSunDirection()` es cero, no se puede determinar la dirección real de la luna. En ese caso, usa una luz ambiental azul como recurso visual, en lugar de intentar simular luz lunar direccional. En los mundos con ciclo día/noche, puedes obtener la dirección de la luz lunar con `-bloxdSunDirection()` (consulta [El sol y la luna](internals/sun-and-moon.md)).
 - `s.position` / `l.position` son coordenadas locales: suma `bloxdRenderOffset()` para efectos dependientes del mundo. Para patrones locales del bloque, las coordenadas locales son la herramienta intencionada.
 
 
@@ -3786,7 +3786,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### Noche (tinte azul por skyLight + protección de lámparas)
+### Luz nocturna azul y protección de lámparas
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3801,7 +3801,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### Cuevas a oscuras (oscurecer más donde no hay skyLight)
+### Oscurecer las cuevas
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -3817,7 +3817,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 > `skyLight` llega post-realce (sección 10): la oclusión leve (bajo árboles: crudo 0.87 → realzado 0.97) apenas oscurece con este método. Sirve para cuevas (crudo 0). Para marcar la "sombra de árboles", usa inversión + umbral de R9.12.
 
-### Azul nocturno ambiental (pseudo look sin dirección lunar)
+### Ambiente nocturno azulado
 
 > En esta API, `bloxdSunDirection()` es cero cuando el cielo no tiene sol. Lo siguiente no es luz lunar direccional, solo un tenue ambiente azul cuando el cielo está oscuro. La dirección lunar en sí está disponible vía `-bloxdSunDirection()` (solo mundos con ciclo día/noche — [El sol y la luna](internals/sun-and-moon.md)).
 
@@ -3851,7 +3851,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### Reemplazo total de la salida del motor (reiluminación simple)
+### Reemplazar la salida del motor
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4041,7 +4041,7 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### Transparencia pseudo por profundidad según altura (no es una prueba real de bajío)
+### Transparencia aproximada según la altura
 
 > La verdadera profundidad del agua necesita el `bloxdOpaqueBehind()` exclusivo de líquidos, que mide el grosor hasta la cara opaca trasera (la receta completa: [Hacer que el agua parezca natural](guides/water.md)). Lo que sigue es un estilizado pseudo más simple sin él: `s.position.y` es una coordenada local y usarla cruda desplaza el efecto al cambiar el origen del chunk. Convierte con `bloxdWorldPosition()` para la altura de mundo. Lo siguiente solo varía el alpha según la altura de mundo — un pseudo efecto, no un bajío consciente de costa/fondo. Ajusta `packWaterReferenceY` a tu altura de mundo.
 
@@ -4185,9 +4185,9 @@ let phase = t * 0.15;
 > API objetivo: 5 · Estado: Verified (portado a la API actual — se recomienda reverificar en el dispositivo)
 
 > Recetas físicas para "reconstruir el aspecto vainilla desde los materiales". Lee estas premisas primero:
-> 1. **El hook light se llama en la etapa final del fragmento**. Su color devuelto se convierte en el color final tal cual. **Debes reaplicar la niebla tú mismo** (R9.10)  
-> 2. **La iluminación por defecto del motor es solo multiplicación**. Especular / fresnel / separación cálido-frío / ambiente hemisférico se construyen desde cero  
-> 3. `l.engineColour` es el color terminado (ya con niebla). Reconstruir desde `s.colour` (albedo) es el enfoque completo  
+> 1. **El hook light se llama en la etapa final del fragmento**. Su color devuelto se convierte en el color final tal cual. **Debes reaplicar la niebla tú mismo** (R9.10)
+> 2. **La iluminación por defecto del motor es solo multiplicación**. Especular / fresnel / separación cálido-frío / ambiente hemisférico se construyen desde cero
+> 3. `l.engineColour` es el color terminado (ya con niebla). Reconstruir desde `s.colour` (albedo) es el enfoque completo
 > 4. Las texturas están prohibidas → todo el detalle debe ser **procedural** (hash/ruido) (R9.8)
 
 ### R9.1 Antorchas cálidas × luz de cielo fría
@@ -4248,7 +4248,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.4 Ambiente hemisférico (cielo arriba / rebote del suelo abajo)
+### R9.4 Iluminación hemisférica
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4283,9 +4283,9 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.6 Perspectiva aérea ("atmósfera" por desaturación con distancia)
+### R9.6 Perspectiva aérea
 
-> A diferencia de la niebla (reemplazo de color), superponer "desaturación con distancia" hace las vistas lejanas mucho más realistas.  
+> A diferencia de la niebla (reemplazo de color), superponer "desaturación con distancia" hace las vistas lejanas mucho más realistas.
 > Precaución: reduce solo la saturación — nunca toques la luminancia.
 
 ```wgsl
@@ -4300,7 +4300,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.7 Normales de ola + destello solar ("camino del sol" en el agua)
+### R9.7 Normales de ola y reflejos solares
 
 ```wgsl
 fn pack_waveNormal(p: vec3f, t: f32) -> vec3f {
@@ -4331,7 +4331,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.8 Micro-relieve procedural (truco ante la prohibición de texturas)
+### R9.8 Micro-relieve procedural
 
 ```wgsl
 fn pack_hash(p: vec3f) -> f32 {
@@ -4363,7 +4363,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.9 Oscurecimiento no lineal de cuevas + protección de lámparas
+### R9.9 Oscurecimiento de cuevas
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
@@ -4379,7 +4379,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.10 Reaplicar niebla (obligatorio al descartar engineColour)
+### R9.10 Reaplicar la niebla
 
 > Poner un suelo como `min(l.fogAlpha, 0.75)` limita "no más denso que esto"
 > (0.0 = fiel al motor / 0.3–0.5 = distancia más clara).
@@ -4401,7 +4401,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.11 Grado cine (sombras frías / altas cálidas / desaturación nocturna)
+### R9.11 Gradación de color cinematográfica
 
 ```wgsl
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
@@ -4418,20 +4418,20 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### R9.12 Sombras proyectadas — inversión del realce + corte por umbral (definitivo)
+### R9.12 Sombras proyectadas
 
-> **Repaso de la premisa (sección 10)**: `l.skyLight` no es el valor de vóxel crudo (n/15) sino el valor tras la "curva de realce" del motor  
+> **Repaso de la premisa (sección 10)**: `l.skyLight` no es el valor de vóxel crudo (n/15) sino el valor tras la "curva de realce" del motor
 > `y = 1-(1-x/(3-2x))³` (una curva S que levanta zonas oscuras).
-> | Lugar | vóxel crudo | realzado (= l.skyLight) | pow( · , 5.0) |  
-> |---|---|---|---|  
-> | cielo abierto | 1.00 | 1.00 | 1.00 |  
-> | bajo árbol (radio 2) | 0.87 | **0.97** | **0.86** ← casi intacto |  
-> | radio 3 | 0.80 | **0.92** | 0.66 |  
+> | Lugar | vóxel crudo | realzado (= l.skyLight) | pow( · , 5.0) |
+> |---|---|---|---|
+> | cielo abierto | 1.00 | 1.00 | 1.00 |
+> | bajo árbol (radio 2) | 0.87 | **0.97** | **0.86** ← casi intacto |
+> | radio 3 | 0.80 | **0.92** | 0.66 |
 > | radio 5 | 0.67 | 0.78 | 0.29 |
-> **Esta es la causa demostrada de "las sombras no se profundizan con gamma"**. Pero la curva es monótona e invertible algebraicamente:  
-> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. Tras restaurar valores crudos, basta binarizar con un corte por umbral (`smoothstep`).  
-> La dispersión BFS de LightEngine es "1 bloque = -1", así que el umbral `th = 1 - r/15` marca directamente  
-> "la oclusión de radio r o más cuenta como sombra". Romper bloques mueve las sombras al instante (LightEngine recalcula en tiempo real).  
+> **Esta es la causa demostrada de "las sombras no se profundizan con gamma"**. Pero la curva es monótona e invertible algebraicamente:
+> `c=(1-y)^(1/3); x=3(1-c)/(3-2c)`. Tras restaurar valores crudos, basta binarizar con un corte por umbral (`smoothstep`).
+> La dispersión BFS de LightEngine es "1 bloque = -1", así que el umbral `th = 1 - r/15` marca directamente
+> "la oclusión de radio r o más cuenta como sombra". Romper bloques mueve las sombras al instante (LightEngine recalcula en tiempo real).
 > Limitación: las sombras usan como base "el cielo hacia arriba", así que no rotan con el sol (sección 15, "La verdad sobre las sombras").
 
 ```wgsl
@@ -4474,9 +4474,10 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-> Guía de ajuste: **el área de sombra la decide solo `shTh`** — `0.93` = radio 1.5+ / `0.87` = radio 2 / `0.80` = radio 3 / `0.67` = radio 5.  
-> La dureza del borde es `shSoft` (0.02 = duro / 0.08 = suave). La oscuridad del núcleo es el doble ajuste de `0.09` (ambiente mínimo) y `0.16` (luz dispersa del cielo).  
-> Para ensanchar sombras al atardecer, suma `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` (aproximación de sombras largas de tarde.  
+> Guía de ajuste: **el área de sombra la decide solo `shTh`** — `0.93` = radio 1.5+ / `0.87` = radio 2 / `0.80` = radio 3 / `0.67` = radio 5.
+> La dureza del borde es `shSoft` (0.02 = duro / 0.08 = suave). La oscuridad del núcleo es el doble ajuste de `0.09` (ambiente mínimo) y `0.16` (luz dispersa del cielo).
+> Para aproximar las sombras más largas al atardecer, añade `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` al umbral.
+> `sunDir` es `bloxdSunDirection() / length(bloxdSunDirection())`. Para dar un tono más azulado a las sombras, aumenta el canal B de `vec3f(0.72, 0.82, 1.05)`.
 > `sunDir` es `bloxdSunDirection() / length(bloxdSunDirection())`). Para sombras más azules sube el B de `vec3f(0.72, 0.82, 1.05)`.
 
 
@@ -4625,7 +4626,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-El patrón de función compartida es el que la propia plantilla de paquete por defecto recomienda ([hooks](getting-started/hooks.md#fallbacks-y-compartición-de-código)).
+El patrón de función compartida es el que la propia plantilla de paquete por defecto recomienda ([hooks](getting-started/hooks.md#comportamiento-predeterminado-y-reutilización-de-código)).
 
 ### Relacionado
 
@@ -4798,14 +4799,17 @@ La comprobación de carga de 3 etapas está detallada en [Primeros pasos: valida
 
 Errores rechazados en la **etapa del cargador** (la primera puerta), mostrados en la línea de estado de los ajustes con ids `shaderPack:load*`.
 
-### "There's no pack.json at the top of the pack."
+### Falta el manifiesto del paquete
+
+> `There's no pack.json at the top of the pack.`
 
 - **Causa**: no hay `pack.json` en la raíz del zip (p. ej. la carpeta se comprimió con un nivel extra de anidamiento)
 - **Comprobación**: abre el zip — `pack.json` en el nivel superior (o directamente bajo una única carpeta raíz común)
 - **Corrección**: comprime `pack.json` y los archivos `.wgsl` directamente. Una única carpeta raíz común se elimina automáticamente ([Estructura del paquete](getting-started/pack-structure.md))
 - **Prevención**: mantén fijo tu procedimiento de comprimido; el «Comprimir» de macOS funciona tal cual (la basura del SO se excluye automáticamente)
 
-### `loadDuplicateManifest` al cargar el zip
+### Manifiesto duplicado
+
 
 - **Causa**: dos archivos `pack.json` (incluidas diferencias de mayúsculas)
 - **Corrección**: conserva exactamente uno
@@ -4843,7 +4847,9 @@ Los zips divididos, zip64, las entradas cifradas y la compresión no soportada s
 | `loadDuplicatePath` / `loadNotUtf8` / `loadDecompressFailed` / `loadZipDamaged` | ruta duplicada / no UTF-8 / fallo de descompresión / zip dañado |
 | `loadNoManifest` / `loadDuplicateManifest` | posición del manifiesto / duplicación |
 
-### "Ready. Reload the page to use it." pero nada cambia
+### Hay que recargar la página
+
+> `Ready. Reload the page to use it." pero nada cambia`
 
 - **Causa**: los paquetes necesitan una **recarga de página** para activarse
 - **Corrección**: recarga tras seleccionar; el estado debería volverse `Ready to use`
@@ -4861,14 +4867,18 @@ Los zips divididos, zip64, las entradas cifradas y la compresión no soportada s
 
 Errores en torno a `apiVersion`. El juego actual acepta **solo `5`**.
 
-### "pack.json needs "apiVersion": {{version}}."
+### Falta apiVersion
+
+> `pack.json needs "apiVersion": {{version}}.`
 
 - **Síntoma**: este mensaje justo tras la carga (`loadNoApiVersion`)
 - **Causa**: falta la clave `apiVersion` por completo
 - **Corrección**: añade `"apiVersion": 5` — un **número** (el string `"5"` falla)
 - **Prevención**: parte de la plantilla de [pack.json](getting-started/manifest.md)
 
-### "This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}."
+### Versión de API incompatible
+
+> `This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}.`
 
 - **Síntoma**: `loadWrongApiVersion`
 - **Causa**: `apiVersion` existe pero no es 5 (un paquete v1–v4)
@@ -4913,29 +4923,39 @@ Los tres patrones típicos (pasos completos en la [guía de migración a v5](his
 
 Errores que pasan la validación estática pero fallan como WGSL, o fallan solo en el compilador WGSL del navegador (etapa 2).
 
-### "bloxdTerrainVertex must be declared as: fn ..."
+### Firma del hook incompatible
+
+> `bloxdTerrainVertex must be declared as: fn ...`
 
 - **Causa**: desajuste de la firma del hook (tipos de argumento/retorno)
 - **Corrección**: reescribe según la declaración mostrada en el mensaje (los nombres de parámetros son libres; los tipos deben coincidir exactamente)
 - **Prevención**: parte de la [tabla comparativa de hooks](api/hooks.md)
 
-### "mixing '*' and '^' requires parenthesis (only in ...)"
+### Precedencia de operadores
+
+> `mixing '*' and '^' requires parenthesis (only in ...)`
 
 - **Causa**: WGSL exige paréntesis al mezclar `^` `&` `|` `<<` `>>` con otros operadores
 - **Corrección**: pon paréntesis a los operandos
 
-### "... can only be a function's parameter or return type, ..."
+### Declaración de variables de salida
+
+> `... can only be a function's parameter or return type, ...`
 
 - **Causa**: `var x: BloxdSurface;` — las declaraciones desnudas con anotación de tipo se rechazan porque las estructuras de cabecera ganan campos
 - **Corrección**: `var out = bloxdDefaultSurface(s);` (o `var out = s;` en hooks de light)
 - **Prevención**: construye siempre las salidas desde `bloxdDefault*` ([convenciones](api/structures.md#convenciones-de-escritura-recapitulación))
 
-### "_ can only be the target of a phony assignment, as in _ = f();"
+### Asignación con guion bajo
+
+> `_ can only be the target of a phony assignment, as in _ = f();`
 
 - **Causa**: `let _ = f();` es WGSL inválido
 - **Corrección**: escribe `_ = f();`
 
-### "Lite: …reads scene depth on a page that didn't turn it on"
+### Disponibilidad de la profundidad de escena
+
+> `Lite: …reads scene depth on a page that didn't turn it on`
 
 - **Causa**: un paquete lector de profundidad (`bloxdOpaqueBehind`) estaba activo cuando se generó la página; la disponibilidad de profundidad se decide en la generación de la página
 - **Corrección**: recarga la página con el paquete activo
@@ -4946,7 +4966,9 @@ Errores que pasan la validación estática pero fallan como WGSL, o fallan solo 
 - **Corrección**: nada — escribe `dpdy(h)` con la intención de «cómo cambia h al subir» y el código emitido lleva la inversión ([Restricciones](api/restrictions.md#reescrituras-automáticas))
 - `dpdx` y `fwidth` quedan intactas
 
-### El paquete se descarta al unirse a un juego / la comprobación en el dispositivo nunca termina
+### El paquete se desactiva al entrar al juego
+
+> `El paquete se descarta al unirse a un juego / la comprobación en el dispositivo nunca termina`
 
 - **Causa**: la comprobación en el dispositivo falló, o alcanzó el tiempo límite forzado de 60 segundos (`skipped`) — común en dispositivos de gama baja y mundos pesados
 - **Comprobación**: revisa las fugas de guardas de tipos a lo largo de las 8 variantes ([Problemas específicos de variantes](troubleshooting/variants.md))
@@ -4964,28 +4986,38 @@ Errores que pasan la validación estática pero fallan como WGSL, o fallan solo 
 
 Errores de la validación estática (analizador, etapa 1) — en su mayoría nombres reservados, el contrato strict y las restricciones de llamada entre hooks.
 
-### "Packs can't construct BloxdSurface directly" / "Packs can't construct BloxdLight directly, since header structs gain fields; ..."
+### No construyas directamente las estructuras de salida
+
+> `Packs can't construct BloxdSurface directly" / "Packs can't construct BloxdLight directly, since header structs gain fields; ...`
 
 - **Causa**: llamar a constructores como `BloxdSurface(...)`
 - **Corrección**: parte de `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` y muta campos (`var out = s;` funciona en hooks de light)
 
-### "Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"
+### Identificadores reservados
+
+> `Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`
 
 - **Causa**: un identificador que empieza por `bloxd` (sin distinguir mayúsculas)
 - **Corrección**: renómbralo (p. ej. `packTint`). Solo los nombres de hooks (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) están permitidos
 - **Prevención**: antepón a tus nombres `pack` / `my` etc.
 
-### "bloxdPackInputs isn't part of the bloxd_ header"
+### Nombre de entrada uniforme no válido
+
+> `bloxdPackInputs isn't part of the bloxd_ header`
 
 - **Causa**: referenciar el uniform directamente
 - **Corrección**: úsalo a través de las funciones de cabecera ([Formato del paquete](api/pack-format.md#uniform-del-pack))
 
-### "... reaches bloxdTexel, which only surface and light hooks can use."
+### Acceso a texturas desde hooks de vértice
+
+> `... reaches bloxdTexel, which only surface and light hooks can use.`
 
 - **Causa**: llamada desde un hook de vértice (o desde una función alcanzable desde uno) — «reaches» significa **la ruta de llamada**
 - **Corrección**: mueve la llamada a un hook surface / light
 
-### "... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ..."
+### El acceso a la profundidad requiere una condición
+
+> `... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ...`
 
 - **Causa**: `bloxdOpaqueBehind()` necesita `BLOXD_SCENE_DEPTH`, definida solo en todas las variantes de líquido; compartir la llamada desde código de hooks de terreno/modelo crea variantes no compilables
 - **Corrección**: envuelve la llamada en `#ifdef BLOXD_SCENE_DEPTH`
@@ -5025,19 +5057,23 @@ Los errores de resolución de nombres de textura (sugerencias de grafía, grafí
 
 Problemas que ocurren solo en algunas de las 8 variantes (`strict|allow` × `terrain|liquid|model|sky`). v5 eliminó el eje de iluminación (la vieja `BLOXD_LIGHTING`) y el cargador valida **las 8 variantes a la vez** en la carga.
 
-### Carga solo en juegos no strict / descartado en strict
+### Disponibilidad en los modos strict y allow
 
 - **Causa**: un hook de vértice sin guarda o un `discard` alcanzable; los juegos strict prohíben ambos y la infracción = **desactivación automática del paquete entero** (`shaderPack:offInStrict`)
 - **Comprobación**: la pantalla del cargador muestra `<hook> moves terrain, which strict games prevent.` / `discard makes terrain see-through, which strict games prevent.`
 - **Corrección**: envuelve los hooks de vértice y el `discard` en `#ifndef BLOXD_STRICT`
 - **Prevención**: parte siempre de la plantilla con guarda para los hooks de vértice ([Variantes](getting-started/variants.md))
 
-### ".alpha is undefined"
+### El campo `alpha` no está disponible en esta variante
+
+> `.alpha is undefined`
 
 - **Causa**: `alpha` existe solo tras `#ifdef BLOXD_ALPHA` (todo líquido + terreno/modelo no strict)
 - **Corrección**: envuelve el código que toca alpha en `#ifdef BLOXD_ALPHA` ([Preprocesador](api/preprocessor.md#matriz-de-macros--variantes))
 
-### "BloxdVertex only exists when BLOXD_STRICT isn't defined"
+### Los hooks de vértice requieren modo allow
+
+> `BloxdVertex only exists when BLOXD_STRICT isn't defined`
 
 - **Causa**: las variantes strict no tienen hooks de vértice en absoluto, así que tampoco `BloxdVertex`; el código de vértice es alcanzable desde variantes strict
 - **Corrección**: guarda el hook de vértice
@@ -5104,7 +5140,7 @@ Compila bien pero se ve mal.
 - **Causa**: inversión de la niebla por división
 - **Corrección**: suelta la inversión; reconstruye desde `s.colour` y aplica la niebla exactamente una vez al final (o vía `bloxdApplyFog`)
 
-### Los bloques brillantes no brillan (paquetes reconstruidos)
+### Los bloques emisivos no brillan
 
 - **Causa**: falta la re-adición de la emisión — tirar la salida por defecto significa añadir la emisión tú mismo
 - **Corrección**: añade `+ s.emission * (1.0 - l.fogAlpha)`; en v5 la composición `bloxdLitColour()` + emisión + `bloxdApplyFog` es lo más seguro ([Iluminación](api/lighting.md))
@@ -5114,12 +5150,12 @@ Compila bien pero se ve mal.
 - **Causa**: usar posiciones de espacio de render directamente — el origen se mueve con el jugador
 - **Corrección**: usa `bloxdWorldPosition(position)` para los efectos dependientes del mundo ([Coordenadas](recipes/coordinates.md)); nota los límites de precisión de f32 lejos del origen
 
-### Los patrones en la superficie del agua se desalinean en caras giradas
+### Patrones de agua desalineados en caras giradas
 
 - **Causa**: `bloxdTexel` aplica la `textureRotation` propia del fragmento a tu uv ([la sutileza de la rotación](api/texture-api.md#la-sutileza-de-la-rotación--un-sampler-neutral))
 - **Corrección**: prerrota con el ayudante `texelNeutral`
 
-### El brillo de encantamiento / el destello de daño desaparecieron
+### Faltan los efectos de encantamiento o de daño
 
 - **Causa**: iluminación propia reconstruida sin pasar `enchantColour` / `overlayColour`
 - **Corrección**: pásalos o usa `bloxdLitColour()` ([Efectos de encantamiento](recipes/enchant-effects.md))
@@ -5141,34 +5177,44 @@ Compila bien pero se ve mal.
 
 Problemas en torno a `bloxdTextureId*` / `bloxdTexel`. Busca los nombres disponibles en el [catálogo de texturas](api/texture-catalog.md).
 
-### "There's no texture called X. Did you mean bloxdTextureIdY?"
+### Nombre de textura desconocido
+
+> `There's no texture called X. Did you mean bloxdTextureIdY?`
 
 - **Causa**: una errata; el validador tiene **sugerencias Levenshtein** (umbral `max(2, floor(len/4)) + 1`)
 - **Corrección**: acepta la sugerencia; contrasta con el [catálogo](api/texture-catalog.md)
 - **Prevención**: copia y pega los nombres del catálogo
 
-### "...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates."
+### Nombres de fotogramas animados
+
+> `...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates.`
 
 - **Causa**: escribir un **número de fotograma** en una textura animada (`lava0` etc.)
 - **Corrección**: usa el nombre base — el muestreo devuelve automáticamente el fotograma actual
 - **Prevención**: nunca escribas sufijos de fotograma para las 43 familias de animación ([nombrado](api/texture-api.md#reglas-de-grafía-y-libertad-de-nombrado))
 
-### "...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ..."
+### Nombres de texturas giradas
+
+> `...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ...`
 
 - **Causa**: escribir la grafía de copia girada de una familia de rotación (`[rot[N`)
 - **Corrección**: usa el nombre raíz — `bloxdTexel` reaplica la rotación
 
-### "...could name X and Y, which differ only by case or underscores, so it can't be used."
+### Identificadores de textura ambiguos
+
+> `...could name X and Y, which differ only by case or underscores, so it can't be used.`
 
 - **Causa**: el plegado insensible a mayúsculas/guiones bajos dejó el nombre **ambiguo**
 - **Corrección**: desambigua la grafía
 
-### "bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?"
+### Nombre de constante no válido
+
+> `bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?`
 
 - **Causa**: errata en el prefijo (p. ej. `bloxdTextureID`, `bloxdtextureid`)
 - **Corrección**: empieza los nombres exactamente por `bloxdTextureId`
 
-### "Case and underscores are not distinguished" — ¿cómo conviven ambas reglas?
+### Mayúsculas, minúsculas y guiones bajos
 
 La resolución de nombres pliega mayúsculas y `_`, así que `bloxdTextureId_grass_top` y `bloxdTextureIdGrassTop` se resuelven a **la misma** constante. Solo cuando el plegado deja múltiples candidatos se dispara el error dedicado de ambigüedad ([reglas de nombrado](api/texture-api.md#reglas-de-grafía-y-libertad-de-nombrado)).
 
@@ -5181,7 +5227,9 @@ La resolución de nombres pliega mayúsculas y `_`, así que `bloxdTextureId_gra
 
 - **Límite**: la API de shader packs solo **lee** el atlas; añadir texturas es tarea del sistema de paquetes de texturas ([combinaciones](guides/combinations.md))
 
-### "Packs can't use X: the engine binds every texture and sampler..."
+### Restricciones de acceso a texturas
+
+> `Packs can't use X: the engine binds every texture and sampler...`
 
 - **Causa**: declarar tipos `texture_*` / `sampler` directamente
 - **Corrección**: pasa por `bloxdTexel()` ([Restricciones](api/restrictions.md))
@@ -5215,7 +5263,7 @@ Problemas de brillo, sombra y niebla.
 
 ### Noche demasiado oscura
 
-- **Corrección**: garantiza un ambiente mínimo; con un `bloxdSunDirection()` cero la dirección lunar real es desconocida, así que usa ambiente azul pseudo ([la receta nocturna](recipes/lighting.md)). La dirección lunar en sí es `-bloxdSunDirection()` (solo mundos con ciclo día-noche)
+- **Solución**: Mantén un nivel mínimo de luz ambiental. Cuando `bloxdSunDirection()` es cero, no se conoce la dirección real de la luna; usa entonces una luz ambiental azul tenue como alternativa visual ([receta nocturna](recipes/lighting.md)). En mundos con ciclo día/noche, puedes obtener la dirección de la luz lunar con `-bloxdSunDirection()`.
 
 ### El día se quema
 
@@ -5235,7 +5283,9 @@ Problemas de brillo, sombra y niebla.
 - **Causa**: entradas solo de iluminación (`blockLight` etc.) usadas sin guarda. v5 no tiene `#ifdef BLOXD_LIGHTING` — ramifica en el **`bloxdLit()` de ejecución**
 - **Corrección**: retorno anticipado `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` ([Iluminación](api/lighting.md#bloxdlit--la-compuerta))
 
-### "LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk"
+### Desbordamiento de la cola de LightEngine
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
 
 - **Causa**: las regiones densas de bloques brillantes desbordan la cola de semillas de luz y el cómputo de luz del chunk se corta. **No lo causa el paquete**, pero los huecos de luz cerca de cúmulos brillantes se rastrean a esto
 - **Corrección**: reparte las fuentes de luz en el mundo
@@ -5318,7 +5368,7 @@ Problemas en torno a los nuevos hooks de Model de v5.
 
 Problemas de velocidad y sus soluciones.
 
-### La comprobación en el dispositivo nunca termina y descarta el paquete
+### La comprobación del dispositivo se queda bloqueada
 
 - **Causa**: la comprobación tiene un **tiempo límite forzado de 60 segundos** (el exceso se trata como `skipped`) — común en dispositivos de gama baja y mundos pesados
 - **Corrección**: reduce el trabajo pesado de vértices y los bucles complejos, y reintenta
@@ -5381,7 +5431,7 @@ El juego actual solo acepta `apiVersion: 5`; los paquetes antiguos se desactivan
 
 #### P. ¿Cambiará la API de nuevo?
 
-Las interioridades del motor pueden cambiar con las actualizaciones — las páginas que dependen de la estructura interna están organizadas bajo la categoría Interior del motor e investigación. Los paquetes guardados se revalidan automáticamente cuando cambian la cabecera o el registro ([Compatibilidad](api/compatibility.md#revalidación-de-packs-guardados)).
+Las interioridades del motor pueden cambiar con las actualizaciones — las páginas que dependen de la estructura interna están organizadas bajo la categoría Funcionamiento interno del motor. Los paquetes guardados se revalidan automáticamente cuando cambian la cabecera o el registro ([Compatibilidad](api/compatibility.md#revalidación-de-packs-guardados)).
 
 #### P. ¿Y las distribuciones de «shader cinematográfico»?
 
@@ -5400,23 +5450,23 @@ Una distribución comunitaria de «cinematic shader» que analizamos resultó se
 
 ---
 
-## Interior del motor e investigación
-Esta categoría explica el funcionamiento interno del motor y puede ayudar a comprender cómo se ejecutan los shader packs. Estos detalles de implementación pueden cambiar; para las reglas de uso estables y las API disponibles, consulta la [Referencia de API](api/).
+## Funcionamiento interno del motor
+Esta categoría describe cómo funciona el motor y ayuda a comprender la ejecución de los shader packs. Estos detalles de implementación pueden cambiar; para las reglas de uso estables y las API disponibles, consulta la [Referencia de API](api/).
 
-### Mapa
+### Contenido
 
 | Página | Contenido |
 |---|---|
 | [Canalización de renderizado](internals/rendering-pipeline.md) | posición del alphaTest, montaje de 2 luces, realidad del uniform, greedy meshing |
 | [Invocación de hooks](internals/hook-invocation.md) | cómo se empalman los hooks en el WGSL del motor |
 | [Encabezado del motor](internals/engine-header.md) | Declaraciones WGSL que se añaden a los shader packs |
-| [Validación de sombreadores](internals/shader-validation.md) | internas del analizador, la tabla de firmas, HEADER_VERSION |
+| [Validación de sombreadores](internals/shader-validation.md) | funcionamiento interno del analizador, la tabla de firmas, HEADER_VERSION |
 | [Compilación de WGSL](internals/wgsl-compilation.md) | la compilación real de etapa 2 y los stubs de validación |
 | [Identificadores reservados](internals/reserved-identifiers.md) | los 46 símbolos `bloxdSp*` |
 | [Internas de iluminación](internals/lighting-internals.md) | estructura de blockLight / heldLight |
-| [Internas de niebla](internals/fog-internals.md) | solo lineal, la banda de gradiente de 32 bloques |
-| [Muestreo de texturas](internals/texture-sampling.md) | el codegen de texturas de 3 variantes |
-| [Registro de texturas](internals/texture-registry.md) | Resolución de nombres y nombres de animación y rotación |
+| [Internas de niebla](internals/fog-internals.md) | solo lineal, la franja de atenuación de 32 bloques |
+| [Muestreo de texturas](internals/texture-sampling.md) | la generación de código de texturas de 3 variantes |
+| [Registro de texturas](internals/texture-registry.md) | Resolución de nombres y nombres de animación y orientación |
 | [Renderizado de modelos](internals/model-rendering.md) | el programa Model de v5 |
 | [Datos del motor](internals/engine-data.md) | Funciones de API v5 y límites de los packs |
 | [Factores de prueba](internals/testing-factors.md) | qué ajustes de mundo/jugador cambian los valores visibles para los paquetes |
@@ -5442,7 +5492,7 @@ Los detalles internos no constituyen un contrato de API estable. Al crear packs,
 - Los finos dameros en bordes de chunk al cargar son el fundido de chunk por dither Bayer 4×4 en espacio de pantalla del motor, no bugs del paquete (desactivable por el ajuste gráfico `chunkFadeIn`)
 - **`mod` es palabra reservada**: rechazado con `pack.wgsl:3 'mod' is a reserved word in WGSL.` Escribe restos con el operador `%`
 
-### R-C. Disolución por dither Bayer — out.alpha controla discard
+### R-C. Disolución con dither Bayer
 
 Reproduce la **misma tabla Bayer 4×4** que el motor usa en fundidos de chunk, disolviendo cutouts desde bloques bajos hacia arriba. discard se activa en materiales alphaTest (hierba, hojas); en líquidos es transparencia de mezcla.
 
@@ -5485,7 +5535,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### R-D. Fundido de agua cercana a cámara — el alpha líquido despeja la vista
+### R-D. Fundido de agua cerca de la cámara
 
 El `out.alpha` del hook líquido alimenta la mezcla directamente. Despeja solo la superficie bajo la cámara para asegurar la vista al bucear o con cámara sobre el agua.
 
@@ -6091,7 +6141,7 @@ Nota: `bloxdFragmentBlockPosition` ha salido de la generación de la cabecera, p
 
 ### Resolución y diagnóstico de nombres de textura
 
-La resolución `bloxdTextureId*` tiene una ruta dedicada ([los mensajes](api/texture-api.md#errores-de-resolución-de-nombres-literales-del-validador)):
+La resolución `bloxdTextureId*` tiene una ruta dedicada ([los mensajes](api/texture-api.md#errores-al-resolver-nombres)):
 
 - **plegado**: división por no alfanuméricos, CamelCase, prefijo `bloxdTextureId`; la coincidencia inversa no distingue mayúsculas ni guiones bajos
 - **sugerencias de grafía** (nuevo en v5): los nombres sin coincidencia reciben propuestas Levenshtein con umbral `max(2, floor(len/4)) + 1`
@@ -6505,30 +6555,30 @@ Antes de distribuir un pack, pruébalo en el juego de destino y confirma que fun
 ## El sol y la luna
 > API objetivo: 5 · Tipo: referencia técnica
 
-La fuente de `bloxdSunDirection()` es un búfer de dirección solar reescrito solo cuando cambia el tipo de skybox — el criterio no es "si el cielo tiene sol" sino **"si el skybox es tipo tierra"**.
+`bloxdSunDirection()` lee un búfer con la dirección del sol, que solo se actualiza cuando cambia el tipo de skybox. La condición decisiva no es si el cielo muestra un sol, sino **si el skybox es de tipo `earth`**.
 
 | Skybox | `bloxdSunDirection()` |
 |---|---|
-| `default` (cielo procedural) | No cero (defectos abajo) |
+| `default` (cielo procedural) | Distinto de cero (valor predeterminado más abajo) |
 | `gloomy` / `interstellar` / `space_*` (texturas cubo) | **Siempre (0,0,0)** |
 
-**La luna está siempre en `-bloxdSunDirection()`** (el motor calcula la posición lunar como el opuesto exacto del sol). La noche se juzga por altura solar — hay luna arriba cuando `bloxdSunDirection().y < 0` (sol bajo el horizonte). Pero en mundos por defecto el sol está estático y la luna también — solo los mundos con ciclo día/noche la ven moverse.
+Cuando `bloxdSunDirection()` devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()` (el motor la sitúa justo en sentido opuesto al sol). Si devuelve cero, esta función no permite conocer la dirección real de la luna. La noche se determina por la altura del sol: la luna está sobre el horizonte cuando `bloxdSunDirection().y < 0` (el sol está bajo el horizonte). En los mundos predeterminados el sol es estático, por lo que la luna también lo es; solo se mueve en mundos que implementan un ciclo día/noche.
 
-La dirección solar por defecto ronda `(-0.56, 0.81, -0.18)` (vector unitario de inclination = −0.2 / azimuth = 0.55, estático). Referencia práctica para predecir direcciones de brillo al probar paquetes de distribución.
+La dirección solar por defecto ronda `(-0.56, 0.81, -0.18)` (vector unitario de `inclination` = −0.2 / `azimuth` = 0.55, estático). Referencia útil para estimar la dirección de los reflejos al probar packs.
 
-Los ciclos día/noche no están integrados en el motor — inclination es un número estático que los mundos con día móvil actualizan lado juego. `bloxdSunDirection()` sigue cada actualización.
+El motor no incorpora un ciclo día/noche. `inclination` permanece estático; los mundos que implementan un ciclo dinámico actualizan ese valor desde la lógica del juego. `bloxdSunDirection()` refleja cada actualización.
 
-Las luces direccionales del terreno son solo 2 lámparas creadas al arrancar escena, de **dirección e intensidad fijas, sin cambio día/noche**. En corto: **ningún factor de brillo del terreno depende del tiempo. Los "looks" día/noche vienen solo del skybox y bloxdSunDirection()**, así que los paquetes que oscurecen de noche deben estimar la franja horaria desde bloxdSunDirection() (la técnica `sunPresent` de [Diseñar looks nocturnos](guides/night.md)).
+La iluminación direccional del terreno se limita a dos fuentes creadas al iniciar la escena. Su **dirección e intensidad permanecen constantes tanto de día como de noche**. En otras palabras, la iluminación del terreno no cambia con la hora; la apariencia diurna o nocturna depende únicamente del skybox y de `bloxdSunDirection()`. Por eso, los packs que oscurecen el terreno por la noche deben estimar la hora a partir de `bloxdSunDirection()`, como en la técnica `sunPresent` de [Diseñar looks nocturnos](guides/night.md).
 
-### R-A. Luz lunar direccional — moonDir = −bloxdSunDirection()
+### R-A. Luz de luna
 
-Añade Lambert blanco-azulado y especular débil solo mientras la luna está arriba. `moonUp` es 0 en mundos de sol estático por defecto: allí no pasa nada — **luz lunar que solo se activa en mundos con ciclo día/noche, luego segura**.
+Añade Lambert blanco-azulado y especular débil solo mientras la luna está arriba. `moonUp` es 0 en mundos de sol estático por defecto: allí no pasa nada — **luz lunar que solo se activa en mundos con ciclo día/noche, por lo que solo se activa en mundos con ciclo día/noche**.
 
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     var out = bloxdDefaultLight(s, l);
     if (bloxdLit()) {
-        // la luna está siempre exactamente opuesta al sol; auto-off diurno vía moonDir.y < 0
+        // La luna está opuesta al sol solo cuando el vector de dirección solar no es cero.
         let moonDir = -bloxdSunDirection();
         let moonUp  = smoothstep(0.0, 0.15, moonDir.y);
         if (moonUp > 0.0) {
@@ -6632,11 +6682,11 @@ Después aplica v3 → v4 → v5 en orden ([el camino rápido](history/index.md#
 > Versión: 2 · Estado: histórico (guía de migración de v1 a v2)
 
 
-### 31. Destino de los paquetes v1 (conclusión primero)
+### 31. Compatibilidad con paquetes v1
 
 El juego exige que el `apiVersion` del manifiesto **coincida estrictamente con 2**. Cargar un paquete v1 se rechaza con `This pack is for shader pack API version 1. Bloxd supports version 2.` (clave i18n `shaderPack:loadWrongApiVersion`). **No hay soporte paralelo v1/v2**. El motor también re-verifica el `validation.headerVersion` de paquetes guardados (hash del texto completo de la cabecera): el mecanismo que marca paquetes guardados "a re-verificar" en actualizaciones del motor es igual que en v1.
 
-### 32. Renombrado total de identificadores (tabla de correspondencia)
+### 32. Renombrado de identificadores
 
 v2 unifica el nombrado con guiones bajos a camelCase. **Los nombres viejos son totalmente inutilizables.**
 
@@ -6674,7 +6724,7 @@ En v1, `time` / `eyePosition` / `sunDirection` / `originOffset` eran campos de s
 | `s.position + vec3f(...)` para conversión a coordenadas de mundo | `bloxdWorldPosition(s.position)` |
 | `vec3i(floor(pos - normal*0.5)) + originOffset` | `bloxdFaceBlock(pos, normal)` |
 
-### 34. Novedad ①: `blockId` (sombreado por bloque)
+### 34. Sombreado por bloque con blockId
 
 Los tres structs `BloxdVertexIn` / `BloxdSurfaceIn` / `BloxdLightIn` ganan `blockId: u32`. Es el **ID del bloque dueño** (0–65535), uniforme en toda la cara (pasado con `@interpolate(flat)`). Úsalo para identificar tipos de bloque sin depender del color de textura. Pero la tabla ID-tipo vive dentro del motor y es invisible desde paquetes: **qué ID es qué bloque se puede medir en el mundo o consultar en la referencia de abajo**. Internamente este ID viaja cocinado en el alfa del color de vértice (8 bits bajos) y en la w de la normal (8 bits altos) — 16 bits en total, de ahí el tope de 65535. El sistema blockId en sí se activa solo mientras existe un paquete de sombreadores activo (sin paquete los cables guardan sus objetivos de relleno, pero dentro de las definiciones de struct de la Parte II esta diferencia es inobservable).
 
@@ -6712,7 +6762,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 35. Novedad ②: `BLOXD_SCENE_DEPTH` y `bloxdOpaqueBehind()` (la principal)
+### 35. Acceso a la profundidad de escena
 
 El acceso a profundidad, estructuralmente imposible en v1, se desbloquea **solo para programas liquid**. Sin color, pero **la geometría — distancia y posición de la cara opaca trasera — está disponible**. El uso típico es calcular color de absorción desde el grosor de agua medido.
 
@@ -6772,7 +6822,7 @@ Aplicaciones: absorción/dispersión por grosor, proyección de ondas tipo cáus
 9. (Opcional) Gestiona niebla desde `litColour` / añade absorción por grosor con `bloxdOpaqueBehind()` / estilizado por bloque con `blockId`
 10. **Valida también la segunda etapa (Tint del navegador)** — pon paréntesis en expresiones con `^` `&` `|` `<<` `>>` sobre todo. Hay código que pasa la validación estática y el navegador lo rechaza (§38)
 
-### 38. Segunda etapa de validación — el compilador WGSL del navegador es más estricto que el analizador interno
+### 38. Validación WGSL en el navegador
 
 La validación de paquetes en el juego tiene **2 etapas**. La primera etapa es la validación estática (analizador JS interno del motor. Revisa reglas propias de paquetes como firmas de hook, sintaxis prohibida, uso de sceneDepth), y la segunda etapa es la validación de navegador (compila stubs incluidos en el resultado de compilación con una implementación WebGPU real, remapeando errores a las líneas del archivo fuente del paquete para mostrarlos. El «Saved, but it won't run until you fix these errors» de la UI es esta etapa). Un sufijo como `(only in terrain)` al final de un error es «la clase de program de la variante donde ocurrió ese error».
 
@@ -6807,17 +6857,17 @@ Esta página es una guía histórica para migrar packs de API v2 a v3. Para pasa
 
 Las Partes I–VII de esta guía siguen escritas sobre la base v2. Esta guía reúne, en el mismo orden que [la guía de migración v2](history/v2.md), los puntos de migración de v2 → v3 y las nuevas funciones de v3. La conversión es en su mayoría mecánica (§47), pero solo un cambio altera realmente el comportamiento — la luz predeterminada ahora atenúa la emisión con la niebla (§43) — y `blockId` se sustituye por completo por `blockFlags` (§42), así que verifica siempre con una compilación en el juego antes de distribuir.
 Novedad en esta revisión: las secciones **§49–§54** van más allá de la migración y entran en interioridades del motor restauradas del build de producción — cómo invoca realmente el renderizador Lite tus hooks, la función de niebla real de cuatro modos, la implementación exacta de `bloxdOpaqueBehind()`, la ruta completa de entrega de blockFlags desde el registro del bloque hasta tu hook, y el pipeline de validación con su hash de cabecera medido. Son los hechos documentados públicamente más profundos sobre el sistema de paquetes hasta la fecha, y resuelven varias preguntas que otras guías todavía listan como abiertas.
-### 40. Destino de los paquetes v2 (conclusión primero)
+### 40. Compatibilidad con paquetes v2
 El build exige que el `apiVersion` del manifiesto **coincida exactamente con 3**, y **no hay soporte paralelo de v2/v3**. Un paquete v2 se rechaza al cargar con los mensajes de «versión de API incorrecta» (claves i18n, texto de marcador):
 > `loadWrongApiVersion`: "This pack is for shader pack API version {{packVersion}}. Bloxd supports version {{version}}."
 > `statusWrongApiVersion`: "This shader pack is for API version {{packVersion}}, so it won't run. Load a version {{version}} pack to replace it."
 Los paquetes guardados conservan el ciclo de vida de v2 ([la guía de migración v2](history/v2.md) §31): cada build hashea su cabecera del motor, las actualizaciones del motor marcan automáticamente los paquetes guardados como «necesita revisión», y un paquete guardado cuyo `apiVersion` sea cualquier versión distinta de la actual se marca como no ejecutable (con el mensaje de estado de arriba que apunta al reemplazo) en lugar de dar error.
-### 41. pack.json y el búfer uniform (lo que no cambia)
+### 41. pack.json y búfer uniform
 - Los campos obligatorios del manifiesto no cambian: `{ apiVersion, name, author }`.
 - Los límites del cargador no cambian: zip de 32 MB / 1024 entradas / 256 archivos `.wgsl` / 256 KB de código total / 64 KB de manifiesto.
 - El bloque uniform del motor no cambia de forma: `@group(3) @binding(0)`, 64 B, con — en orden de declaración — el tiempo, el desplazamiento de render, la dirección del sol y la posición del ojo. El diseño se registra con `minBindingSize: 64`, y la disposición exacta de campos es `seconds: f32` @ byte 0, `renderOffset: vec3i` @ 16, `sunDirection: vec3f` @ 32, `eyePosition: vec3f` @ 48. Dos nombres de campo internos cambiaron: `time` → `seconds`, `originOffset` → `renderOffset`. El **diseño de bytes es idéntico al de v2**, y de todos modos nada cambia para el código del paquete, porque los paquetes no pueden nombrar el uniform directamente (la cabecera del motor lo marca como proporcionado por el motor y de solo lectura, «which packs can't name»); sigue usando las funciones de cabecera `bloxdSeconds()` / `bloxdRenderOffset()`.
 - El grupo 3 del paquete ganó un segundo ocupante documentado: `@group(3) @binding(1)` es la textura de profundidad de escena que lee `bloxdOpaqueBehind()` (implementación completa en §51). El uniform de 64 B permanece en el binding 0; los paquetes siguen sin poder nombrar ninguno de los dos bindings.
-### 42. blockId pasa a blockFlags: materiales por bloque como bits (lo principal)
+### 42. De blockId a blockFlags
 En las tres estructuras de entrada de hooks (`BloxdVertexIn` / `BloxdSurfaceIn` / `BloxdLightIn`), el campo v2 `blockId: u32` se **sustituye** por `blockFlags: u32`. Texto del motor sobre el campo: *«What kind of block this face is: `bloxdBlockFlag*` bits, the same across the face.»* El motor ahora entrega los datos de material en sí, así que la forma v2 de adivinar materiales a partir de rangos de ids numéricos o de mantener tablas de ids en el mundo ([la guía de migración v2](history/v2.md) §34) ya no es necesaria.
 Los bits se exponen como constantes con nombre:
 ```wgsl
@@ -6839,7 +6889,7 @@ const bloxdBlockFlagRock: u32 = 32;
 | 32 | `bloxdBlockFlagRock` | Piedra y sus variantes, andesita, diorita, granito, grava, minerales, arenisca, `Rocky Dirt`, bedrock, obsidiana y magma. |
 Un bloque compuesto de varios materiales lleva **cada** flag que corresponda (el ejemplo del propio motor: la arenisca es arena y roca, así que recibe ambos). Las hojas son vegetación pero no tierra; los bloques de hierba son vegetación y tierra a la vez.
 Los flags de vegetación / tierra / arena / roca se asignan a partir del **nombre visible** registrado del bloque (opaco / emisivo vienen en cambio de los datos de opacidad y emisión del propio motor): los nombres que terminan en `Leaves`, o `Grass Block`, son vegetación; los nombres `Dirt` / `Soil` (y todo `Grass Block`) son tierra; exactamente `Sand` y `Red Sand`, más cualquier nombre que contenga `Sandstone`, son arena; los nombres que contengan `Stone` / `Andesite` / `Diorite` / `Granite`, cualquier `Ore`, más Yellowstone, Gravel, Bedrock, Obsidian, Magma, Rocky Dirt (y arenisca) son roca.
-#### Las reglas exactas de nombres (deriva los flags de cualquier bloque tú mismo)
+#### Reglas para nombrar identificadores
 Los cuatro bits de material provienen de un clasificador fijo sobre el nombre visible registrado del bloque. Primero se eliminan los nombres de variante (todo lo que va tras `|`), así que las variantes heredan los flags del bloque base. Después:
 | Bit | Regla (evaluada sobre el nombre sin variante) |
 |---|---|
@@ -6859,7 +6909,7 @@ fn bloxdTerrainSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 Efecto sobre las recetas de v2: el array de 22 ids de hojas de R-H ([la guía de migración v2](history/v2.md) §34) se reduce a `(blockFlags & bloxdBlockFlagVegetation) != 0`. La referencia de id ↔ nombre de bloque en [Bloxd-Entries-Data](https://github.com/imu31465/Bloxd-Entries-Data) sigue siendo útil para fines ajenos a los sombreadores, pero ya no necesita búsquedas en el mundo para el estilo de materiales.
-#### Hojas sin la hierba (la pregunta que todos hacen)
+#### Hojas sin hierba
 `vegetation` por sí solo coincide con las hojas **y** con la hierba de los bloques de hierba, que además llevan `dirt`. Excluye dirt para afectar solo a las hojas — el discriminador que detallan las propias notas de campo del motor:
 ```wgsl
 // Solo hojas: vegetación sin tierra. Los bloques de hierba son vegetación Y tierra.
@@ -6873,7 +6923,7 @@ let isGrassBlock = (blockFlags & bloxdBlockFlagVegetation) != 0u
 los mismos 22 que midió el array de ids de R-H en v2); `vegetation && dirt` coincide exactamente
 con los 8 bloques de hierba. No hay excepciones en ninguna dirección — recuentos del registro a fecha de ese build; los bloques nuevos hacen crecer las cifras sin cambiar la regla. Combínalo con `vertex.normal`
 (arriba/abajo) para elegir caras, por ejemplo solo las caras superiores de los bloques de hierba.
-### 43. Renombrados de funciones y cambios semánticos
+### 43. Cambios de nombre y comportamiento
 | v2 | v3 | Notas |
 |---|---|---|
 | `bloxdTime()` | `bloxdSeconds()` | Segundos desde que se cargó la página (nota de precisión f32 abajo) |
@@ -6894,14 +6944,14 @@ con los 8 bloques de hierba. No hay excepciones en ninguna dirección — recuen
   out.colour = bloxdApplyFog(light.litColour + surface.emission, light);
   ```
 - **Sin cambios de nombre ni de significado**: `bloxdEyePosition()`, `bloxdSunDirection()`, `bloxdFaceBlock()`, `bloxdApplyFog()`, `bloxdWorldPosition()`.
-### 44. Nuevas constantes de cabecera: `bloxdPi` y `bloxdTau`
+### 44. Nuevas constantes de cabecera
 ```wgsl
 // Media vuelta y una vuelta completa, en radianes.
 const bloxdPi: f32 = 3.1415926535898;
 const bloxdTau: f32 = 6.2831853071796;
 ```
 Son útiles tanto para trucos de trigonometría como porque los paquetes ya no necesitan escribir π a mano. Ojo con la reutilización de nombres: una constante local del paquete con el mismo nombre ahora choca con la comprobación de identificadores duplicados de la cabecera — elimina o renombra cualquier redeclaración de `bloxdPi` / `bloxdTau` en tu código.
-### 45. La plantilla de seis hooks (hooks de líquido mostrados oficialmente)
+### 45. Plantilla de seis hooks
 El texto de paquete predeterminado publicado con el build ahora incluye **los seis hooks** — terreno / líquido × vértice / superficie / luz — y cada uno devuelve su valor predeterminado del motor. Los comentarios del motor lo presentan así: *«Every hook returns its engine default. Copy a hook and change its output to start a shader pack.»*
 ```wgsl
 // Cada hook devuelve su valor predeterminado del motor. Copia un hook y cambia
@@ -6935,7 +6985,7 @@ fn bloxdLiquidLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - Los comentarios de los hooks enuncian directamente las reglas de líquido: **el agua necesita el trío; elimínalo y el agua reutiliza tus hooks de terreno** (el comportamiento de reserva conocido de v2, [la guía de migración v2](history/v2.md) §36, ahora escrito en la propia plantilla).
 - `bloxdLiquidVertex` está dentro de la misma guardia `#ifndef BLOXD_STRICT` que `bloxdTerrainVertex` — sin guardia, desactivaría todo el paquete en juegos estrictos igual que hacen los efectos de vértice del lado del terreno.
 - Los nombres de la plantilla son ahora los nombres completos de parámetro `vertex` / `surface` / `light` (la plantilla de v2 usaba los cortos `v` / `s` / `l`). Los nombres de parámetro de tu propio código son libres — solo importan las firmas.
-### 46. Matriz de variantes: el eje de programa y los cambios de macros
+### 46. Matriz de variantes
 Las variantes se generan sobre una matriz de **estricto × iluminación × programa** — las mismas 8 combinaciones que en v2, pero con terreno / líquido ahora como un eje explícito de la matriz. Los nombres de variante lo deletrean como `allow|strict · unlit|lit · terrain|liquid`, y se muestran en la interfaz como ``terrain`` / `liquid`, `strict` / `non-strict`, `lighting on` / `lighting off` (y las pantallas de error pueden añadir «(only in {{variants}})»).
 | Macro | Definida en |
 |---|---|
@@ -6988,7 +7038,7 @@ El conjunto de cambios de v4 en una pantalla:
 | Juegos estrictos | política + guardias documentadas | ahora **impuestas por el validador incluido** con diagnósticos exactos (§60) |
 | Todo lo demás | — | congelado: 6 hooks, bits de `blockFlags`, diseño del uniform, límites del cargador, matriz de variantes, bindings de `@group(3)` del paquete |
 La conversión desde v3 es mecánica (§61) salvo por una trampa silenciosa: si portas todo pero ignoras la inversión de `fogAlpha`, tu código dependiente de niebla corre con la niebla invertida y *compila bien*. Como siempre, verifica con una compilación en el juego antes de distribuir.
-### 55. Destino de los paquetes v3 (conclusión primero)
+### 55. Compatibilidad con paquetes v3
 **Todo paquete v3 — incluido todo paquete distribuido como v3 — falla ahora en producción exactamente al cargar.** El cargador compara `manifest.apiVersion !== 4` con el `!==` estricto de JavaScript, así que la comparación es exacta en tipo y valor: el JSON debe llevar el *número* `4`. Una cadena `"4"` falla y se informa con su grafía JSON (`{{packVersion}}` pasa por `JSON.stringify`, así que la pantalla de ajustes muestra `This pack is for shader pack API version "4"...` con comillas — un indicio útil de que escribiste una cadena).
 Los dos mensajes de carga, verbatim del diccionario i18n activo:
 > `This pack is for shader pack API version {{packVersion}}. Bloxd supports version {{version}}.` — la clave está presente pero no es igual a 4.
@@ -7000,7 +7050,7 @@ Las reglas de manifiesto en torno a `apiVersion` no cambian en lo demás y convi
 - `name` es obligatorio, una cadena, y no vacío tras recortar.
 - `author` es opcional, pero si está debe ser una cadena — el `null` explícito se rechaza (`pack.json's "author" must be a string.`).
 - Todo lo demás del manifiesto lo ignora el cargador.
-### 56. pack.json y el búfer uniform (lo que no cambia)
+### 56. pack.json y búfer uniform
 | Límite | Valor | Mensaje al superarlo |
 |---|---|---|
 | Archivos `.wgsl` por paquete | 256 | `The pack has more than 256 .wgsl files.` |
@@ -7046,9 +7096,11 @@ fn bloxdLiquidLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return bloxdDefaultLight(surface, light);
 }
 ```
-### 57. La API de texturas: `bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` (lo principal)
+### 57. API de texturas
 Los paquetes v3 podían leer el *color* de una cara pero no su *textura*. v4 abre el propio atlas de texturas de bloques: tres funciones nuevas del motor, una familia de constantes con nombre y cuatro campos nuevos de entrada (§58). El resumen de una línea de la propia cabecera del motor sobre la novedad: *«This face's texture. Compare with `bloxdTextureId*`.»*
-#### 57.1 `bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f`
+#### 57.1 `bloxdTexel`
+
+> `bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f`
 Muestrea el atlas de texturas de bloques **exactamente como lo hace el propio sampler del motor** — los mismos atlas `texture_2d_array<f32>`, el mismo `atlasSampler`, `textureSampleLevel` en `round(mipLevel)` — así que un texel que lees y el texel que el motor renderiza coinciden por construcción. Semántica, toda restaurada del WGSL generado (§63 tiene la fuente verbatim):
 - **`textureId == 0` devuelve `vec4f(1.0)`** — blanco. Ese es el id de «sin textura», y es también lo que llevan los cuatro campos de entrada cuando una cara no tiene textura, así que `bloxdTexel(surface.textureId, ...)` siempre es seguro de llamar.
 - **Las texturas animadas devuelven el fotograma actual, automáticamente.** El fotograma avanza con el reloj de animación del juego — no puedes congelarlo ni avanzarlo a pasos, y no lo necesitas: muestrear el id de una textura animada *es* muestrear su fotograma vivo (§63.3 para la matemática de fotogramas).
@@ -7213,7 +7265,7 @@ El comportamiento niebla-*distancia* no cambia — misma curva, mismos colores; 
 Un renombrado puro — el comentario de documentación del propio motor pasó de «el bloque de mundo al que la cara ... pertenece» a «identificar la posición de mundo del bloque», el cuerpo es idéntico byte a byte y los nombres de parámetro siguen siendo libres. La receta R4 y cada punto de llamada `bloxdFaceBlock(l.position, l.normal)` se porta con buscar-y-reemplazar.
 #### 59.3 `found` → `hit`
 `bloxdOpaqueBehind()` sigue devolviendo `BloxdOpaqueBehind`, sigue compilándose solo donde `BLOXD_SCENE_DEPTH` está definido (programas de líquido — §60.4), y su implementación no cambia aparte del nombre de campo. Porta `behind.found` → `behind.hit` y relee la semántica desde los comentarios de la cabecera v4: `position` y `distance` son `0` (no «sin significado») cuando `!hit`. R-E (absorción de agua) y compañía se portan mecánicamente.
-### 60. El contrato de juegos estrictos: hooks de vértice, `discard` y X-ray
+### 60. Restricciones de los juegos strict
 #### 60.1 Las dos reglas impuestas y sus diagnósticos exactos
 > `bloxdTerrainVertex moves terrain, which strict games prevent.`
 > `discard makes terrain see-through, which strict games prevent.`
@@ -7334,7 +7386,7 @@ El uniform del pack ocupa 80 bytes.
 
 El uniform se enlaza en `@group(3) @binding(0)`. Su `minBindingSize` es 80. Los otros bindings del grupo 3 son la textura de profundidad de escena para variantes Liquid y el búfer de almacenamiento `bloxdSpTextureLayers`.
 
-### 71. La reescritura de flags: `blockFlags` → `BloxdFlags` (lo principal)
+### 71. Cambios en el tipo de flags
 
 v4 identificaba una cara con un `blockFlags: u32` y seis constantes `bloxdBlockFlag*` (opaque 1, emissive 2, vegetation 4, dirt 8, sand 16, rock 32). v5 sustituye todo el mecanismo por una estructura de booleanos con nombre, citada verbatim de la cabecera activa:
 
@@ -7397,7 +7449,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 Nota lo que *no* cambió: los campos viven en el mismo lugar en las tres estructuras de entrada (`BloxdVertexIn`, `BloxdSurfaceIn`, `BloxdLightIn` — nombre de campo `flags`, tipo `BloxdFlags`), la semántica de los seis booleanos supervivientes es la semántica v4 con los mismos casos límite que la cabecera ahora deletrea («Rocky Dirt es también roca», «toda arenisca es también roca»), y varios flags siguen combinándose libremente («la arenisca es arena y roca», «posiblemente incluso ninguno»).
 
-### 72. Entradas nuevas: `localPosition`, el cuarteto de encantamiento y `overlayColour`
+### 72. Nuevos campos de entrada
 
 `BloxdVertexIn`, `BloxdSurfaceIn` y `BloxdLightIn` ganan todos los mismos miembros nuevos. De la cabecera, verbatim:
 
@@ -7427,7 +7479,7 @@ Y solo en `BloxdSurfaceIn` / `BloxdLightIn` (la estructura de vértice no los ne
 
 El viejo cuarteto (`textureId`, `textureRotation`, `uv`, `mipLevel`) se traslada intacto, con un comentario redactado de nuevo: v4 decía que `uv` eran «coordenadas de textura en bloques»; v5 dice «The texture spans 0-1. `fract(uv)` is drawn.» — el mismo campo, descrito desde el punto de vista de la textura: una tesela de textura abarca `0.0–1.0` de uv, y los pasos enteros de uv la teselan a lo largo de un muro repetido. No hace falta acción de porte salvo que escribieras a mano suposiciones sobre rangos multibloque.
 
-### 73. Salidas nuevas: `BloxdSurface` gana `enchantColour` y `overlayColour`
+### 73. Nuevos campos de salida
 
 La estructura de **salida** de superficie gana dos campos, verbatim:
 
@@ -7450,7 +7502,7 @@ Tu hook de superficie ahora posee el destello de encantamiento y el destello de 
 - **Amplificar `out.overlayColour.a`** hace el destello de daño más contundente sin tocar el color base; la mezcla ocurre en `bloxdLitColour` (§74), tras el sombreado, exactamente donde el motor lo ponía.
 - La nota sobre el orden de la emisión se traslada verbatim: la emisión se *suma tras la iluminación, antes de la niebla* — y los dos campos nuevos se *mezclan en `bloxdLitColour`*, que va *antes* de la emisión y la niebla. La cadena de salida completa, en orden: `colour` → mezcla de superposición → sombreado → mezcla de encantamiento → luz de mundo → `+ emission` → niebla.
 
-### 74. La receta de iluminación se hace pública: `bloxdLit()` y los tres ayudantes
+### 74. Funciones auxiliares de iluminación
 
 v4 cerraba la iluminación en tiempo de compilación: 8 variantes (`strict|allow` × `lit|unlit` × `terrain|liquid`), con `#ifdef BLOXD_LIGHTING` decidiendo si los hooks de luz corrían la ruta lit o unlit. v5 saca todo el eje de iluminación de la compilación:
 
@@ -7533,7 +7585,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-### 75. Eliminaciones: `bloxdFragmentBlockPosition()`, `bloxdBlockFlag*`, `bloxdSpLitColour`
+### 75. API eliminadas
 
 Tres cosas se van, y el validador lo dice por su nombre:
 

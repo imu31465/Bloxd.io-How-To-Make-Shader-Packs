@@ -1,8 +1,8 @@
 # API-Referenz
 
-Diese Seite dokumentiert die aktuelle API v5. Die maßgebliche Quelle für die API-Definitionen ist der Engine-Header, den die Engine jedem Pack automatisch voranstellt (den vollständigen Header findest du unter [Engine-Interna](../internals/engine-header.md)).
+Diese Seite dokumentiert die aktuelle API v5. Die maßgebliche Quelle für die API-Definitionen ist der Engine-Header, den die Engine jedem Pack automatisch voranstellt (den vollständigen Header findest du unter [Interne Abläufe der Engine](../internals/engine-header.md)).
 
-## Map
+## Übersicht
 
 | Seite | Inhalt |
 |---|---|
@@ -19,6 +19,6 @@ Diese Seite dokumentiert die aktuelle API v5. Die maßgebliche Quelle für die A
 | [Kompatibilität](compatibility.md) | Pakete alter Versionen, Re-Validierung gespeicherter Pakete |
 | [Texturkatalog](texture-catalog.md) | 1.018 verfügbare benannte Konstanten (durchsuchbar) |
 
-> API: 5 · Status: Analyzed (aus Engine-Header und Validator rekonstruiert)
+> Ziel-API: 5 · Status: Analyzed (aus Engine-Header und Validator rekonstruiert)
 
 Migration von v4? Siehe [Versionsgeschichte: v5](../history/v5.md).

@@ -44,7 +44,7 @@ Hinweis: `bloxdFragmentBlockPosition` ist aus der Header-Generierung verschwunde
 
 ## Texturnamen-Auflösung & Diagnosen
 
-Die `bloxdTextureId*`-Auflösung hat einen eigenen Pfad ([die Meldungen](../api/texture-api.md#fehler-der-namensauflösung-wortwörtlich-aus-dem-validator)):
+Die `bloxdTextureId*`-Auflösung hat einen eigenen Pfad ([die Meldungen](../api/texture-api.md#fehler-bei-der-namensauflösung)):
 
 - **Falten**: an Nicht-Alphanumerisches splitten, CamelCase, `bloxdTextureId`-Präfix; das Rückwärts-Matching ist Case-/Unterstrich-insensitiv
 - **Schreibweisen-Vorschläge** (neu in v5): nicht gematchte Namen bekommen Levenshtein-Vorschläge an der Schwelle `max(2, floor(len/4)) + 1`

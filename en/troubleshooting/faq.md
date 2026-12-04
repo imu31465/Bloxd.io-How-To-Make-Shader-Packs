@@ -30,7 +30,7 @@ The current game accepts only `apiVersion: 5`; older packs are silently deactiva
 
 ### Q. Will the API change again?
 
-Engine internals may change with updates — the pages that depend on internal structure are organized under the Engine Internals & Research category. Saved packs re-validate automatically when the header or registry changes ([Compatibility](../api/compatibility.md#saved-pack-revalidation)).
+Engine internals may change with updates — the pages that depend on internal structure are organized under the Engine Internals category. Saved packs re-validate automatically when the header or registry changes ([Compatibility](../api/compatibility.md#saved-pack-revalidation)).
 
 ### Q. What about "cinematic shader" distributions?
 

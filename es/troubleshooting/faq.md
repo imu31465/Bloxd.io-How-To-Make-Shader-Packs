@@ -30,7 +30,7 @@ El juego actual solo acepta `apiVersion: 5`; los paquetes antiguos se desactivan
 
 ### P. ¿Cambiará la API de nuevo?
 
-Las interioridades del motor pueden cambiar con las actualizaciones — las páginas que dependen de la estructura interna están organizadas bajo la categoría Interior del motor e investigación. Los paquetes guardados se revalidan automáticamente cuando cambian la cabecera o el registro ([Compatibilidad](../api/compatibility.md#revalidación-de-packs-guardados)).
+Las interioridades del motor pueden cambiar con las actualizaciones — las páginas que dependen de la estructura interna están organizadas bajo la categoría Funcionamiento interno del motor. Los paquetes guardados se revalidan automáticamente cuando cambian la cabecera o el registro ([Compatibilidad](../api/compatibility.md#revalidación-de-packs-guardados)).
 
 ### P. ¿Y las distribuciones de «shader cinematográfico»?
 

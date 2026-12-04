@@ -62,4 +62,4 @@
 
 ## 관련 문서
 
-- [문제 해결: 컴파일](../troubleshooting/compilation.md) · [엔진 내부와 연구: 셰이더 검증](../internals/shader-validation.md)
+- [문제 해결: 컴파일](../troubleshooting/compilation.md) · [엔진 내부: 셰이더 검증](../internals/shader-validation.md)

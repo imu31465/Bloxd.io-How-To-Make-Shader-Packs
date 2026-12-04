@@ -16,7 +16,7 @@ Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Lo
 |---|---|---|
 | **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | Todos los bloques salvo el agua y los modelos de bloque |
 | **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | El agua |
-| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), ítems, jugadores, mobs, NPC, armaduras, cosmética |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), objetos, jugadores, mobs, NPC, armaduras y objetos cosméticos |
 | **Sky** | `bloxdSkyLight` | El cielo terrestre (los skyboxes y el sol, la luna y las estrellas no tienen hook) |
 
 - **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](../api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; sombrear el cielo y dibujar nubes ([el hook de cielo](hooks.md)); añadir detalle procedural con las funciones de ruido; animar vértices (solo juegos allow)
@@ -25,7 +25,7 @@ Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Lo
 
 ## Modos strict y allow
 
-Cada juego tiene una política de shader packs (`shaderPackPolicy`), y **la mayoría de los juegos corre en modo strict** (sin animación de vértices, sin `discard`). Los paquetes para distribución general deben funcionar en modo strict. Ver [Variantes](variants.md) y la [referencia de política](../internals/policy.md).
+Cada juego tiene una política de shader packs (`shaderPackPolicy`), y **la mayoría de los juegos funciona en modo strict** (sin animación de vértices, sin `discard`). Los paquetes para distribución general deben funcionar en modo strict. Ver [Variantes](variants.md) y la [referencia de política](../internals/policy.md).
 
 ## Supuestos de esta documentación
 

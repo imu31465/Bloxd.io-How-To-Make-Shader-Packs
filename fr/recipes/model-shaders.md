@@ -142,7 +142,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-Le motif de fonction partagée est précisément ce que recommande le gabarit de pack par défaut lui-même ([hooks](../getting-started/hooks.md#comportements-de-repli-et-partage-de-code)).
+Le motif de fonction partagée est précisément ce que recommande le gabarit de pack par défaut lui-même ([hooks](../getting-started/hooks.md#comportement-par-défaut-et-partage-de-code)).
 
 ## Voir aussi
 

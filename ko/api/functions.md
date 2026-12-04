@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **반환값**: 태양을 향하는 단위 벡터 (월드 방향 기준). **태양이 없을 때는 제로 벡터**
 - **사실**:
-  - **달은 항상 `-bloxdSunDirection()` 방향에 있다** (엔진이 달을 태양의 정확히 반대쪽에 놓는다)
+  - 이 함수가 영벡터가 아닌 값을 반환하면 달의 방향은 `-bloxdSunDirection()`이다. 영벡터를 반환하면 실제 달의 방향을 알 수 없다
   - **제로 벡터를 `normalize` 에 넘기지 마라** — `dot(d, d) < 1e-8` 으로 태양의 부재를 검사하고 상수 방향으로 폴백한다
-  - 게임에는 낮밤 사이클이 없다. 플레이 중에는 태양·달·별이 움직이지 않는다 (보이고 숨기는 것은 불투명도 설정뿐이다). 기본 지구 하늘에서 태양은 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다
+  - 엔진은 자동 낮밤 주기를 제공하지 않는다. 기본 지구 하늘에서는 태양이 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다. 월드에서 `inclination`을 갱신하면 자체 낮밤 주기를 구현해 태양과 달의 방향을 바꿀 수 있다
 - **용도**: 색 온도, 광원 방향, 햇빛 판정, 유사 달빛
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **반환값**: 월드 위치 (`position + vec3f(bloxdRenderOffset())`)
 - **주의**: f32 는 정밀도가 유한하므로 먼 좌표에는 오차가 있을 수 있다 (헤더 주석: *"with possible f32 inaccuracy"*)
 
-### bloxdFragmentBlockPosition — 문서화되지 않았지만 여전히 주입된다
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
@@ -260,7 +260,7 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 - **가드**: `#ifdef BLOXD_SCENE_DEPTH` 로 감싼다 (액체 베리언트에서 정의)
 - **의미**: 이 프래그먼트 뒤의 불투명 서피스 (물 너머로 보이는 지형). 하늘에서는 `hit == false`
 - **v2 에서의 개명**: `found` → `hit`
-- **심층 해설**: [버전 히스토리: v3](../history/v3.md) 의 «bloxdOpaqueBehind: 정확한 구현» 과 [엔진 내부와 연구](../internals/rendering-pipeline.md)
+- **심층 해설**: [버전 히스토리: v3](../history/v3.md) 의 «bloxdOpaqueBehind: 정확한 구현» 과 [엔진 내부](../internals/rendering-pipeline.md)
 
 ## 관련 문서
 

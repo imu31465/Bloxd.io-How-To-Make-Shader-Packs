@@ -150,7 +150,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-共有関数のパターンはデフォルトパックテンプレート自身が推奨している書き方です ([シェーダーフック](../getting-started/hooks.md#フォールバックの規則))。
+共有関数のパターンはデフォルトパックテンプレート自身が推奨している書き方です ([シェーダーフック](../getting-started/hooks.md#未定義フックの動作とコード共有))。
 
 ## 関連
 

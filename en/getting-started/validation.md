@@ -2,13 +2,13 @@
 
 > Target API: 5 · Status: Verified
 
-## The 3-stage load check
+## Three-stage load check
 
 1. **Loader limits** — size, shape, manifest validity (see [Pack structure](pack-structure.md))
 2. **Static validation (analyzer)** — syntax, types, reserved names, strict contract, across all 8 variants
 3. **Real WebGPU compilation in the browser** — static validation's type-checking is incomplete, so some mistakes only surface here
 
-For reading each error, see [Troubleshooting](../troubleshooting/) (organized by symptom).
+For help interpreting errors, see [Troubleshooting](../troubleshooting/), organized by symptom.
 
 ## Procedure
 

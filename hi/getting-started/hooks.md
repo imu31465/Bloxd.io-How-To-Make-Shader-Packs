@@ -31,7 +31,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight;
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 ```
 
-## रेंडर-लक्ष्य विभाजन
+## रेंडर लक्ष्य
 
 - **Terrain** — पानी और ब्लॉक मॉडल के अलावा हर ब्लॉक
 - **Liquid** — पानी
@@ -40,7 +40,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky;
 
 **महत्वपूर्ण**: अगर पैक कोई Liquid हुक परिभाषित नहीं करता, तो **पानी पर कोई Terrain हुक भी नहीं चलता** (पानी केवल Liquid हुकों से ही संभाला जाता है)। यह pre-v4 व्यवहार से अलग है, जिसमें तरल terrain हुकों पर गिर जाता था।
 
-## फ़ॉलबैक और कोड साझा करना
+## डिफ़ॉल्ट व्यवहार और कोड का पुनः उपयोग
 
 - अपरिभाषित हुक का मतलब है कि वह चरण इंजन डिफ़ॉल्ट इस्तेमाल करता है (वही व्यवहार जो `bloxdDefaultVertex` / `bloxdDefaultSurface` / `bloxdDefaultLight` / `bloxdDefaultSkyLight` का है)
 - **हुकों के बीच कोड साझा करने के लिए** एक मॉड्यूल-स्तरीय फ़ंक्शन परिभाषित करें और दोनों ओर से उसे बुलाएँ:

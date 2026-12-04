@@ -78,4 +78,4 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ## 관련 문서
 
-- [시작하기: 베리언트](../getting-started/variants.md) · [엔진 내부와 연구: 셰이더 검증](../internals/shader-validation.md)
+- [시작하기: 베리언트](../getting-started/variants.md) · [엔진 내부: 셰이더 검증](../internals/shader-validation.md)

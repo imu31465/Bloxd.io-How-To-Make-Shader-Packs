@@ -44,7 +44,7 @@ Note : `bloxdFragmentBlockPosition` a disparu de la génération de l'en-tête, 
 
 ## Résolution des noms de textures & diagnostics
 
-La résolution `bloxdTextureId*` possède un chemin dédié ([les messages](../api/texture-api.md#erreurs-de-résolution-de-noms-verbatim-depuis-le-validateur)) :
+La résolution `bloxdTextureId*` possède un chemin dédié ([les messages](../api/texture-api.md#erreurs-de-résolution-des-noms)) :
 
 - **pliage** : découpage sur les non-alphanumériques, CamelCase, préfixe `bloxdTextureId` ; la correspondance inverse est insensible à la casse et aux underscores
 - **suggestions d'orthographe** (nouveau en v5) : les noms sans correspondance reçoivent des propositions Levenshtein au seuil `max(2, floor(len/4)) + 1`

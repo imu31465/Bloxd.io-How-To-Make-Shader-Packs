@@ -2,7 +2,7 @@
 
 > 대상 API: 5 · 상태: Analyzed (라이브 헤더에서 그대로 복원)
 
-9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부와 연구](../internals/engine-header.md) 에 있다.
+9개의 구조체를 팩이 읽고 쓸 수 있다. 모든 필드를 아래에 실었다 (`#ifdef` 필드는 조건부). 헤더 전문은 [엔진 내부](../internals/engine-header.md) 에 있다.
 
 ## BloxdVertexIn (버텍스 훅 입력)
 

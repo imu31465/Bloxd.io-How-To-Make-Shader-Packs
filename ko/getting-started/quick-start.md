@@ -1,12 +1,12 @@
-# 퀵 스타트
+# 빠른 시작
 
 > 대상 API: 5 · 상태: Verified
 
-5분 만에 첫 팩을 만든다.
+5분이면 첫 셰이더 팩을 만들 수 있다.
 
 ## 1. 파일 만들기
 
-`pack.json` 과 `pack.wgsl` 을 넣은 폴더를 만든다:
+`pack.json`과 `pack.wgsl`을 넣을 폴더를 만든다:
 
 **`pack.json`**:
 
@@ -18,7 +18,7 @@
 }
 ```
 
-**`pack.wgsl`** — 최소한의 난색 틴트 팩:
+**`pack.wgsl`** — 은은하게 따뜻한 색감을 더하는 최소 셰이더 팩:
 
 ```wgsl
 const packWarmth = 0.18;
@@ -31,7 +31,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-> 엔진 헤더 (상수·구조체·함수) 는 로드 시 모든 팩 앞에 자동으로 붙는다 — 직접 쓸 일은 없다. 헤더 전문은 [엔진 내부와 연구](../internals/engine-header.md) 에 재현되어 있다.
+> 엔진 헤더 (상수·구조체·함수) 는 로드 시 모든 팩 앞에 자동으로 붙는다 — 직접 쓸 일은 없다. 헤더 전문은 [엔진 내부](../internals/engine-header.md) 에 재현되어 있다.
 
 ## 2. 게임에서 로드
 

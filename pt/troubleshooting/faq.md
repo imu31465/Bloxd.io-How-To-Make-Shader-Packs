@@ -30,7 +30,7 @@ O jogo atual aceita apenas `apiVersion: 5`; pacotes antigos são desativados em 
 
 ### P. A API mudará de novo?
 
-As interioridades do motor podem mudar com as atualizações — as páginas que dependem da estrutura interna estão organizadas sob a categoria Interior do motor e pesquisa. Pacotes salvos são revalidados automaticamente quando o cabeçalho ou o registro muda ([Compatibilidade](../api/compatibility.md#revalidação-de-packs-salvos)).
+As interioridades do motor podem mudar com as atualizações — as páginas que dependem da estrutura interna estão organizadas sob a categoria Funcionamento interno do motor. Pacotes salvos são revalidados automaticamente quando o cabeçalho ou o registro muda ([Compatibilidade](../api/compatibility.md#revalidação-de-packs-salvos)).
 
 ### P. E as distribuições de "cinematic shader"?
 

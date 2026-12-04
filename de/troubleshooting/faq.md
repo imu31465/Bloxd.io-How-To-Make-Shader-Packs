@@ -30,7 +30,7 @@ Das aktuelle Spiel akzeptiert nur `apiVersion: 5`; ältere Pakete werden still d
 
 ### F. Ändert sich die API nochmal?
 
-Engine-Interna können sich mit Updates ändern — die Seiten, die von der internen Struktur abhängen, sind unter der Kategorie Engine-Interna & Forschung einsortiert. Gespeicherte Pakete revalidieren automatisch, wenn sich Header oder Registry ändern ([Kompatibilität](../api/compatibility.md#erneute-validierung-gespeicherter-packs)).
+Engine-Interna können sich mit Updates ändern — die Seiten, die von der internen Struktur abhängen, sind unter der Kategorie Funktionsweise der Engine einsortiert. Gespeicherte Pakete revalidieren automatisch, wenn sich Header oder Registry ändern ([Kompatibilität](../api/compatibility.md#erneute-validierung-gespeicherter-packs)).
 
 ### F. Was ist mit „Cinematic-Shader“-Distributionen?
 

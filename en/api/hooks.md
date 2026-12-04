@@ -93,7 +93,7 @@ The engine's validator restricts which hooks may reach certain functions (violat
 | `bloxdOpaqueBehind` | surface / light hooks (meaningful in liquid variants) | `#ifdef BLOXD_SCENE_DEPTH` |
 | `bloxdSetCloudCover` | the sky hook only | — |
 
-> `bloxdFragmentBlockPosition` is no longer in the documented header, but the engine still injects and accepts it — see [Functions: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition--undocumented-but-still-injected). It was the one special function callable from vertex hooks; for new code prefer `flags` for "which block is this".
+> `bloxdFragmentBlockPosition` is no longer in the documented header, but the engine still injects and accepts it — see [Functions: bloxdFragmentBlockPosition](functions.md#bloxdfragmentblockposition). It was the one special function callable from vertex hooks; for new code prefer `flags` for "which block is this".
 
 ## Fallbacks and sharing
 

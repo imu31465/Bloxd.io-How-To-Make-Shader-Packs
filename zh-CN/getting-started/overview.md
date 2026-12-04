@@ -1,6 +1,6 @@
 # 概览与前置条件
 
-> API: 5 · 状态: Verified
+> 目标API: 5 · 状态: Verified
 
 ## 着色器包是什么
 
@@ -25,7 +25,7 @@ Bloxd.io 着色器包只改变游戏 **WebGPU 渲染器**的画面观感。包�
 
 ## strict 与 allow 模式
 
-每个游戏都有自己的着色器包策略 (`shaderPackPolicy`)，而**大多数游戏以 strict 模式运行** (无顶点动画、无 `discard`)。面向大众分发的包必须在 strict 模式下可用。见[变体](variants.md)与[策略参考](../internals/policy.md)。
+每个游戏都有自己的着色器包策略 (`shaderPackPolicy`)，而**大多数游戏以 strict 模式运行** (无顶点动画、无 `discard`)。面向普通用户发布的着色器包必须能在 strict 模式下运行。见[变体](variants.md)与[策略参考](../internals/policy.md)。
 
 ## 本文档的前提
 

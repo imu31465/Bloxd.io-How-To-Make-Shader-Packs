@@ -36,9 +36,9 @@ fn bloxdSunDirection() -> vec3f
 
 - **返回**: 指向太阳的单位向量 (世界朝向)；**没有太阳时为零向量**
 - **事实**:
-  - **月亮永远在 `-bloxdSunDirection()` 的方向上** (引擎把月亮放在太阳的正对面)
+  - 此函数返回非零向量时，月亮方向为 `-bloxdSunDirection()`；返回零向量时无法得知月亮的实际方向
   - **切勿把零向量喂给 `normalize`** — 用 `dot(d, d) < 1e-8` 检测太阳缺席，并回退到常量方向
-  - 游戏没有内置昼夜循环；游戏进行中太阳、月亮和星星从不移动 (可见性只是不透明度设置)。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)
+  - 引擎本身不提供自动昼夜循环。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)；世界可以自行更新 `inclination` 来实现昼夜变化，从而改变太阳和月亮的方向
 - **用途**: 色温、光照方向、阳光照射判定、拟似月光
 
 ### bloxdShadowDirection
@@ -98,7 +98,7 @@ fn bloxdWorldPosition(position: vec3f) -> vec3f
 - **返回**: 世界位置 (`position + vec3f(bloxdRenderOffset())`)
 - **注意**: f32 精度有限，远处的坐标可能带有误差 (标头注释: *「with possible f32 inaccuracy」*)
 
-### bloxdFragmentBlockPosition — 未写入文档但仍在注入
+### `bloxdFragmentBlockPosition`
 
 ```wgsl
 fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i

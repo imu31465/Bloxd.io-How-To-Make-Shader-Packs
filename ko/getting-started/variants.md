@@ -31,8 +31,8 @@ v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언�
 
 `BLOXD_LIGHTING` 은 **v5 에서 제거되었다**. 쓰면 다음과 함께 검증에 실패한다: *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
 
-## strict 게임 계약
+## strict 게임의 제한
 
 대부분의 게임은 strict 다 (정점 애니메이션 없음, `discard` 없음). 가드 없는 버텍스 훅은 `<hook> moves terrain, which strict games prevent.` 를, 도달 가능한 `discard` 는 `discard makes terrain see-through, which strict games prevent.` 를 낸다 — 둘 다 그 strict 게임에서 **모든 훅**을 비활성화한다. 버텍스 훅은 항상 `#ifndef BLOXD_STRICT` 로 감싸라.
 
-게임별 정책의 내부는 [엔진 내부와 연구: 정책](../internals/policy.md) 을 보라.
+게임별 정책의 내부는 [엔진 내부: 정책](../internals/policy.md) 을 보라.
