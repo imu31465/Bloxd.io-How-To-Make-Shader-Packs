@@ -216,6 +216,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Bedeutung**: legt fest, wie viel dieses Himmel-Pixels bedeckt ist, von 0 (klar, der Standard) bis 1; der letzte Aufruf zählt. Sterne, Sonne und Mond zeigen sich nur durch den Anteil, der frei bleibt
 - **Aufrufbar von**: nur der Sky-Hook (über `bloxdSky` bewirkt er nichts)
+- **Rezepte**: [die native Sonne hinter einem Ersatz verstecken](../recipes/sky.md), [Wolken, die sich die Sonne nehmen](../recipes/clouds.md)
 
 ### Noise-Funktionen (8)
 
@@ -241,6 +242,8 @@ Diese Funktionen lesen die Wolken-Textur, die der `bloxdCloudTexture`-Hook defin
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | der Wert der Wolken-Textur an diesem Texel (mit Wrap) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | vorzeichenbehafteter Abstand, in Texel, zum nächsten Texel der anderen Art (auf ±16 begrenzt) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, das nur die Texel vorwärts zählt — ein Marsch in diese Richtung kann seine nächsten `|r| - 1` Schritte überspringen |
+
+Funktionierende Rezepte für all das — Bake, Himmelsmalerei, Bodenschatten — leben in [Wolken-Rezepte](../recipes/clouds.md).
 
 ## Spezialfunktionen
 

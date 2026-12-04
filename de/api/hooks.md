@@ -73,12 +73,15 @@ Läuft, wenn der Erde-Himmel (der Himmel, den die meisten Spiele zeigen) gezeich
 - **Nicht gehookt**: Skyboxen (`gloomy` / `interstellar` / `space_*`, …) sowie Sonne, Mond und Sterne. Sie werden nach dem Hook gezeichnet und zeigen sich nur durch den Anteil, den `bloxdSetCloudCover` frei lässt
 - **Overlays**: Fog, dann die Sterne des Tag/Nacht-Zyklus, dann dessen Sonne und Mond werden nach diesem Hook über den Himmel gezeichnet (ihre Opacities stehen in `BloxdSkyIn`)
 - **Der Himmel für Reflexionen**: Surface-/Light-Hooks können die Himmelsfarbe in jede Richtung mit [`bloxdSky(direction)`](functions.md#bloxdsky) lesen
+- **Rezepte**: [Himmel, Sonne und Mond](../recipes/sky.md) — die nativen Himmelskörper hinter `bloxdSetCloudCover` verstecken und Ersatz malen
 
 ## Der Wolken-Textur-Hook (`bloxdCloudTexture`)
 
 Nötig, um `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` zu benutzen. Die Wolken-Textur ist 512×512 (`bloxdCloudTextureSize`) und wird einmal pro Texel außerhalb jedes Draw gebacken (um ein Muster zu bewegen, verschiebe die Texel, die du liest; damit keine Naht entsteht, lass den Hook sich alle `bloxdCloudTextureSize` wiederholen).
 
 In diesem Hook kannst du **die Noise-Funktionen aufrufen**, aber keine Accessoren (`bloxdTexel`, …), keine Ableitungen, kein `discard`, nicht die Funktionen, die für das gesamte Frame denselben Wert zurückgeben (`bloxdEyePosition`, …), und nicht `bloxdWorldPosition`.
+
+Rezepte, die sie backen und auslesen — Cumulus, Cirrus, Drift, Bodenschatten — leben in [Wolken-Rezepte](../recipes/clouds.md).
 
 ## Aufrufbeschränkungen für Spezialfunktionen
 

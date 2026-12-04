@@ -239,6 +239,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 Projektionsschatten
 
+> **Auf aktuellen Builds kannst du den Schwellenschnitt überspringen**: `bloxdShadow()` liefert den echten, sonnenfolgenden Schattenfaktor der Engine (0–1, einschließlich Entity-Schatten) direkt — siehe [Schatten](../guides/shadows.md). Das Rezept unten bleibt der Klassiker, der auf allen Builds funktioniert, und der stilisierte Halbton-Look.
+
 > **Prämissen-Recheck (Abschnitt 10)**: `l.skyLight` ist nicht der rohe Voxel-Wert (n/15), sondern der Wert nach der Engine-„Lift-Kurve"
 > `y = 1-(1-x/(3-2x))³` (dunkle Bereiche anhebende S-Kurve).
 >
@@ -299,5 +301,4 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > Kanten­härte ist `shSoft` (0.02 = hart / 0.08 = weich). Kern­dunkelheit ist die Zwei-Punkt-Verschiebung aus `0.09` (Mindest-Ambiente) und `0.16` (Himmelsstreulicht).
 > Um längere Schatten bei Sonnenuntergang näherungsweise abzubilden, addiere `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` zum Schwellenwert.
 > `sunDir` entspricht `bloxdSunDirection() / length(bloxdSunDirection())`. Für bläulichere Schatten erhöhe den B-Kanal von `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` ist `bloxdSunDirection() / length(bloxdSunDirection())`). Für blauere Schatten das B von `vec3f(0.72, 0.82, 1.05)` erhöhen.
 >

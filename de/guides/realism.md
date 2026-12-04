@@ -10,3 +10,7 @@
 2. **Unlit-Fallback**: außerhalb `#ifdef BLOXD_LIGHTING` an `defaultLight` durchreichen
 3. **Gemeinsame Funktionen als Ganzes schützen**: gemeinsame Funktionen mit `BloxdLightIn`-Parameter als ganze fn in `#ifdef BLOXD_LIGHTING` packen (nur Aufrufstellen reicht nicht)
 4. **Ohne Sonnenrichtung**: Ist `bloxdSunDirection()` null, kein gerichtetes Specular berechnen. `l.directional` ist ein Lichtmengen-Skalar, kein Richtungsvektor: stellt die Highlight-Richtung nicht wieder her. Bei Bedarf auf schwaches richtungsloses Ambiente wechseln. Die Mondrichtung ist via `-bloxdSunDirection()` verfügbar (bewegt sich nur in Welten mit Tag/Nacht-Zyklus — [Sonne und Mond](../internals/sun-and-moon.md))
+
+## Schule S: der Himmel
+
+Der Himmel ist eine eigene Schule, weil seine Leinwand anders ist: `bloxdSkyLight` malt eine Farbe pro Pixel, und die Engine komponiert Fog, Sterne und die Sonnen-/Mond-Billboards darüber. Realismus bedeutet dort drei Verpflichtungen — den Horizont mit atmosphärischer Logik neu malen, die quadratischen Billboard-Körper hinter `bloxdSetCloudCover` ersetzen oder verstecken und Wolken aus einer gebackenen Wolkentextur malen, die auch die Light-Hooks lesen, damit die Terrainschatten mit dem Himmel übereinstimmen. Die vollständigen Spielbücher mit funktionierendem Code leben in [Rezepte für Himmel, Sonne und Mond](../recipes/sky.md) und [Wolken](../recipes/clouds.md); die Fakten auf Engine-Seite (Größen, Zeichenreihenfolge, die Cover-Pipeline) stehen in [Sonne und Mond](../internals/sun-and-moon.md).

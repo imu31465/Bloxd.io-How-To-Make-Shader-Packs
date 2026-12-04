@@ -659,12 +659,15 @@ Läuft, wenn der Erde-Himmel (der Himmel, den die meisten Spiele zeigen) gezeich
 - **Nicht gehookt**: Skyboxen (`gloomy` / `interstellar` / `space_*`, …) sowie Sonne, Mond und Sterne. Sie werden nach dem Hook gezeichnet und zeigen sich nur durch den Anteil, den `bloxdSetCloudCover` frei lässt
 - **Overlays**: Fog, dann die Sterne des Tag/Nacht-Zyklus, dann dessen Sonne und Mond werden nach diesem Hook über den Himmel gezeichnet (ihre Opacities stehen in `BloxdSkyIn`)
 - **Der Himmel für Reflexionen**: Surface-/Light-Hooks können die Himmelsfarbe in jede Richtung mit [`bloxdSky(direction)`](api/functions.md#bloxdsky) lesen
+- **Rezepte**: [Himmel, Sonne und Mond](recipes/sky.md) — die nativen Himmelskörper hinter `bloxdSetCloudCover` verstecken und Ersatz malen
 
 ### Der Wolken-Textur-Hook (`bloxdCloudTexture`)
 
 Nötig, um `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` zu benutzen. Die Wolken-Textur ist 512×512 (`bloxdCloudTextureSize`) und wird einmal pro Texel außerhalb jedes Draw gebacken (um ein Muster zu bewegen, verschiebe die Texel, die du liest; damit keine Naht entsteht, lass den Hook sich alle `bloxdCloudTextureSize` wiederholen).
 
 In diesem Hook kannst du **die Noise-Funktionen aufrufen**, aber keine Accessoren (`bloxdTexel`, …), keine Ableitungen, kein `discard`, nicht die Funktionen, die für das gesamte Frame denselben Wert zurückgeben (`bloxdEyePosition`, …), und nicht `bloxdWorldPosition`.
+
+Rezepte, die sie backen und auslesen — Cumulus, Cirrus, Drift, Bodenschatten — leben in [Wolken-Rezepte](recipes/clouds.md).
 
 ### Aufrufbeschränkungen für Spezialfunktionen
 
@@ -1282,6 +1285,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Bedeutung**: legt fest, wie viel dieses Himmel-Pixels bedeckt ist, von 0 (klar, der Standard) bis 1; der letzte Aufruf zählt. Sterne, Sonne und Mond zeigen sich nur durch den Anteil, der frei bleibt
 - **Aufrufbar von**: nur der Sky-Hook (über `bloxdSky` bewirkt er nichts)
+- **Rezepte**: [die native Sonne hinter einem Ersatz verstecken](recipes/sky.md), [Wolken, die sich die Sonne nehmen](recipes/clouds.md)
 
 #### Noise-Funktionen (8)
 
@@ -1307,6 +1311,8 @@ Diese Funktionen lesen die Wolken-Textur, die der `bloxdCloudTexture`-Hook defin
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | der Wert der Wolken-Textur an diesem Texel (mit Wrap) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | vorzeichenbehafteter Abstand, in Texel, zum nächsten Texel der anderen Art (auf ±16 begrenzt) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, das nur die Texel vorwärts zählt — ein Marsch in diese Richtung kann seine nächsten `|r| - 1` Schritte überspringen |
+
+Funktionierende Rezepte für all das — Bake, Himmelsmalerei, Bodenschatten — leben in [Wolken-Rezepte](recipes/clouds.md).
 
 ### Spezialfunktionen
 
@@ -3459,6 +3465,10 @@ Wie Modelle rendern und wie Flags-/Enchant-Eingaben fließen: [Engine-Interna: M
 3. **Gemeinsame Funktionen als Ganzes schützen**: gemeinsame Funktionen mit `BloxdLightIn`-Parameter als ganze fn in `#ifdef BLOXD_LIGHTING` packen (nur Aufrufstellen reicht nicht)
 4. **Ohne Sonnenrichtung**: Ist `bloxdSunDirection()` null, kein gerichtetes Specular berechnen. `l.directional` ist ein Lichtmengen-Skalar, kein Richtungsvektor: stellt die Highlight-Richtung nicht wieder her. Bei Bedarf auf schwaches richtungsloses Ambiente wechseln. Die Mondrichtung ist via `-bloxdSunDirection()` verfügbar (bewegt sich nur in Welten mit Tag/Nacht-Zyklus — [Sonne und Mond](internals/sun-and-moon.md))
 
+### Schule S: der Himmel
+
+Der Himmel ist eine eigene Schule, weil seine Leinwand anders ist: `bloxdSkyLight` malt eine Farbe pro Pixel, und die Engine komponiert Fog, Sterne und die Sonnen-/Mond-Billboards darüber. Realismus bedeutet dort drei Verpflichtungen — den Horizont mit atmosphärischer Logik neu malen, die quadratischen Billboard-Körper hinter `bloxdSetCloudCover` ersetzen oder verstecken und Wolken aus einer gebackenen Wolkentextur malen, die auch die Light-Hooks lesen, damit die Terrainschatten mit dem Himmel übereinstimmen. Die vollständigen Spielbücher mit funktionierendem Code leben in [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) und [Wolken](recipes/clouds.md); die Fakten auf Engine-Seite (Größen, Zeichenreihenfolge, die Cover-Pipeline) stehen in [Sonne und Mond](internals/sun-and-moon.md).
+
 
 ---
 
@@ -3664,6 +3674,8 @@ Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [L
 | [Koordinatenrezepte](recipes/coordinates.md) | Welt-/Blockkoordinaten, Schachbretter, Hashes, Sichtvektoren |
 | [Animationsrezepte](recipes/animation.md) | Tagzyklen, Wobbeln, Aurora |
 | [Flüssigkeitsrezepte](recipes/liquids.md) | Ripple, Alpha, Unterwasser-Dunst |
+| [Wolkenrezepte](recipes/clouds.md) | die Wolkentextur, Cumulus/Cirrus, Schattierung, Drift, Bodenschatten |
+| [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) | die nativen Himmelskörper verstecken und neu malen, Formen, Glow, Sterne, Sonnenuntergänge |
 | [Vertexrezepte (nur allow)](recipes/vertices.md) | Gras-Wiegen, Wellen, pulsierendes Terrain |
 | [Mathematik-Werkzeugkasten](recipes/math.md) | smoothstep, Dreieckwellen, Luma |
 | [Realismusrezepte](recipes/realism.md) | warm×kalt, Specular, ACES, projizierte Schatten |
@@ -4079,6 +4091,828 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## Rezepte für Wolken
+> Ziel-API: 5 · Status: Analyzed (geschrieben gegen den v5-Header; jeder Codeblock besteht einen WGSL-Validator in allen 8 Varianten und wurde in einer Offline-WebGPU-Umgebung gerendert — noch nicht auf dem Gerät verifiziert)
+
+Die Engine zeichnet keine Wolken. Sie gibt dir eine **512×512-Wolkentextur**, die dein Pack einmal backt, drei Funktionen, um sie wieder auszulesen, und `bloxdSetCloudCover`, um die native Sonne, den Mond und die Sterne hinter allem zu verstecken, was du malst. Realistisch aussehende Wolken sind danach vollständig Aufgabe deines Sky-Hooks — diese Seite ist das Spielbuch, von der ersten lesbaren Wolke bis zu einem kompletten, driftenden, schattierten, Schatten werfenden Himmel.
+
+### Wie die Teile zusammenwirken
+
+| Teil | Was es tut | Regeln |
+|---|---|---|
+| `bloxdCloudTexture`-Hook | backt die Textur, ein `f32` pro Texel, `> 0` = „Wolke“ | läuft einmal pro Texel außerhalb jedes Draw: Noise ja; Accessoren, Ableitungen, `discard`, Frame-Funktionen (`bloxdSeconds`, …) und `bloxdWorldPosition` nein |
+| `bloxdCloudTexel(texel)` | liest den gebackenen Wert (mit Wrap alle 512) | braucht den Bake-Hook; überall aufrufbar, wo das Pack läuft |
+| `bloxdCloudSignedDistance(texel)` | vorzeichenbehaftete Chebyshev-Distanz in Texeln zum nächsten Texel der anderen Art: −1…−16 innerhalb der Wolke, +1…+16 außerhalb, ±1 über eine Kante hinweg | eine Lesung; „0 heißt, die Engine konnte es nicht berechnen“ |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | dasselbe, zählt aber nur die Texel nach vorn — ein Marsch in diese Richtung kann seine nächsten `abs(r) − 1` Schritte überspringen | für Märsche über die Textur |
+| `bloxdSetCloudCover(cover)` | pro Himmel-Pixel: wie viel davon „bedeckt“ ist (0 klar, 1 bedeckt); die Sterne, die Sonne und der Mond zeigen sich nur durch den Anteil, der frei bleibt | nur der Sky-Hook; der letzte Aufruf zählt |
+
+Das Muster, das allem Halt gibt: **ein Feld, drei Orte.**
+
+1. **Der Bake** überführt das Feld per Schwellwert in die Textur — seine vorzeichenbehaftete Distanz ist, was die Engine für dich vorabberechnet.
+2. **Der Sky-Hook** malt die Wolken und liest dabei die Textur (und wertet für weiche Kanten zusätzlich dasselbe Noise kontinuierlich aus — es ist deterministisch).
+3. **Die Light-Hooks** lesen dieselbe Textur mit derselben Welt→Texel-Abbildung, deshalb liegen Terrainschatten exakt unter den Wolken.
+
+Weil der Bake einmalig passiert (wenn das Pack lädt oder sein Code sich ändert), kommt jede Bewegung — Wind, Formwandel — aus *der Stelle, an der du liest*, nie aus dem Neubacken.
+
+> Die Rezepte für Sonne, Mond und Sterne und der Cover-Mechanismus sind in [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) erklärt; diese Seite benutzt `bloxdSetCloudCover`, um die nativen Himmelskörper hinter Wolken zu verstecken.
+
+### C1. Grundlegende Wolken
+
+Das Minimum, das sich noch als „Wolken“ liest: ein periodischer Noise-Aufruf, in die Textur gebacken, auf einer flachen Ebene über der Kamera gemalt, deckend genug, um die native Sonne dahinter zu verstecken.
+
+```wgsl
+// --- der Bake: periodisches Noise mit Schwellwert ------------------------
+// Periodisches 2D-Gradient-Noise kachelt exakt jede Periode; mit p so
+// skaliert, dass eine Periode 512 Texel überspannt, ist die Textur nahtlos.
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 Noise-Zellen über die Textur
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- der Himmel: das Muster auf eine flache Ebene malen -------------------
+const packCloudHeight = 192.0;   // Welt-Y der Ebene
+const packCloudScale = 8.0;      // Blöcke pro Texel (das Muster wiederholt sich alle 4096 Blöcke)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // Nur wo die Ebene über der Kamera und vor uns liegt.
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // Deckend genug, um die native Sonne, den Mond und die Sterne dahinter zu verstecken.
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+Zwei Dinge lassen das richtig aussehen, und es sind dieselben zwei Dinge, die jede Wolkenschicht braucht:
+
+- **Eine Ebene, keine Kuppel.** Den Sichtstrahl mit einer flachen Ebene auf Höhe `packCloudHeight` zu schneiden schenkt dir die Perspektive: Wolken verdichten sich zum Horizont, und eine bewegte Kamera bewegt sie mit korrekter Parallaxe.
+- **Eine in der Welt verankerte Abbildung.** `hit` liegt in Weltblöcken, deshalb ist das Wolkenmuster an der Welt fixiert (`bloxdWorldPosition(bloxdEyePosition())` ist die Weltposition der Kamera; Frame-Funktionen sind im Sky-Hook erlaubt — die Regel „keine Frame-Funktionen“ gehört zum Bake).
+
+### C2. Realistische Cumuluswolken
+
+Das Upgrade: Multi-Skalen-Noise für organische Quellwolken, das kontinuierlich neu ausgewertete Feld für weiche (nicht klötzchige) Kanten, die vorzeichenbehaftete Distanz der gebackenen Textur für die Schattierung des Inneren und eine Abtastung zur Sonnenseite, sodass die Wolkenkanten dem Licht zugewandt sind. Dies ist das Rezept zum Kopieren.
+
+```wgsl
+const packCloudHeight = 192.0;   // Welt-Y der Ebene
+const packCloudScale = 6.0;      // Blöcke pro Texel: das Muster überspannt 512 * 6 = 3072 Blöcke
+const packCloudThreshold = 0.60;
+
+// Das Wolkenfeld: > packCloudThreshold ist Wolke. Drei Oktaven kachelnden
+// periodischen Noises. p mit 2 zu skalieren halbiert die Strukturgröße;
+// jede Periode teilt den Bereich ihrer Oktave über die Textur, deshalb
+// kacheln alle drei exakt.
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p bildet die Textur auf [0, 16) ab; eine p-Einheit = 16 Texel = 96 Blöcke.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // Flecken: ~45 Texel
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // Quellwolken: ~22 Texel
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // Körnung: ~11 Texel
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// Welt-XZ -> kontinuierliche Noise-Koordinaten (eine p-Einheit = 512 * scale / 16 Blöcke).
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- der Bake: dasselbe Feld, per Schwellwert in die Textur --------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- der Himmel: weiche Cumuluswolken mit Beleuchtung zur Sonnenseite ----
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. Weiche Bedeckung aus dem kontinuierlichen Feld (keine Texel-Stufen).
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. Schattierung des Inneren aus der vorzeichenbehafteten Distanz der gebackenen Textur.
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 innen, +1..+16 außen
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 an der Kante, 16+ tief innen
+
+    // 3. Beleuchtung zur Sonnenseite: Ist das Texel zur Sonne hin frei?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. Farbe: helle, beschienene Kanten, blaugraue Basen, warm bei tiefer Sonne.
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. Komponieren — die native Sonne, der Mond und die Sterne scheinen nur durch Lücken.
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+Warum es funktioniert, Stück für Stück:
+
+- **Nahtloses Kacheln.** Die Textur muss sich alle 512 Texel wiederholen, sonst bekommst du eine Naht alle `512 × scale` Blöcke. Zwei Regeln: Mit der Textur auf `p ∈ [0, 16)` abgebildet muss jede Periode von `bloxdGradientNoise2dPeriodic` den Bereich ihrer Oktave teilen (8 teilt 8, 16 teilt 16, 32 teilt 32 — wo die Oktave `p * 2` liest, ist ihr Bereich 32); und `bloxdValueNoise2d`/`Lattice` kacheln nur auf Halb-Texel-Skala (Strukturen von 1–2 Texeln), alles Gröbere muss das periodische Gradient-Noise benutzen.
+- **Die Strukturgröße ist die p-Skala, nicht die Periode.** Eine p-Einheit sind `512 × scale / 16` Blöcke; eine Gradient-Noise-Struktur misst ~0.7 p-Einheiten. Die Periode legt nur fest, wie viele Wiederholungen in die Textur passen. Um eine Oktave feiner zu werden, multipliziere `p` (und die Periode) mit 2 — erhöhe nicht bloß die Periode.
+- **Seeds dürfen nicht verwandt sein.** Bei Perioden bis 64 geben Seeds, die mindestens das Doppelte der größeren Periode auseinanderliegen (mod 256), unabhängiges Noise; näher liegende Seeds können verschobene Kopien liefern. `(0,0)`, `(40,40)`, `(120,120)` oben sind gegenseitig sicher.
+- **Der Schwellwert stellt die Bedeckung ein.** Gradient-Noise ist um 0.5 zentriert und liegt meist innerhalb von 0.2–0.8, deshalb fahren Schwellwerte in 0.55–0.66 die Bedeckung von ~40% hinunter zu verstreuten Quellwolken. `packCloudThreshold + 0.07` ist die Kantenweichheit.
+- **Cover folgt dem Alpha.** Das Alpha der Malerei an `bloxdSetCloudCover` zu übergeben lässt die native Sonne hinter dünner Wolke verblassen und hinter dicker verschwinden — der größte einzelne Realismusgewinn am ganzen Himmel.
+
+### C3. Dünne Cirrusstreifen
+
+Anisotropes Noise — entlang einer Achse gequetscht, entlang der anderen gestreckt — plus eine höhere Ebene und ein niedrigeres Alpha. Tausche Feld und Malerei; alles andere ist C2.
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // Blöcke pro Texel: das Muster überspannt 2560 Blöcke
+
+// Streifen: p.x gequetscht, p.y gestreckt. Die Periode (8, 64) teilt die
+// Spannweite der Textur bei diesen Skalen, deshalb kachelt sie.
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // Dünne, weich auslaufende Bedeckung: nie ganz deckend.
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // Blasse Helligkeit an den dünnen Rändern (vorzeichenbehaftete Distanz), keine schwere Schattierung.
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // an den Rändern heller
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // Cirren sind dünn: nur etwas Cover behalten (die Sonne glüht noch durch).
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. Schattierung: Beleuchtung zur Sonnenseite, Silbersäume, blaugraue Basen
+
+C2s Schattierung weiter getrieben, als vollständiger Drop-in-Sky-Hook (dasselbe Feld und derselbe Bake wie C2 — tausche nur den Hook, um den Unterschied zu sehen). Die drei Zutaten bilden sich eins zu eins auf `bloxdCloudSignedDistance` ab:
+
+- **Tiefe** (`-d`, 1 an der Kante, 16+ tief innen) — Basen werden blaugrau, je dicker die Wolke;
+- **die Abtastung zur Sonnenseite** (`d` bei `texel + step` Richtung Sonnenazimut) — Kanten, deren Sonnenseite frei ist, werden beleuchtet;
+- **Silbersaum** — Tiefe nahe null *auf* einer sonnenzugewandten Kante: das Leuchten des Rands.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Eingaben der Schattierung.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 innen
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 an der Kante
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. Beleuchtung zur Sonnenseite: das Texel zur Sonne hin.
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. Silbersaum: knapp innerhalb der sonnenzugewandten Kante.
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. Blaugraue Basen: dunkler, je tiefer und je höher die Sonne (dickerer Eindruck).
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. Distanz-Dunst: Wolken verschmelzen mit dem Horizontband.
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warmes Kantenlicht
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // Dunst Richtung Horizont
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> Der Schritt `6.0 / packCloudScale` bedeutet „schaue ~6 Blöcke zur Sonne“ — ein Texel bei der Standardskala. Ein größerer Schritt beleuchtet dickere Platten; zwei Abtastungen bei ±step geben eine weichere, zweitonige Schattierung.
+
+### C5. Wandernde Wolken und ihre Schatten
+
+Die Textur wird einmal gebacken, Bewegung ist also *dort, wo du liest*. Zwei Regeln halten Himmel und Boden synchron:
+
+- **Eine geteilte Abbildungsfunktion.** `pack_cloudTexelAt(worldXZ)` wendet den Wind-Offset an; der Sky-Hook und jeder Light-Hook rufen sie auf, deshalb liegt ein Schatten immer unter der Wolke, die ihn wirft.
+- **Entgegen dem Wind offsetten.** Bei `worldXZ - wind × t` zu lesen lässt das Muster *mit* dem Wind ziehen.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Wind: 4 Blöcke/s entlang +x, 1 Block/s entlang +z. Die eine geteilte
+// Abbildung, durch die jeder Hook liest.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- der Himmel: das Muster driftet jetzt mit dem Wind --------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // Das kontinuierliche Feld wird auch an der gedrifteten Stelle ausgewertet.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- das Terrain: Schatten, die zu den Wolken oben passen ------------------
+// Wie stark ein Weltpunkt beleuchtet ist: 1 in der Sonne, weniger unter Wolke.
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // Sonne zu tief für Wolkenschatten
+    // Wo der Sonnenstrahl durch diesen Punkt die Wolkenschicht kreuzt.
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // Schicht darunter: kein Schatten
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // Weiche Schattenkante; einen Himmelsstreuungs-Floor behalten, damit es nie schwarz wird.
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+Die Schattenmathematik ist eine einzige Ebenen-Intersection: Vom Weltpunkt aus gehe *zur Sonne*, bis du die Höhe der Schicht erreichst; das Texel dort entscheidet zwischen Sonne und Schatten. Weil beide Hooks `pack_cloudTexelAt` teilen, gleitet der Schatten genauso über den Boden wie seine Wolke darüber — derselbe Wind, dieselben Sekunden.
+
+### C6. Der komplette Himmel
+
+Alles kombiniert — Multi-Skalen-Feld, Drift, Schattierung zur Sonnenseite, Silbersäume, Bodenschatten auf Terrain *und* Modellen und ein Himmel, der auch dann richtig aussieht, wenn du über der Schicht fliegst. Verschiffe das, dann tune.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Wind und die eine geteilte Texel-Abbildung, auf die sich jeder Hook einigt.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- der Himmel --------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // Funktioniert unter und über der Schicht: Der Fade nutzt den Anstieg des
+    // Strahls zur Schicht, von wo auch immer die Kamera steht.
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // Bedeckung: das kontinuierliche Feld, an der gedrifteten Stelle.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Schattierung: Tiefe, Sonnenseite, Silbersaum.
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- der Boden: Schatten, die denselben Wolken folgen -------------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### Tuning-Tabelle
+
+| Regler | Wirkung | Bereich, der als Wolken liest |
+|---|---|---|
+| `packCloudThreshold` | Bedeckung | 0.55 (stark bewölkt, ~40%) → 0.66 (verstreute Quellwolken) |
+| `packCloudScale` | Weltgröße des Musters | 4–10 Blöcke/Texel; die Wiederholung sind `512 × scale` Blöcke |
+| `packCloudHeight` | Höhe der Schicht | 150–250; mit der Bauhöhe der Welt anheben |
+| Oktaven-Perioden | Strukturgrößen | Flecken ≈ 3 × Quellwolken liest sich natürlich |
+| der Windvektor | Geschwindigkeit und Richtung | 2–8 Blöcke/s; denselben Vektor in Feld und Abbildung behalten |
+| der Cover-Multiplikator | wie viel Licht die nativen Himmelskörper verlieren | 1.0 hinter Wolke; ×0.5 für Cirren |
+
+### Einschränkungen und Kleingedrucktes
+
+- **Der Bake ist eingefroren.** `bloxdCloudTexture` läuft einmal pro Texel, wenn das Pack lädt (oder wenn sich sein Code ändert). Jede Art von Bewegung oder Verwandlung — Wind, Wachsen, Auflösen — muss aus dem Verschieben *der Lesestelle* kommen. Der Bake kann `bloxdSeconds()` oder irgendeine Frame-Funktion überhaupt nicht lesen.
+- **Die Textur wiederholt sich alle 512 Texel.** Die Welt sieht eine `512 × scale`-Block-Kachel. Mit den standardmäßigen 6 Blöcken/Texel sind das 3.072 Blöcke — weiter als die meisten Sichtweiten; senkst du die Skala, achte auf den Horizont.
+- **Value-Noise kachelt nicht (außer bei 1–2-Texel-Strukturen).** `bloxdValueNoise2d` und `Lattice` wiederholen sich alle 256 Einheiten; auf einer 512-Texel-Textur teilen nur Halb-Texel-Skalen glatt. Gröberes ohne Naht muss aus `bloxdGradientNoise2dPeriodic` kommen.
+- **`bloxdCloudSignedDistance` ist auf Texel quantisiert** und auf ±16 gedeckelt. Kanten weichen über ~2 Texel auf; breitere Halbschatten wollen das kontinuierliche Feld, nicht die Distanz.
+- **Cover ist pro Pixel, nicht pro Himmelskörper.** Es dämpft Sterne, Sonne und Mond gemeinsam — genau das, was du hinter einer Wolke willst, aber du kannst keine Sterne durch ein Wolkenloch sichtbar behalten, das die Sonne versteckt.
+- **Die Schicht ist eine Ebene.** Echte Wolken haben Höhe und Volumen; eine einzelne Ebene kann sich nicht selbst überzeichnen. Zwei Schichten auf verschiedenen Höhen (C5s Muster zweimal mit verschiedenen Feldern) fälschen die Haupteffekte — Parallaxe zwischen den Decken und eine Decke über der Kamera, wenn du fliegst.
+- **Die Light-Hooks lesen die Textur; der Himmel liest beides.** Überspringen die Light-Hooks den Wind-Offset (oder wenden einen anderen an), desynchronisieren sich Schatten von den Wolken — gehe immer über eine einzige geteilte Abbildungsfunktion.
+- **Die Liquid-Varianten kompilieren die Light-Hooks zweimal** (mit und ohne `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`); `pack_sunlight` berührt keins von beiden, deshalb kompiliert es überall ohne Guard.
+
+### Performance-Hinweise
+
+- Der Bake ist zur Laufzeit kostenlos: 262.144 Texel, einmal, außerhalb des Frame-Pfads. Sei dort großzügig — drei Noise-Aufrufe pro Texel kosten später nichts.
+- Der Himmel-Pfad ist der heiße Teil: C2/C6 kosten 3 Gradient-Noise-Auswertungen (jede ~1 Textur-Lesung + ALU) plus 2 Lesungen der vorzeichenbehafteten Distanz pro Himmel-Pixel. Auf einem 1080p-Himmel ist das in Ordnung; brauchst du es billiger, lass das kontinuierliche Feld fallen und leite die Bedeckung aus Textur + vorzeichenbehafteter Distanz ab (mit texel-quantisierten Kanten als Preis).
+- Light-Hooks laufen auf jedem beleuchteten Fragment: `pack_sunlight` sind 1–2 Textur-Lesungen und eine Handvoll ALU. Der `bloxdLit()`-Guard überspringt es, wo die Beleuchtung aus ist.
+- `bloxdCloudSignedDistanceAhead` existiert, um Märsche billig zu machen: Von einem Texel, an dem es `r` zurückgibt, kann ein Marsch entlang dieser Richtung seine nächsten `abs(r) − 1` Schritte überspringen — zu den von der Engine vorgeschlagenen Verwendungen gehören Wolkenschatten-Märsche zur Sonne und das Finden, wie weit die nächste freie Lücke entlang des Winds liegt.
+
+### Verwandte Seiten
+
+- [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) — Verstecken und Neumalen, Formen, Sterne, der Cover-Mechanismus
+- [Sonne und Mond](internals/sun-and-moon.md) — was die Engine selbst zeichnet
+- [Wolken-Textur-Hook](api/hooks.md) · [Wolken-Lesungen und `bloxdSetCloudCover`](api/functions.md) · [Noise-Funktionen](api/functions.md)
+- [Realismus: zwei Schulen](guides/realism.md) · [Performance](guides/performance.md)
+
+
+---
+
+## Rezepte für Himmel, Sonne und Mond
+> Ziel-API: 5 · Status: Analyzed (geschrieben gegen den v5-Header; jeder Codeblock besteht einen WGSL-Validator in allen 8 Varianten und wurde in einer Offline-WebGPU-Umgebung gerendert — noch nicht auf dem Gerät verifiziert)
+
+Der Sky-Hook malt die Farbe des Erde-Himmels — und das ist die einzige Leinwand, die dir der Himmel gibt. Die Sonne, der Mond und die Sterne der Engine selbst sind **nicht hookbar**: Es sind texturierte Billboards, die die Engine *nach* deiner Himmelfarbe zeichnet, über dem Fog. Was ein Pack *tun kann*, sind zwei Dinge, und zusammen reichen diese zwei Hebel, um den ganzen Himmel umzuformen:
+
+1. **Über den Himmel malen** — `bloxdSkyLight` gibt eine Farbe pro Pixel aus, mit `sky.direction`, den Himmel-Einstellungen des Spiels und den Opacities von Sonne, Mond und Sternen als Eingaben ([Der Sky-Hook](api/hooks.md)).
+2. **Cloud Cover setzen** — `bloxdSetCloudCover(cover)` pro Pixel (nur der Sky-Hook). Die Engine zeichnet Sterne, Sonne und Mond *„nach dem Anteil, der frei bleibt“*, deshalb versteckt Cover 1 sie dort: hinter deinen Wolken, einer gemalten Skyline oder der Ersatz-Sonne, die du gleich zeichnest.
+
+Was die Engine zeichnet und in welcher Reihenfolge, steht in [Sonne und Mond](internals/sun-and-moon.md) — lies das zuerst. Die Wolkenrezepte leben auf einer eigenen Seite: [Wolken](recipes/clouds.md).
+
+### Die native Sonne verstecken (der Schlüsseltrick)
+
+```wgsl
+// Ein stabiler „Rechts“-Vektor, senkrecht zur Sonnenrichtung.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// Der Halbwinkel der nativen Sonne: eine 1×1-Billboard-Ebene, 12% ihrer
+// Entfernung breit. atan(0.12 / 2) = 0.0599.
+const packSunHalfWidth = 0.0599;
+
+// Cover, das die native Sonne versteckt: Das Billboard ist ein Quadrat mit
+// Halbwinkel packSunHalfWidth, seine Ecken liegen also bei sqrt(2) × so viel.
+// Eine Scheibe mit ~1.05 × diesem Radius, weich auslaufend, deckt jede
+// Orientierung des Quadrats ab.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+Das Muster, das alle Form-Rezepte unten teilen: Berechne den Winkelversatz `(u, v)` dieses Pixels von der Sonne, verstecke das native Billboard hinter einer Cover-Scheibe und male dann deine eigene Form an derselben Stelle in die Himmelfarbe. Multipliziere alles mit `sky.sunOpacity`, damit deine Sonne der Tag/Nacht-Sichtbarkeit des Spiels folgt, und sichere mit einer Prüfung ab, dass `bloxdSunDirection()` nicht null ist.
+
+### S1. Eine warme Tönung (das Neumalen in einer Zeile)
+
+Die Basis: Starte bei `bloxdDefaultSkyLight` und töne um. Alles Weitere unten ist eine Variation davon.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // stärker nahe dem Horizont
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> Der Standard-Himmel ist ein Preetham-artiges Streuungsmodell, das `luminance` / `turbidity` / `rayleigh` / `tint` liest. Wer `colour` überschreibt, ersetzt all das; die kleine eigene Sonnenscheibe des Standards (etwa ein halbes Grad, Teil der Himmelfarbe — nicht des Billboards) verschwindet mit ihr, außer du startest bei `bloxdDefaultSkyLight`.
+
+### S2. Eine Rauten-Sonne
+
+Der klassische Effekt nach dem Motto „das habe ich schon bei einem Pack gesehen“: die quadratische Sonne der Engine, ersetzt durch eine Raute. Verstecken, dann malen.
+
+```wgsl
+// Ein stabiler „Rechts“-Vektor, senkrecht zur Sonnenrichtung.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// Der Halbwinkel der nativen Sonne (atan(0.12 / 2)).
+const packSunHalfWidth = 0.0599;
+
+// Cover, das die native Sonne hinter einer deckenden Scheibe über ihren Ecken versteckt.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // Winkelversätze von der Sonnenmitte, im Bogenmaß.
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. Verstecke die native Billboard-Sonne hinter der Form, die wir malen.
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. Male den Ersatz: eine Raute |u| + |v| < 1 (in Halbwinkeln).
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // Ein warmer Rand knapp innerhalb der Kante.
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+Dieselbe Struktur mit `packMoonHalfWidth = 0.0500` und `-bloxdSunDirection()` ersetzt den Mond (siehe S5).
+
+### S3. Eine Formenbibliothek
+
+Tausche die Maske — der Rest von S2 bleibt. Abstände sind in nativen Halbwinkeln (1.0 = der Halbwinkel der nativen Sonne); jede Maske liefert innen 1 und außen 0, mit weichem Rand.
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// Ein vierstrahliger Stern: eine Raute, deren Spitzen weiter reichen als ihre Taille.
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. Glow und Farbe
+
+Ein Halo kostet nichts als einen smoothstep über den Winkel zur Sonne, und die Farbe kann sich nach der Sonnenhöhe richten — für eine tiefe, orange Sonne.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // breit, weich
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // enger Kern
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // Oranger, je näher die Sonne dem Horizont kommt.
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. Ein eigener Mond
+
+Der native Mond ist ein blasses, quadratisches Billboard (10% seiner Entfernung breit, `atan(0.10 / 2) = 0.05` Halbwinkel), immer der Sonne gegenüber. Verstecke ihn auf dieselbe Weise und male eine Sichel — oder einen Vollmond mit gehashten „Mondmeeren“ und einem zarten Halo.
+
+```wgsl
+// Ein stabiler „Rechts“-Vektor, senkrecht zu einer Richtung.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // der Halbwinkel des nativen Mondes (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // der Mond liegt der Sonne gegenüber
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // in Halbwinkeln
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // Volle Scheibe...
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ...minus einer nach oben links verschobenen Scheibe: eine Sichel.
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // Oberflächendetail: billige, gehashte Mondmeere aus dem Noise-Gitter.
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> Zeigt das Spiel in der Dämmerung beide Himmelskörper, stehen Sonne und Mond auf entgegengesetzten Seiten des Himmels, sodass sich die beiden Cover-Scheiben nie in die Quere kommen. Cover versteckt Sterne, Sonne **und** Mond gemeinsam — hinter einer mondgroßen Scheibe ist das genau das, was du willst.
+
+### S6. Ein eigenes Sternenfeld
+
+Verstecke den Sternenwürfel der Engine hinter vollem Cover und streue deine eigenen Sterne mit dem Value-Noise-Gitter — genau die Verwendung, die der Header selbst vorschlägt („pro Zelle eines Gitters, das Sterne streut“). Eine oktaedrische Abbildung verwandelt jede Richtung in eine quadratische Zelladresse, sodass die Sterne über den ganzen Himmel ungefähr rund und gleichmäßig bleiben.
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // Sternzellen entlang einer Oktaeder-Flächenkante
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // Verstecke den Sternenwürfel der Engine komplett hinter „Cover“.
+        bloxdSetCloudCover(1.0);
+
+        // Ein Stern-Kandidat pro Zelle des oktaedrischen Gitters.
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 zufällige Kanäle
+        let present = select(0.0, 1.0, hash.x > 0.82);             // ~18% der Zellen
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // Position innerhalb der Zelle
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // Funkeln, und ein paar helle.
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+Kombiniere das mit dem [Nacht-Look](guides/night.md) (das Terrain abdunkeln, wenn die Sonne unter dem Horizont steht) und dem Mond aus S5. In Welten mit statischer Sonne bleibt `starOpacity` 0, und dieser Hook tut nichts — was genau das korrekte, sichere Verhalten ist.
+
+### S7. Sonnenaufgangs- und Sonnenuntergangsband
+
+Kein Cover nötig — ein Horizont-Gradient, gesteuert von Azimut und Höhe der Sonne. Er wirkt gut allein und legt sich unter jede Sonnenform.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // die Sonne streift den Horizont
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // dieses Pixel schaut zur Sonne
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // am Horizont entlang
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### Einschränkungen und Kleingedrucktes
+
+- **Die nativen Himmelskörper selbst lassen sich nicht umformen.** Es gibt keinen Hook für sie; der einzige Weg, die Sonne zu „ändern“, ist Verstecken und Neumalen. Alles, was ein Pack am Himmel zeigt, ist Teil der Himmelfarbe und erbt alles Weitere unten.
+- **Fog liegt über deiner Malerei.** Die Engine zeichnet den Fog *nach* dem Hook über den Himmel, dann die Sterne, dann Sonne und Mond. Eine gemalte Sonne verschwimmt im Horizontdunst; die native Billboard-Sonne tat das nicht (sie zeichnete über den Fog). Du kannst nicht nach dem Fog zeichnen — die Ausgabe des Hooks ist immer pre-Fog.
+- **Cover ist pro Pixel alles oder nichts.** Es dämpft Sterne, Sonne und Mond um denselben Anteil. Du kannst die Sonne nicht verstecken und die Sterne im selben Pixel behalten; Verstecken und Neumalen muss alles neu malen, was du versteckt hast.
+- **Reflexionen zeigen deine Malerei, nicht die Billboards.** `bloxdSky(direction)` gibt das zurück, was `bloxdSkyLight` zurückgibt — deine gemalte Sonne erscheint also *wirklich* in Wasserspiegel-Reflexionen, während die Billboard-Sonne und der Billboard-Mond der Engine das nie taten. Meist ist das eine Verbesserung; sei dir dessen bewusst.
+- **`sunOpacity` / `moonOpacity` / `starOpacity` sind Eingaben, keine Regler.** Sie sind die Tag/Nacht-Einstellungen des Spiels; lies sie, damit deine Malerei dem Zyklus des Spiels folgt.
+- **Welten mit statischer Sonne:** `bloxdSunDirection()` ist in der Standardwelt ein fester Vektor; die Rezepte funktionieren weiterhin (die Sonne bewegt sich einfach nie). In Welten, deren Skybox nicht vom Typ Erde ist, läuft der Sky-Hook gar nicht.
+- **UI-Vorschauen** (der Pack-Browser) führen den Himmel nicht aus; `bloxdSky` gibt dort eine einzige Tagesfarbe zurück. Teste Himmel im Spiel.
+- **Der Strict-Modus ist hier irrelevant** — der Sky-Hook braucht keine `#ifndef BLOXD_STRICT`-Guards (keine Vertex-Animation, kein `discard`).
+
+### Performance-Hinweise
+
+- Der Himmel läuft ein Fragment pro Himmelpixel pro Frame: Halte die Arbeit pro Pixel bei ein paar Dutzend ALU-Ops und 0–2 Textur-Lesungen. Jedes Rezept oben liegt in diesem Budget.
+- `bloxdSetCloudCover` ist eine Schreibung in eine private Variable (der letzte Aufruf pro Pixel zählt) — sie kostet für sich nichts, aber die Engine führt den Himmel im Cover-Modus nur neu aus, wenn tatsächlich ein Himmelskörper im Bild ist; der Versteck-Code läuft also genau dort, wo es zählt.
+- Sternenfunkeln und Wolkenzug werden pro Pixel neu berechnet; verlagere alles Frame-konstante (wie den Wind-Offset) in `let`s und bevorzuge eine `bloxdValueNoise2dLattice`-Lesung gegenüber mehreren Hashes.
+
+### Verwandte Seiten
+
+- [Sonne und Mond](internals/sun-and-moon.md) — was die Engine zeichnet, Größen, Opacities, die Cover-Pipeline
+- [Wolken](recipes/clouds.md) — die Wolkentextur, Cover-gesteuerte Wolken, Schatten am Boden
+- [Sky-Hook](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [Nacht-Looks](guides/night.md) · [Realismus](guides/realism.md)
+
+
+---
+
 ## Vertices (nur allow)
 > Ziel-API: 5 · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
 
@@ -4415,6 +5249,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 Projektionsschatten
 
+> **Auf aktuellen Builds kannst du den Schwellenschnitt überspringen**: `bloxdShadow()` liefert den echten, sonnenfolgenden Schattenfaktor der Engine (0–1, einschließlich Entity-Schatten) direkt — siehe [Schatten](guides/shadows.md). Das Rezept unten bleibt der Klassiker, der auf allen Builds funktioniert, und der stilisierte Halbton-Look.
+
 > **Prämissen-Recheck (Abschnitt 10)**: `l.skyLight` ist nicht der rohe Voxel-Wert (n/15), sondern der Wert nach der Engine-„Lift-Kurve"
 > `y = 1-(1-x/(3-2x))³` (dunkle Bereiche anhebende S-Kurve).
 > | Ort | Voxel roh | geliftet (= l.skyLight) | pow( · , 5.0) |
@@ -4473,7 +5309,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > Kanten­härte ist `shSoft` (0.02 = hart / 0.08 = weich). Kern­dunkelheit ist die Zwei-Punkt-Verschiebung aus `0.09` (Mindest-Ambiente) und `0.16` (Himmelsstreulicht).
 > Um längere Schatten bei Sonnenuntergang näherungsweise abzubilden, addiere `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` zum Schwellenwert.
 > `sunDir` entspricht `bloxdSunDirection() / length(bloxdSunDirection())`. Für bläulichere Schatten erhöhe den B-Kanal von `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` ist `bloxdSunDirection() / length(bloxdSunDirection())`). Für blauere Schatten das B von `vec3f(0.72, 0.82, 1.05)` erhöhen.
 
 
 ---
@@ -6565,6 +7400,33 @@ Ein Tag-Nacht-Zyklus ist nicht in die Engine eingebaut. `inclination` ist ein st
 
 Die gerichtete Beleuchtung des Terrains besteht aus nur zwei Lichtquellen, die beim Start der Szene erzeugt werden. **Richtung und Intensität bleiben tagsüber und nachts unverändert.** Die Helligkeit des Terrains hängt also nicht von der Tageszeit ab; der Tag-Nacht-Eindruck entsteht allein durch die Skybox und `bloxdSunDirection()`. Shader-Packs, die das Terrain nachts abdunkeln, müssen die Tageszeit daher selbst anhand von `bloxdSunDirection()` abschätzen, etwa mit der `sunPresent`-Technik aus [Nacht-Looks gestalten](guides/night.md).
 
+### Wie die Engine sie zeichnet (und warum Packs stattdessen neu malen)
+
+Sonne, Mond und Sterne **haben keinen Hook** — „Skyboxen sowie Sonne, Mond und Sterne haben keinen Hook“ ist der eigene Wortlaut des Headers. Was die Engine zeichnet, aus der Sicht der Sky-Pipeline des Renderers:
+
+| Himmelskörper | Was er ist | Winkelgröße |
+|---|---|---|
+| Sonne | eine kamerazugewandte 1×1-Billboard-Ebene, auf 12% ihrer Entfernung skaliert, texturiert mit `dayNight/sun.png` (8×8: ein weißes Quadrat mit gelbem Rand) | `2 × atan(0.06)` ≈ **6.9°** quer |
+| Mond | dieselbe Konstruktion bei 10%, texturiert mit `dayNight/moon.png` (8×8: ein blasses, zweifarbiges Quadrat) | `2 × atan(0.05)` ≈ **5.7°** quer |
+| Sterne | eine Luminanz-Cubemap (`dayNight/stars_*.png`) auf einer großen Box, additiv geblendet | der ganze Himmel |
+
+Die Platzierung ist exakt `bloxdSunDirection()` für die Sonne und deren Negation für den Mond (berechnet aus denselben Skybox-`inclination`/`azimuth`/`up`, oder aus einem expliziten `sunPosition`, wenn die Welt eines setzt), platziert bei 80% der Far-Plane der Kamera und ohne Rücksicht auf den Fog. Ihre Opacities stammen aus den Tag/Nacht-Einstellungen des Spiels — dieselben Werte, die dein Sky-Hook als `sky.sunOpacity` / `moonOpacity` / `starOpacity` empfängt (0, wenn der Körper verborgen ist, sonst auf 0–1 geklemmt).
+
+Die Zeichenreihenfolge über deiner Himmelsfarbe, gemäß dem `BloxdSkyIn`-Kommentar: **Fog, dann die Sterne des Tag/Nacht-Zyklus, dann dessen Sonne und Mond**. Eine Malerei aus `bloxdSkyLight` liegt also immer *unter* dem Fog des Spiels, während die Billboards *darüber* liegen — ein treuer Ersatz muss mit einer gefoggten Sonne nahe dem Horizont leben.
+
+#### Die Cover-Pipeline
+
+`bloxdSetCloudCover(cover)` — nur aus dem Sky-Hook aufrufbar — ist die Brücke zwischen deiner Malerei und den nativen Himmelskörpern. Pro Himmel-Pixel hält sie ein Cover von 0 (klar, der Standard) bis 1 (vollständig bedeckt) fest; der letzte Aufruf zählt. Die Engine zeichnet Sterne, Sonne und Mond dann *„nach dem Anteil, der frei bleibt“* (`1 − cover`): Cover 1 versteckt alle drei hinter allem, was du gemalt hast — Wolken, einer Skyline, einem Planeten oder der Ersatz-Sonne aus [Rezepte für Himmel, Sonne und Mond](recipes/sky.md). Über `bloxdSky` bewirkt der Aufruf nichts, und nur der Sky-Hook kann ihn erreichen.
+
+Zwei Konsequenzen, die man kennen sollte:
+
+- **Cover ist pro Pixel, nicht pro Himmelskörper.** Du kannst die Sonne nicht verstecken und die Sterne im selben Pixel behalten; alle drei dämpfen gemeinsam.
+- **Die Billboards werden nicht gefoggt** (`applyFog` aus, nach dem Fog-Pass gezeichnet), dein Ersatz schon. Eine gemalte Sonne löst sich im Horizontdunst auf, wo die native scharf geblieben wäre.
+
+#### Die eigene Sonnenscheibe des Erde-Himmels
+
+Getrennt vom Billboard hat die Preetham-artige Streuung von `bloxdDefaultSkyLight` eine kleine Sonnenscheibe direkt in die Himmelfarbe gebacken (etwa 0.53° — real sonnengroß, nicht billboard-groß), plus das Rayleigh/Mie-Leuchten um die Sonnenrichtung. Weil sie Teil der Farbe ist, schließt `bloxdSky(direction)` sie **mit ein** (zusammen mit allem, was dein Hook malt), während Billboard-Sonne und -Mond, Sterne und Fog ausgeschlossen bleiben. Wer `colour` ausgehend von `bloxdDefaultSkyLight(sky)` überschreibt, behält sie; wer von null neu malt, verliert sie.
+
 ### R-A. Mondlicht
 
 Fügt ein bläulich-weißes Lambert-Licht und einen schwachen Glanzpunkt hinzu, solange der Mond über dem Horizont steht. In Standardwelten mit unbeweglicher Sonne ist `moonUp` gleich 0; dort tritt kein Effekt auf. **Der Mondlichteffekt ist daher nur in Welten mit einem Tag-Nacht-Zyklus aktiv.**
@@ -6584,10 +7446,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### Verwandte Seiten
+
+- [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) — die nativen Himmelskörper verstecken und neu malen, Formen, Sterne, Sonnenuntergänge
+- [Wolken](recipes/clouds.md) — die Wolkentextur und Cover-gesteuerte Wolken
+- [Sky-Hook](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---

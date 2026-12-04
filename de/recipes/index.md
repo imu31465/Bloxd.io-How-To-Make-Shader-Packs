@@ -12,6 +12,8 @@ Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [L
 | [Koordinatenrezepte](coordinates.md) | Welt-/Blockkoordinaten, Schachbretter, Hashes, Sichtvektoren |
 | [Animationsrezepte](animation.md) | Tagzyklen, Wobbeln, Aurora |
 | [Flüssigkeitsrezepte](liquids.md) | Ripple, Alpha, Unterwasser-Dunst |
+| [Wolkenrezepte](clouds.md) | die Wolkentextur, Cumulus/Cirrus, Schattierung, Drift, Bodenschatten |
+| [Rezepte für Himmel, Sonne und Mond](sky.md) | die nativen Himmelskörper verstecken und neu malen, Formen, Glow, Sterne, Sonnenuntergänge |
 | [Vertexrezepte (nur allow)](vertices.md) | Gras-Wiegen, Wellen, pulsierendes Terrain |
 | [Mathematik-Werkzeugkasten](math.md) | smoothstep, Dreieckwellen, Luma |
 | [Realismusrezepte](realism.md) | warm×kalt, Specular, ACES, projizierte Schatten |

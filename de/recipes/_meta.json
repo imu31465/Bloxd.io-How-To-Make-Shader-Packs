@@ -12,6 +12,8 @@
   "coordinates": "Koordinaten",
   "animation": "Zeit & Animation",
   "liquids": "Flüssigkeiten",
+  "clouds": "Wolken",
+  "sky": "Himmel, Sonne und Mond",
   "vertices": "Vertices (nur allow)",
   "math": "Mathe-Tricks",
   "realism": "Realismus",
