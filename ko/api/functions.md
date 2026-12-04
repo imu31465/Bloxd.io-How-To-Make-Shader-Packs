@@ -221,6 +221,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **의미**: 이 하늘 픽셀이 구름으로 덮이는 비율을 0 (맑음, 기본값) 부터 1 까지로 정한다. 마지막 호출이 유효하다. 별·태양·달은 비워둔 몫에만 보인다
 - **호출 가능**: Sky 훅만 (`bloxdSky` 로는 아무것도 하지 않는다)
+- **레시피**: [대체 태양 뒤로 숨기는 방법](../recipes/sky.md), [태양을 좌우하는 구름](../recipes/clouds.md)
 
 ### 노이즈 함수 (8)
 
@@ -246,6 +247,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 그 텍셀에서의 구름 텍스처 값 (래핑 있음) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 가장 가까운 「다른 종류」 텍셀까지의 부호 있는 거리 (텍셀 단위, ±16 에서 잘림) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` 중 앞쪽 텍셀만 세는 버전 — 그 방향으로의 마치에서 다음 `|r| - 1` 걸음을 건너뛸 수 있다 |
+
+이 모두를 쓰는 실전 레시피 (굽기, 하늘 그리기, 지상 그림자) 는 [구름 레시피](../recipes/clouds.md)에 있다.
 
 ## 특수 함수
 

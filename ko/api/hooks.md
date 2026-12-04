@@ -73,12 +73,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **훅 대상 외**: 스카이박스 (`gloomy` / `interstellar` / `space_*`, …) 와 태양·달·별. 이들은 훅 뒤에 그려지며, `bloxdSetCloudCover` 로 비워둔 만큼만 보인다
 - **오버레이**: 포그, 그다음 낮밤 사이클의 별, 그다음 태양과 달이 이 훅 뒤에 하늘 위에 그려진다 (각 불투명도는 `BloxdSkyIn` 에 있다)
 - **반사용 하늘**: 서피스 / light 훅에서는 [`bloxdSky(direction)`](functions.md#bloxdsky) 로 어느 방향이든 하늘색을 읽을 수 있다
+- **레시피**: [하늘·태양·달](../recipes/sky.md) — `bloxdSetCloudCover` 뒤로 네이티브 천체를 숨기고 대체를 그리는 방법
 
 ## 구름 텍스처 훅 (`bloxdCloudTexture`)
 
 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` 를 쓰려면 필수다. 구름 텍스처는 512×512 (`bloxdCloudTextureSize`) 이며, 텍스처 하나당 한 번, 드로우 바깥에서 굽는다 (패턴을 움직이려면 읽는 텍셀을 오프셋한다. 이음매를 없애려면 이 훅이 `bloxdCloudTextureSize` 주기로 반복되게 쓴다).
 
 이 훅 안에서는 **노이즈 함수를 읽을 수 있지만**, 접근자 (`bloxdTexel`, …), 도함수, `discard`, 프레임 전체에서 같은 값을 반환하는 함수들 (`bloxdEyePosition`, …), `bloxdWorldPosition` 은 쓸 수 없다.
+
+구워 넣고 읽어 쓰는 레시피 (적운·권운·흐름·지상 그림자) 는 [구름 레시피](../recipes/clouds.md)에 있다.
 
 ## 특수 함수 호출 제한
 

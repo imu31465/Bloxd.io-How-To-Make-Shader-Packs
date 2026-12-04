@@ -12,6 +12,8 @@
   "coordinates": "좌표",
   "animation": "시간과 애니메이션",
   "liquids": "액체",
+  "clouds": "구름",
+  "sky": "하늘, 태양과 달",
   "vertices": "버텍스 (allow 전용)",
   "math": "수식 도구 상자",
   "realism": "리얼화",

@@ -238,6 +238,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 투영 그림자
 
+> **현재 빌드에서는 임계값 커트를 건너뛸 수 있다**: `bloxdShadow()` 가 태양을 따라가는 엔진의 실제 그림자 계수 (0–1, 엔티티 그림자 포함) 를 직접 반환한다 — [그림자](../guides/shadows.md) 참조. 아래 레시피는 모든 빌드에서 쓸 수 있는 고전 경로이자, 스타일화된 하프톤 무늬로도 남는다.
+
 > **전제 재확인 (10장)**: `l.skyLight` 는 생 voxel 값 (n/15) 이 아니라 엔진이 「리프트 곡선」  
 > `y = 1-(1-x/(3-2x))³` (어두운 곳을 들어올리는 S 커브) 를 통과시킨 후의 값.
 >
@@ -299,4 +301,3 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > 의 2점 시프트로 정해진다. 해 질 녘에 그림자를 넓히고 싶으면  
 > 해 질 무렵 길어지는 그림자를 근사하려면 임계값에 `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))`를 더한다.
 > `sunDir`는 `bloxdSunDirection() / length(bloxdSunDirection())`이다. 그림자를 더 푸르게 하려면 `vec3f(0.72, 0.82, 1.05)`의 B 채널 값을 높인다.
-> `sunDir` 은 `bloxdSunDirection() / length(bloxdSunDirection())`). 그림자의 푸름은 `vec3f(0.72, 0.82, 1.05)` 의 B 를 올린다.
