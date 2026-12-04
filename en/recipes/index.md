@@ -12,6 +12,8 @@ Goal-oriented code examples. The "how it works" side lives in [Guides](../guides
 | [Coordinate recipes](coordinates.md) | world/block coords, checkers, hashes, view vectors |
 | [Animation recipes](animation.md) | day cycles, wobble, aurora |
 | [Liquid recipes](liquids.md) | ripples, alpha, underwater murk |
+| [Cloud recipes](clouds.md) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
+| [Sky, sun and moon recipes](sky.md) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
 | [Vertex recipes (allow only)](vertices.md) | grass sway, waves, pulsing terrain |
 | [Math toolbox](math.md) | smoothstep, triangle waves, luma |
 | [Realism recipes](realism.md) | warm×cool, specular, ACES, projected shadows |

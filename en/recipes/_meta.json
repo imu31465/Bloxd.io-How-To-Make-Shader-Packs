@@ -1,7 +1,10 @@
 {
   "index": {
     "title": "Recipes",
-    "theme": { "toc": false, "typesetting": "article" }
+    "theme": {
+      "toc": false,
+      "typesetting": "article"
+    }
   },
   "colors": "Colors",
   "lighting": "Lighting",
@@ -9,6 +12,8 @@
   "coordinates": "Coordinates",
   "animation": "Time & animation",
   "liquids": "Liquids",
+  "clouds": "Clouds",
+  "sky": "Sky, sun and moon",
   "vertices": "Vertices (allow only)",
   "math": "Math toolbox",
   "realism": "Realism",

@@ -659,12 +659,15 @@ Runs when the Earth sky (the sky most games show) is drawn. The default Earth sk
 - **Not hooked**: skyboxes (`gloomy` / `interstellar` / `space_*`, …) and the sun, moon and stars. They are drawn after the hook, showing only through the share left clear by `bloxdSetCloudCover`
 - **Overlays**: fog, then the day/night cycle's stars, then its sun and moon are drawn over the sky after this hook (their opacities are in `BloxdSkyIn`)
 - **The sky for reflections**: surface / light hooks can read the sky's colour in any direction with [`bloxdSky(direction)`](api/functions.md#bloxdsky)
+- **Recipes**: [Sky, sun and moon](recipes/sky.md) — hiding the native bodies behind `bloxdSetCloudCover` and painting replacements
 
 ### The cloud texture hook (`bloxdCloudTexture`)
 
 Required to use `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. The cloud texture is 512×512 (`bloxdCloudTextureSize`), baked once per texel outside any draw (to move a pattern, offset the texels you read; for no seam, make the hook repeat every `bloxdCloudTextureSize`).
 
 Inside this hook you **may read the noise functions**, but not accessors (`bloxdTexel`, …), derivatives, `discard`, the functions that return the same value for the entire frame (`bloxdEyePosition`, …), nor `bloxdWorldPosition`.
+
+Recipes that bake and read it — cumulus, cirrus, drift, ground shadows — live in [Cloud recipes](recipes/clouds.md).
 
 ### Special-function call restrictions
 
@@ -1287,6 +1290,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Meaning**: sets how much of this sky pixel is covered, from 0 (clear, the default) to 1; the last call counts. The stars, sun and moon show only through the share left clear
 - **Callable from**: the sky hook only (it does nothing through `bloxdSky`)
+- **Recipes**: [hiding the native sun behind a replacement](recipes/sky.md), [clouds that own the sun](recipes/clouds.md)
 
 #### Noise functions (8)
 
@@ -1312,6 +1316,8 @@ Read the cloud texture defined by the `bloxdCloudTexture` hook (unusable without
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | the cloud texture's value at that texel (wrapping) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | signed distance, in texels, to the nearest texel of the other kind (capped at ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` counting only the texels ahead — a march that way can skip its next `|r| - 1` steps |
+
+Working recipes for all of these — bake, sky paint, ground shadows — live in [Cloud recipes](recipes/clouds.md).
 
 ### Special functions
 
@@ -3460,6 +3466,10 @@ How models render and how flags/enchant inputs flow: [Engine Internals: Model Re
 3. **Guard whole shared functions**: wrap shared functions taking `BloxdLightIn` in `#ifdef BLOXD_LIGHTING` as entire functions (guarding only call sites is not enough)
 4. **When there is no sun direction**: if `bloxdSunDirection()` is zero, don't compute directional specular. `l.directional` is a light-amount scalar, not a direction vector, so it cannot restore highlight direction. Switch to weak directionless ambient as needed. Moon direction is available via `-bloxdSunDirection()` (only moves in day/night-cycle worlds — [The sun and the moon](internals/sun-and-moon.md))
 
+### School S: the sky
+
+The sky is its own school because its canvas is different: `bloxdSkyLight` paints a colour per pixel, and the engine composes fog, stars and the sun/moon billboards on top of it. Realism there means three commitments — repaint the horizon with atmospheric logic, replace or hide the square billboard bodies behind `bloxdSetCloudCover`, and paint clouds from a baked cloud texture that the light hooks read too, so terrain shadows agree with the sky. The complete playbooks with working code live in [Sky, sun and moon recipes](recipes/sky.md) and [Cloud recipes](recipes/clouds.md); the engine-side facts (sizes, draw order, the cover pipeline) are in [The sun and the moon](internals/sun-and-moon.md).
+
 
 ---
 
@@ -3665,6 +3675,8 @@ Goal-oriented code examples. The "how it works" side lives in [Guides](guides/).
 | [Coordinate recipes](recipes/coordinates.md) | world/block coords, checkers, hashes, view vectors |
 | [Animation recipes](recipes/animation.md) | day cycles, wobble, aurora |
 | [Liquid recipes](recipes/liquids.md) | ripples, alpha, underwater murk |
+| [Cloud recipes](recipes/clouds.md) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
+| [Sky, sun and moon recipes](recipes/sky.md) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
 | [Vertex recipes (allow only)](recipes/vertices.md) | grass sway, waves, pulsing terrain |
 | [Math toolbox](recipes/math.md) | smoothstep, triangle waves, luma |
 | [Realism recipes](recipes/realism.md) | warm×cool, specular, ACES, projected shadows |
@@ -4074,6 +4086,826 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## Cloud recipes
+> Target API: 5 · Status: Analyzed (written against the v5 header; every code block passes a WGSL validator in all 8 variants and was rendered in an offline WebGPU harness — not yet verified on device)
+
+The engine does not draw clouds. It gives you a **512×512 cloud texture** your pack bakes once, three functions to read it back with, and `bloxdSetCloudCover` to hide the native sun, moon and stars behind whatever you paint. Real-looking clouds are then entirely your sky hook's job — this page is the playbook, from a first readable cloud to a full drifting, shaded, shadow-casting sky.
+
+### How the pieces fit
+
+| Piece | What it does | Rules |
+|---|---|---|
+| `bloxdCloudTexture` hook | bakes the texture, one `f32` per texel, `> 0` = "cloud" | runs once per texel outside any draw: noise yes; accessors, derivatives, `discard`, frame functions (`bloxdSeconds`, …) and `bloxdWorldPosition` no |
+| `bloxdCloudTexel(texel)` | reads the baked value (wraps every 512) | needs the bake hook; callable wherever the pack runs |
+| `bloxdCloudSignedDistance(texel)` | signed Chebyshev distance in texels to the nearest opposite kind: −1…−16 inside cloud, +1…+16 outside, ±1 across an edge | one read; "0 means the engine couldn't work it out" |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | the same, counting only texels ahead — a march that way can skip its next `abs(r) − 1` steps | for marches across the texture |
+| `bloxdSetCloudCover(cover)` | per sky pixel: how much of it is "covered" (0 clear, 1 covered); the stars, sun and moon show only through the share left clear | Sky hook only; the last call counts |
+
+The pattern that makes it all cohere: **one field, three places.**
+
+1. **The bake** thresholds the field into the texture — its signed distance is what the engine precomputes for you.
+2. **The sky hook** paints the clouds, reading the texture (and, for smooth edges, re-evaluating the same noise continuously — it is deterministic).
+3. **The light hooks** read the same texture with the same world→texel mapping, so terrain shadows sit exactly under the clouds.
+
+Because the bake happens once (when the pack loads or its code changes), all motion — wind, morphing — comes from *where you read*, never from rebaking.
+
+> The sun/moon/star recipes and the cover mechanism are explained in [Sky, sun and moon recipes](recipes/sky.md); this page uses `bloxdSetCloudCover` to make the native bodies hide behind clouds.
+
+### C1. Basic clouds
+
+The minimum that still reads as "clouds": one periodic-noise call baked into the texture, painted on a flat layer above the camera, opaque enough to hide the native sun behind it.
+
+```wgsl
+// --- the bake: thresholded periodic noise ------------------------------
+// Gradient noise 2D periodic tiles exactly every period; with p scaled so
+// one period spans 512 texels, the texture is seamless.
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 noise cells across the texture
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- the sky: paint the pattern on a flat layer ------------------------
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 8.0;      // blocks per texel (pattern repeats every 4096 blocks)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // Only where the layer is above the camera and in front of us.
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // Opaque enough to hide the native sun, moon and stars behind it.
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+Two things make this look right, and they are the same two things every cloud layer needs:
+
+- **A plane, not a dome.** Intersecting the view ray with a flat layer at height `packCloudHeight` gives perspective for free: clouds compress toward the horizon, and moving the camera moves them with correct parallax.
+- **A world-anchored mapping.** `hit` is in world blocks, so the cloud pattern is fixed to the world (`bloxdWorldPosition(bloxdEyePosition())` is the camera's world position; frame functions are fine in the Sky hook — the "no frame functions" rule is the bake's).
+
+### C2. Realistic cumulus
+
+The upgrade: multi-scale noise for organic puffs, the field re-evaluated continuously for smooth (non-blocky) edges, the baked texture's signed distance for interior shading, and a sun-side sample so cloud edges face the light. This is the recipe to steal from.
+
+```wgsl
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 6.0;      // blocks per texel: the pattern spans 512 * 6 = 3072 blocks
+const packCloudThreshold = 0.60;
+
+// The cloud field: > packCloudThreshold is cloud. Three octaves of tiling
+// periodic noise. Scaling p by 2 halves the feature size; every period
+// divides its octave's range across the texture, so all three tile exactly.
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p maps the texture to [0, 16); one p unit = 16 texels = 96 blocks.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // patches: ~45 texels
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // puffs: ~22 texels
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain: ~11 texels
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// World XZ -> continuous noise coordinates (one p unit = 512 * scale / 16 blocks).
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- the bake: the same field, thresholded into the texture ------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- the sky: soft cumulus with sun-side lighting ----------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. Smooth coverage from the continuous field (no texel stair-steps).
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. Interior shading from the baked texture's signed distance.
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 inside, +1..+16 outside
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 at the edge, 16+ deep inside
+
+    // 3. Sun-side lighting: is the texel toward the sun clear?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. Colour: bright sunlit edges, blue-grey bases, warm when the sun is low.
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. Compose, and let the native sun, moon and stars show only through gaps.
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+Why it works, piece by piece:
+
+- **Seamless tiling.** The texture must repeat every 512 texels or you get a seam every `512 × scale` blocks. Two rules: with the texture mapped to `p ∈ [0, 16)`, every `bloxdGradientNoise2dPeriodic` period must divide its octave's range (8 divides 8, 16 divides 16, 32 divides 32 — where the octave reads `p * 2`, its range is 32); and `bloxdValueNoise2d`/`Lattice` only tile at half-texel scale (features of 1–2 texels), so anything coarser must use the periodic gradient noise.
+- **Feature size is the p-scale, not the period.** One p unit is `512 × scale / 16` blocks; a gradient-noise feature is ~0.7 p units. The period only sets how many repeats fit in the texture. To go one octave finer, multiply `p` (and the period) by 2 — do not just raise the period.
+- **Seeds must be unrelated.** For periods up to 64, seeds at least twice the larger period apart (mod 256) give unrelated noise; closer seeds can give shifted copies. `(0,0)`, `(40,40)`, `(120,120)` above are mutually safe.
+- **The threshold dials coverage.** Gradient noise is centred on 0.5 and mostly within 0.2–0.8, so thresholds in 0.55–0.66 sweep coverage from ~40% down to scattered puffs. `packCloudThreshold + 0.07` is the edge feather.
+- **Cover follows alpha.** Passing the paint's alpha to `bloxdSetCloudCover` makes the native sun fade behind thin cloud and vanish behind thick — the single biggest realism win in the whole sky.
+
+### C3. Thin cirrus streaks
+
+Anisotropic noise — squeezed along one axis, stretched along the other — plus a higher layer and a lower alpha. Swap the field and paint; everything else is C2.
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // blocks per texel: the pattern spans 2560 blocks
+
+// Streaks: p.x squeezed, p.y stretched. The period (8, 64) divides the
+// texture's span at those scales, so it tiles.
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // Thin, feathered coverage: never fully opaque.
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // Faint brightness at the thin fringes (signed distance), no heavy shading.
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // brighter at the fringes
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // Cirrus is thin: keep only a little cover (the sun still glows through).
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. Shading: sun-side lighting, silver linings, blue-grey bases
+
+C2's shading pushed further, as a complete drop-in Sky hook (same field and bake as C2 — swap only the hook to see the difference). The three ingredients map one-to-one onto `bloxdCloudSignedDistance`:
+
+- **depth** (`-d`, 1 at the edge, 16+ deep in) — bases go blue-grey as thickness grows;
+- **the sun-side sample** (`d` at `texel + step` toward the sun's azimuth) — edges whose sun side is clear are lit;
+- **silver lining** — depth near zero *on* a sun-facing edge: the rim glow.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Shading inputs.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 inside
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 at the edge
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. Sun-side lighting: the texel toward the sun.
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. Silver lining: just inside the sun-facing edge.
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. Blue-grey bases: darker the deeper and the higher the sun (thicker look).
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. Distance haze: clouds melt into the horizon band.
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warm rim light
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // haze toward the horizon
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> The `6.0 / packCloudScale` step is "look ~6 blocks toward the sun" — one texel at the default scale. A bigger step lights thicker slabs; two samples at ±step give a softer, two-tone shading.
+
+### C5. Moving clouds and their shadows
+
+The texture is baked once, so motion is *where you read it*. Two rules keep the sky and the ground in sync:
+
+- **One shared mapping function.** `pack_cloudTexelAt(worldXZ)` applies the wind offset; the sky hook and every light hook call it, so a shadow always sits under the cloud that casts it.
+- **Offset against the wind.** Reading at `worldXZ - wind × t` makes the pattern travel *with* the wind.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Wind: 4 blocks/s along +x, 1 block/s along +z. The one shared mapping
+// every hook reads through.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- the sky: the pattern now drifts with the wind ---------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // The continuous field also evaluates at the drifted position.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- the terrain: shadows that match the clouds above ------------------
+// How lit a world point is: 1 in sunlight, less under cloud.
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // sun too low for cloud shadows
+    // Where the sun's ray through this point crosses the cloud layer.
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // layer below: no shadow
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // Soft shadow edge; keep a sky-scatter floor so it never goes black.
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+The shadow maths is one plane intersection: from the world point, walk *toward the sun* until you reach the layer's height; the texel there decides sun or shade. Because both hooks share `pack_cloudTexelAt`, the shadow slides along the ground exactly as its cloud slides overhead — same wind, same seconds.
+
+### C6. The complete sky
+
+Everything combined — multi-scale field, drift, sun-side shading, silver linings, ground shadows on terrain *and* models, and a sky that still looks right when you fly above the layer. Ship this, then tune.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Wind and the one shared texel mapping every hook agrees on.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- the sky --------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // Works both below and above the layer: the fade uses the ray's rise
+    // toward the layer from wherever the camera is.
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // Coverage: the continuous field, at the drifted position.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Shading: depth, sun side, silver lining.
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- the ground: shadows that follow the same clouds -----------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### Tuning table
+
+| Knob | Effect | Range that reads as clouds |
+|---|---|---|
+| `packCloudThreshold` | coverage | 0.55 (broken, ~40%) → 0.66 (scattered puffs) |
+| `packCloudScale` | world size of the pattern | 4–10 blocks/texel; the repeat is `512 × scale` blocks |
+| `packCloudHeight` | layer altitude | 150–250; raise with the world's build height |
+| octave periods | feature sizes | patches ≈ 3 × puffs reads naturally |
+| the wind vector | speed and direction | 2–8 blocks/s; keep the same vector in field and mapping |
+| cover multiplier | how much light the native bodies lose | 1.0 behind cloud; ×0.5 for cirrus |
+
+### Limitations and fine print
+
+- **The bake is frozen.** `bloxdCloudTexture` runs once per texel when the pack loads (or its code changes). Every kind of motion or morph — wind, growth, dissolving — must come from offsetting *where you read*. The bake cannot read `bloxdSeconds()` or any frame function at all.
+- **The texture repeats every 512 texels.** The world sees a `512 × scale`-block tile. With the default 6 blocks/texel that is 3,072 blocks — further than most render distances; if you lower the scale, mind the horizon.
+- **Value noise does not tile (except at 1–2 texel features).** `bloxdValueNoise2d` and `Lattice` repeat every 256 units; on a 512-texel texture only half-texel scales divide evenly. Coarser seams must come from `bloxdGradientNoise2dPeriodic`.
+- **`bloxdCloudSignedDistance` is quantised to texels** and capped at ±16. Edges soften across ~2 texels; wider penumbras want the continuous field, not the distance.
+- **Cover is per pixel, not per body.** It dims the stars, sun and moon together — exactly what you want behind a cloud, but you cannot keep stars visible through a cloud hole that hides the sun.
+- **The layer is a plane.** Real clouds have height and volume; a single plane cannot overdraw itself. Two layers at different heights (C5's pattern twice with different fields) fake the main effects — parallax between decks, and a deck above the camera when you fly.
+- **The light hooks read the texture; the sky reads both.** If the light hooks skip the wind offset (or apply a different one), shadows desynchronise from clouds — always go through one shared mapping function.
+- **Liquid variants compile the light hooks twice** (with and without `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`); `pack_sunlight` touches neither, so it compiles everywhere unguarded.
+
+### Performance notes
+
+- The bake is free at runtime: 262,144 texels, once, off the frame path. Spend generously there — three noise calls per texel cost nothing later.
+- The sky path is the hot part: C2/C6 cost 3 gradient-noise evaluations (each ~1 texture read + ALU) plus 2 signed-distance reads per sky pixel. On a 1080p sky that is fine; if you need it cheaper, drop the continuous field and derive coverage from the texture + signed distance (accepting texel-quantised edges).
+- Light hooks run on every lit fragment: `pack_sunlight` is 1–2 texture reads and a handful of ALU. The `bloxdLit()` guard skips it where lighting is off.
+- `bloxdCloudSignedDistanceAhead` exists to make marches cheap: from a texel where it returns `r`, a march along that direction can skip its next `abs(r) − 1` steps — the engine's suggested uses include cloud-shadow marches toward the sun and finding how far the nearest clear gap is along the wind.
+
+### Related
+
+- [Sky, sun and moon recipes](recipes/sky.md) — hide-and-repaint, shapes, stars, the cover mechanism
+- [The sun and the moon](internals/sun-and-moon.md) — what the engine itself draws
+- [Cloud texture hook](api/hooks.md) · [Cloud reads and `bloxdSetCloudCover`](api/functions.md) · [Noise functions](api/functions.md)
+- [Realism: two schools](guides/realism.md) · [Performance](guides/performance.md)
+
+
+---
+
+## Sky, sun and moon recipes
+> Target API: 5 · Status: Analyzed (written against the v5 header; every code block passes a WGSL validator in all 8 variants and was rendered in an offline WebGPU harness — not yet verified on device)
+
+The Sky hook paints the Earth sky's colour — and that is the only canvas the sky gives you. The engine's own sun, moon and stars are **not hookable**: they are textured billboards the engine draws *after* your sky colour, on top of the fog. What a pack *can* do is twofold, and together the two levers are enough to reshape the whole sky:
+
+1. **Paint over the sky** — `bloxdSkyLight` outputs a colour per pixel, with `sky.direction`, the game's sky settings and the sun/moon/star opacities as inputs ([The Sky hook](api/hooks.md)).
+2. **Set cloud cover** — `bloxdSetCloudCover(cover)` per pixel (Sky hook only). The engine draws the stars, sun and moon *"by the share left clear"*, so cover 1 hides them there: behind your clouds, a painted skyline, or the replacement sun you are about to draw.
+
+For what the engine draws and in what order, read [The sun and the moon](internals/sun-and-moon.md) first. Cloud recipes live on their own page: [Clouds](recipes/clouds.md).
+
+### Hiding the native sun (the key trick)
+
+```wgsl
+// A stable "right" vector perpendicular to the sun direction.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// The native sun's angular half-width: a 1x1 billboard plane, 12% of its
+// distance wide. atan(0.12 / 2) = 0.0599.
+const packSunHalfWidth = 0.0599;
+
+// Cover that hides the native sun: the billboard is a square of half-width
+// packSunHalfWidth, so its corners sit at sqrt(2) x that. A disc of ~1.05 x
+// that radius, feathered, covers every orientation of the square.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+The pattern every shape recipe below shares: work out this pixel's angular offset `(u, v)` from the sun, hide the native billboard behind a cover disc, then paint your own shape into the sky colour at the same spot. Multiply everything by `sky.sunOpacity` so your sun follows the game's own day/night visibility, and guard on `bloxdSunDirection()` being non-zero.
+
+### S1. A warm tint (the one-line repaint)
+
+The baseline: start from `bloxdDefaultSkyLight` and tint. Everything below is a variation on this.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // stronger near the horizon
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> The default sky is a Preetham-style scattering model reading `luminance` / `turbidity` / `rayleigh` / `tint`. Overwriting `colour` replaces all of it; the default's own small sun disc (about half a degree, part of the sky colour — not the billboard) goes away with it unless you start from `bloxdDefaultSkyLight`.
+
+### S2. A diamond sun
+
+The classic "I saw a pack do this" effect: the engine's square sun replaced by a diamond. Hide, then paint.
+
+```wgsl
+// A stable "right" vector perpendicular to the sun direction.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// The native sun's angular half-width (atan(0.12 / 2)).
+const packSunHalfWidth = 0.0599;
+
+// Cover that hides the native sun behind an opaque disc over its corners.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // Angular offsets from the sun's centre, in radians.
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. Hide the native billboard sun behind the shape we paint.
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. Paint the replacement: a diamond |u| + |v| < 1 (in half-widths).
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // A warm rim just inside the edge.
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+The same structure with `packMoonHalfWidth = 0.0500` and `-bloxdSunDirection()` replaces the moon (see S5).
+
+### S3. A shape library
+
+Swap the mask — the rest of S2 stays. Distances are in native half-widths (1.0 = the native sun's half-width), every mask returns 1 inside and 0 outside, feathered.
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// A four-point star: a diamond whose tips reach further than its waist.
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. Glow and colour
+
+A halo costs nothing but a smoothstep over the angle to the sun, and the colour can key off the sun's height for a low, orange sun.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // wide, soft
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // tight core
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // More orange the closer the sun is to the horizon.
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. A moon of your own
+
+The native moon is a pale square billboard (10% of its distance wide, `atan(0.10 / 2) = 0.05` half-width), always opposite the sun. Hide it the same way and paint a crescent — or a full moon with hashed "maria" and a faint halo.
+
+```wgsl
+// A stable "right" vector perpendicular to a direction.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // the native moon's half-width (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // the moon is opposite the sun
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // in half-widths
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // Full disc...
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ...minus a disc shifted up-left: a crescent.
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // Surface detail: cheap hashed maria from the noise lattice.
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> When the game shows both bodies at dawn or dusk, sun and moon sit on opposite sides of the sky, so the two cover discs never fight. Cover hides stars, sun **and** moon together — behind a moon-sized disc that is exactly what you want.
+
+### S6. A star field of your own
+
+Hide the engine's star cube with full cover and scatter your own stars with the value-noise lattice — the header's own suggested use ("per cell of a grid that scatters stars"). An octahedral map turns each direction into a square cell address so stars stay roughly round and even over the whole sky.
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // star cells across one octahedron face edge
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // Hide the engine's star cube completely behind "cover".
+        bloxdSetCloudCover(1.0);
+
+        // One candidate star per cell of the octahedral grid.
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 random channels
+        let present = select(0.0, 1.0, hash.x > 0.82);             // ~18% of cells
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // position within the cell
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // Twinkle, and a few bright ones.
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+Combine with the [night look](guides/night.md) (dim the terrain when the sun is below the horizon) and S5's moon. In static-sun worlds `starOpacity` stays 0 and this hook does nothing — which is the correct, safe behaviour.
+
+### S7. Sunrise and sunset band
+
+No cover needed — a horizon gradient keyed to the sun's azimuth and height. It reads well on its own and layers under any sun shape.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // sun grazing the horizon
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // this pixel faces the sun
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // hug the horizon
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### Limitations and fine print
+
+- **The native bodies themselves cannot be reshaped.** There is no hook for them; the only way to "change" the sun is hide-and-repaint. Anything a pack shows in the sky is part of the sky colour and inherits everything below.
+- **Fog sits above your paint.** The engine draws fog over the sky *after* the hook, then stars, then the sun and moon. A painted sun melts into the horizon haze; the native billboard sun did not (it drew over the fog). You cannot draw after the fog — the hook's output is always pre-fog.
+- **Cover is all-or-nothing per pixel.** It dims stars, sun and moon by the same share. You cannot hide the sun but keep the stars in the same pixel; hide-and-repaint must repaint everything you hid.
+- **Reflections show your paint, not the billboards.** `bloxdSky(direction)` returns what `bloxdSkyLight` returns — so your painted sun *does* appear in water-mirror reflections, while the engine's billboard sun and moon never did. Usually that is an improvement; be aware of it.
+- **`sunOpacity` / `moonOpacity` / `starOpacity` are inputs, not controls.** They are the game's day/night settings; read them so your paint follows the game's cycle.
+- **Static-sun worlds:** `bloxdSunDirection()` is a fixed vector in the default world; the recipes still work (the sun simply never moves). In worlds without an Earth skybox the Sky hook does not run at all.
+- **UI previews** (the pack browser) do not run the sky; `bloxdSky` there returns one daytime colour. Test skies in-game.
+- **Strict mode is irrelevant here** — the Sky hook needs no `#ifndef BLOXD_STRICT` guards (no vertex animation, no `discard`).
+
+### Performance notes
+
+- The sky runs one fragment per sky pixel per frame: keep the per-pixel work to a few dozen ALU ops and 0–2 texture reads. Every recipe above is in that budget.
+- `bloxdSetCloudCover` is a write to a private variable (the last call per pixel counts) — it costs nothing by itself, but the engine only re-runs the sky in cover mode when a sky body is actually on screen, so hiding code runs where it matters.
+- Star twinkle and cloud drift recompute per pixel; move anything frame-constant (like the wind offset) into `let`s, and prefer one `bloxdValueNoise2dLattice` read over several hashes.
+
+### Related
+
+- [The sun and the moon](internals/sun-and-moon.md) — what the engine draws, sizes, opacities, the cover pipeline
+- [Clouds](recipes/clouds.md) — the cloud texture, cover-driven clouds, ground shadows
+- [Sky hook](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [Night looks](guides/night.md) · [Realism](guides/realism.md)
+
+
+---
+
 ## Vertices (allow only)
 > Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
 > Wrap everything in `#ifndef BLOXD_STRICT`.
@@ -4407,6 +5239,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 Projected shadows
 
+> **On current builds you can skip the threshold cut**: `bloxdShadow()` gives the engine's real sun-following shadow factor (0–1, entity shadows included) directly — see [Shadows](guides/shadows.md). The recipe below remains the one-route-for-all-builds classic and the stylized half-tone look.
+
 
 > **Premise recheck (section 10)**: `l.skyLight` is not the raw voxel value (n/15) but the value after the engine's "lift curve"
 > `y = 1-(1-x/(3-2x))³` (an S-curve lifting dark areas).
@@ -4465,8 +5299,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > Tuning guide: **shadow area is set by `shTh` alone** — `0.93` = radius 1.5+ / `0.87` = radius 2 / `0.80` = radius 3 / `0.67` = radius 5.
 > Edge hardness is `shSoft` (0.02 = hard / 0.08 = soft). Shadow core darkness is the two-point shift of `0.09` (minimum ambient) and `0.16` (sky scatter).
 > To approximate longer shadows near sunset, add `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` to the threshold.
-> `sunDir` is `bloxdSunDirection() / length(bloxdSunDirection())`. For bluer shadows, increase the B channel in `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` is `bloxdSunDirection() / length(bloxdSunDirection())`). For bluer shadows raise the B of `vec3f(0.72, 0.82, 1.05)`.
+> `sunDir` is `bloxdSunDirection() / length(bloxdSunDirection())`. For bluer shadows, raise the B channel in `vec3f(0.72, 0.82, 1.05)`.
 
 
 ---
@@ -6546,8 +7379,34 @@ The default-world sun direction is about `(-0.56, 0.81, -0.18)` (unit vector com
 
 The engine does not provide a built-in day/night cycle. The inclination remains static; worlds that implement a moving cycle update it in game logic, and `bloxdSunDirection()` reflects each update.
 
-
 Terrain uses only two directional lights, both created when the scene starts. Their **direction and intensity stay fixed throughout the day and night**. In other words, terrain brightness does not vary with time; the day/night appearance comes only from the skybox and `bloxdSunDirection()`. Packs that darken terrain at night must estimate the time of day themselves from `bloxdSunDirection()`, as in the `sunPresent` technique in [Designing night looks](guides/night.md).
+
+### How the engine draws them (and why packs repaint instead)
+
+The sun, moon and stars have **no hooks** — "skyboxes and the sun, moon and stars don't use hooks" is the header's own wording. What the engine draws, from the renderer's sky pipeline:
+
+| Body | What it is | Angular size |
+|---|---|---|
+| Sun | a camera-facing 1×1 billboard plane, scaled to 12% of its distance, textured `dayNight/sun.png` (8×8: a white square with a yellow rim) | `2 × atan(0.06)` ≈ **6.9°** across |
+| Moon | the same construction at 10%, textured `dayNight/moon.png` (8×8: a pale two-tone square) | `2 × atan(0.05)` ≈ **5.7°** across |
+| Stars | a luminance cubemap (`dayNight/stars_*.png`) on a large box, additively blended | whole sky |
+
+Positioning is exactly `bloxdSunDirection()` for the sun and its negation for the moon (computed from the same skybox `inclination`/`azimuth`/`up`, or an explicit `sunPosition` when the world sets one), placed at 80% of the camera's far plane and ignoring fog. Their opacities come from the game's day/night settings — the same values your Sky hook receives as `sky.sunOpacity` / `moonOpacity` / `starOpacity` (0 when hidden, otherwise clamped to 0–1).
+
+The draw order over your sky colour, per the `BloxdSkyIn` comment: **fog, then the day/night cycle's stars, then its sun and moon**. So a `bloxdSkyLight` paint always sits *under* the game's fog, while the billboards sit *over* it — a faithful replacement must live with a fogged sun near the horizon.
+
+#### The cover pipeline
+
+`bloxdSetCloudCover(cover)` — callable only from the Sky hook — is the bridge between your paint and the native bodies. Per sky pixel it records a cover from 0 (clear, the default) to 1 (fully covered); the last call counts. The engine then draws the stars, sun and moon *"by the share left clear"* (`1 − cover`): cover 1 hides all three behind whatever you painted — clouds, a skyline, a planet, or the replacement sun of [Sky, sun and moon recipes](recipes/sky.md). Through `bloxdSky` the call does nothing, and only the Sky hook may reach it.
+
+Two consequences worth knowing:
+
+- **Cover is per pixel, not per body.** You cannot hide the sun but keep the stars in the same pixel; all three dim together.
+- **The billboards are not fogged** (`applyFog` off, drawn after the fog pass), while your replacement is. A painted sun dissolves into horizon haze where the native one would have stayed crisp.
+
+#### The Earth sky's own sun disc
+
+Separate from the billboard, `bloxdDefaultSkyLight`'s Preetham-style scattering has a small sun disc baked into the sky colour (about 0.53° — realistic-sun sized, not billboard-sized), plus the rayleigh/mie glow around the sun direction. Because it is part of the colour, `bloxdSky(direction)` **does** include it (along with anything your hook paints), while the billboard sun, moon, stars and fog are excluded. Overwriting `colour` from `bloxdDefaultSkyLight(sky)` keeps it; painting from scratch loses it.
 
 ### R-A. Directional moonlight
 
@@ -6568,10 +7427,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### Related
+
+- [Sky, sun and moon recipes](recipes/sky.md) — hide-and-repaint the native bodies, shapes, stars, sunsets
+- [Cloud recipes](recipes/clouds.md) — the cloud texture and cover-driven clouds
+- [The Sky hook](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---

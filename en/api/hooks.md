@@ -73,12 +73,15 @@ Runs when the Earth sky (the sky most games show) is drawn. The default Earth sk
 - **Not hooked**: skyboxes (`gloomy` / `interstellar` / `space_*`, …) and the sun, moon and stars. They are drawn after the hook, showing only through the share left clear by `bloxdSetCloudCover`
 - **Overlays**: fog, then the day/night cycle's stars, then its sun and moon are drawn over the sky after this hook (their opacities are in `BloxdSkyIn`)
 - **The sky for reflections**: surface / light hooks can read the sky's colour in any direction with [`bloxdSky(direction)`](functions.md#bloxdsky)
+- **Recipes**: [Sky, sun and moon](../recipes/sky.md) — hiding the native bodies behind `bloxdSetCloudCover` and painting replacements
 
 ## The cloud texture hook (`bloxdCloudTexture`)
 
 Required to use `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. The cloud texture is 512×512 (`bloxdCloudTextureSize`), baked once per texel outside any draw (to move a pattern, offset the texels you read; for no seam, make the hook repeat every `bloxdCloudTextureSize`).
 
 Inside this hook you **may read the noise functions**, but not accessors (`bloxdTexel`, …), derivatives, `discard`, the functions that return the same value for the entire frame (`bloxdEyePosition`, …), nor `bloxdWorldPosition`.
+
+Recipes that bake and read it — cumulus, cirrus, drift, ground shadows — live in [Cloud recipes](../recipes/clouds.md).
 
 ## Special-function call restrictions
 

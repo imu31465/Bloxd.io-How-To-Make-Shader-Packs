@@ -221,6 +221,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Meaning**: sets how much of this sky pixel is covered, from 0 (clear, the default) to 1; the last call counts. The stars, sun and moon show only through the share left clear
 - **Callable from**: the sky hook only (it does nothing through `bloxdSky`)
+- **Recipes**: [hiding the native sun behind a replacement](../recipes/sky.md), [clouds that own the sun](../recipes/clouds.md)
 
 ### Noise functions (8)
 
@@ -246,6 +247,8 @@ Read the cloud texture defined by the `bloxdCloudTexture` hook (unusable without
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | the cloud texture's value at that texel (wrapping) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | signed distance, in texels, to the nearest texel of the other kind (capped at ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` counting only the texels ahead — a march that way can skip its next `|r| - 1` steps |
+
+Working recipes for all of these — bake, sky paint, ground shadows — live in [Cloud recipes](../recipes/clouds.md).
 
 ## Special functions
 
