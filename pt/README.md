@@ -31,8 +31,8 @@ Está começando com shader packs? Acesse [Primeiros passos](getting-started/). 
 
 - **[Primeiros passos](getting-started/)** — visão geral, início rápido, estrutura do pacote, pack.json, os 10 hooks, variantes, validação, distribuição.
 - **[Referência da API](api/)** — a especificação sistemática da v5: hooks, flags, estruturas de entrada/saída, todas as funções (incluindo as de céu, nuvens e ruído), iluminação, API de texturas, constantes, pré-processador, restrições, compatibilidade e o catálogo de 1,018 nomes.
-- **[Guias](guides/)** — como funciona a iluminação, sombras, água, noite, renderização de modelos, desempenho, conceitos de realismo.
-- **[Receitas](recipes/)** — exemplos de código orientados a objetivo: cores, iluminação, emissão, coordenadas, animação, líquidos, vértices, matemática, realismo, shaders de modelo, efeitos de encantamento.
+- **[Guias](guides/)** — como funciona a iluminação, sombras, água, noite, renderização de modelos, desempenho, conceitos de realismo, arquitetura do pack.
+- **[Receitas](recipes/)** — exemplos de código orientados a objetivo: cores, iluminação, emissão, coordenadas, animação, líquidos, água, gelo, vértices, matemática, realismo, shaders de modelo, efeitos de encantamento.
 - **[Solução de problemas](troubleshooting/)** — resolução de erros por sintoma: carregamento, versão de API, compilação, validação, variantes, visual, texturas, iluminação, modelos, desempenho.
 - **[Funcionamento interno do motor](internals/)** — pipeline de renderização, invocação de hooks, cabeçalho do motor, detalhes internos de validação e compilação, identificadores reservados, mecanismos internos de iluminação e neblina, amostragem e registro de texturas, renderização de modelos, dados medidos.
 - **[Histórico de versões](history/)** — de v1 a v5: mudanças por versão, passos de migração, APIs removidas.

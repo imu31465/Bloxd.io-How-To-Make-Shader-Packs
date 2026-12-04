@@ -1,5 +1,7 @@
 # Receitas de líquidos
 
+> Efeitos simples de lago inteiro. O sistema completo de ondas/realces/espuma está em [Receitas de água](water.md).
+
 > API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
 ## Superfície ondulada (cintilação de cor)
 
