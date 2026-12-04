@@ -6,6 +6,7 @@
       "typesetting": "article"
     }
   },
+  "architecture": "Архитектура пака",
   "lighting": "Как работает освещение",
   "shadows": "Тени",
   "water": "Делаем воду естественной",
