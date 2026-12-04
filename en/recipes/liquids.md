@@ -1,5 +1,7 @@
 # Liquids
 
+> Simple whole-pond effects. The full wave/glint/foam system is [Water recipes](water.md).
+
 > Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
 ## Rippling surface (color shimmer)
 

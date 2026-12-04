@@ -31,8 +31,8 @@ New to shader packs? Start with [Getting Started](getting-started/). Looking up 
 
 - **[Getting Started](getting-started/)** — overview, quick start, pack structure, pack.json, the 10 hooks, variants, validation, distribution.
 - **[API Reference](api/)** — the systematic v5 specification: hooks, flags, input/output structures, all functions (sky, clouds and noise included), lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,018-name texture catalog.
-- **[Guides](guides/)** — how lighting works, shadows, water, night, model rendering, performance, realism concepts.
-- **[Recipes](recipes/)** — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, vertices, math, realism, model shaders, enchant effects.
+- **[Guides](guides/)** — how lighting works, shadows, water, night, model rendering, performance, realism, pack architecture.
+- **[Recipes](recipes/)** — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, water, ice, clouds, sky, vertices, math, realism, model shaders, enchant effects.
 - **[Troubleshooting](troubleshooting/)** — symptom-driven error resolution: loading, API version, compilation, validation, variants, visual, texture, lighting, model, performance.
 - **[Engine Internals](internals/)** — rendering pipeline, hook invocation, engine header, validation & compilation internals, reserved identifiers, lighting/fog internals, texture sampling & registry, model rendering, measured data.
 - **[Version History](history/)** — v1 through v5: changes per version, migration steps, removed APIs.

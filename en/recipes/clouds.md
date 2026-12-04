@@ -482,6 +482,151 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
+## C7. Clouds built from blocks (marching the texture)
+
+C1–C6 paint clouds on planes with continuous fields. The other school, from the "Ultra" reference pack: treat the cloud texture **as the geometry** — clouds that are visibly made of square texels, with distinct **bottoms and sides**, a **thick layer** the view crosses rather than a plane it touches, and a **domed** mapping so clouds don't stretch into infinitely thin bands at the horizon. The engine's own clouds look like this; a pack can match them.
+
+Three techniques make it work:
+
+1. **A coverage-calibrated bake.** Thresholding noise at a raw value doesn't tell you how much sky survives. The reference remaps its two-octave field affinely — `saturate(0.90913·(coarse + 0.5·fine) − 0.18585)` — so that thresholding at `CLOUD_THRESHOLD` leaves about a third of the sky covered, by construction rather than by eyeballing. (Simplex features are small, so the field is evaluated 2.68× larger than the texel grid — feature size in texels, not blocks, is what a threshold sees.)
+2. **A ray march across texels, accelerated by `bloxdCloudSignedDistanceAhead`.** The view enters the layer at `bottom` and leaves at `top` (a layer *depth*, not a plane). Walking that segment texel by texel is a 2D DDA: step into the next texel across x or z, whichever edge comes first. The signed distance ahead is the accelerator — where it returns `r`, the next `r − 1` texels are the same kind as this one, so the march can skip them.
+3. **Bottoms and sides share differently.** A texel the march *starts inside* is a cloud bottom (it sees sky below it): `SKY_IN_CLOUDS`. A texel entered by crossing an edge shows its side (sky beside it): `SKY_IN_SIDES`. The share of sky each returns paints the layer's underside lighter and its walls darker — the block-built look.
+
+```wgsl
+// --- the bake: two octaves, affine-remapped so the threshold calibrates ----
+const packCloudSize = vec2f(9.0, 13.0);   // texels across a cloud, x and z
+const packCloudThreshold = 0.57;          // ~34% coverage, by construction
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let size = 2.6833 * packCloudSize;
+    let p = (vec2f(texel) + 0.5) / size;
+    let period = f32(bloxdCloudTextureSize) / size;
+    let coarse = bloxdGradientNoise2dPeriodic(p, period, vec2i(187, 209)).x;
+    let fine = bloxdGradientNoise2dPeriodic(
+        2.5 * p, 2.5 * period, vec2i(27, 231)).y;
+    let density = saturate(0.90913 * (coarse + 0.5 * fine) - 0.18585);
+    return density - packCloudThreshold;
+}
+
+// --- the march: how much sky a view crossing the layer keeps ---------------
+// SKY_IN_CLOUDS = sky share at a cloud's bottom, SKY_IN_SIDES at its side,
+// 1.0 for open sky. `bottom`/`top` are the entry/exit points, in texels.
+const packSkyInClouds = 0.5;
+const packSkyInSides = 0.25;
+
+// blockShare's walk, reading every texel's density — the fallback when the
+// engine couldn't work out the distance ahead (it returns 0).
+fn pack_walkShare(bottom: vec2f, top: vec2f) -> f32 {
+    let delta = top - bottom;
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    var texel = floor(bottom);
+    let crossings = abs(floor(top) - texel);
+    let last = i32(crossings.x + crossings.y);
+    var share = packSkyInClouds;
+    for (var i = 0; i <= last; i++) {
+        if (bloxdCloudTexel(vec2i(texel)) > 0.0) {
+            return share;
+        }
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        share = packSkyInSides;
+    }
+    return 1.0;
+}
+
+fn pack_blockShare(bottom: vec2f, top: vec2f) -> f32 {
+    let span = abs(floor(top) - floor(bottom));
+    let delta = top - bottom;
+    var texel = floor(bottom);
+    let ahead = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+    if (ahead > max(span.x, span.y) + 1.0) {
+        return 1.0;   // clear longer than the crossing: open sky
+    }
+    if (ahead == 0.0) {
+        return pack_walkShare(bottom, top);
+    }
+    if (ahead < 0.0) {
+        return packSkyInClouds;   // the march starts inside cloud
+    }
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    let last = i32(span.x + span.y);
+    var readAt = i32(ahead);
+    for (var i = 1; i <= last; i++) {
+        // Step into the next texel across x or z, so we'd see its side.
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        if (i >= readAt) {
+            let r = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+            if (r < 0.0) {
+                return packSkyInSides;
+            }
+            readAt = i + i32(r);   // skip the next r - 1 texels
+        }
+    }
+    return 1.0;
+}
+
+// --- the sky: a thick, drifting, domed layer -------------------------------
+const packCloudHeight = 300.0;   // blocks above the camera
+const packCloudDepth = 16.0;     // blocks from bottom to top
+const packCloudTexel = 16.0;     // blocks across a cloud texel
+const packDome = 0.125;          // curves into a dome. 0 = flat
+const packCloudDrift = vec2f(0.0, 2.5);  // blocks a second, x and z
+const packHorizonFade = 0.2;     // fade out near the horizon
+const packDayCloud = vec3f(1.0, 1.0, 1.0);
+const packNightCloud = vec3f(0.4, 0.3, 0.4);
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.direction.y <= 0.0) {
+        return out;
+    }
+    // World coordinates, so the clouds stay put as the camera moves, and
+    // drift. The dome term curves the flat mapping: slope/(up + DOME).
+    let eye = bloxdWorldPosition(bloxdEyePosition()).xz;
+    let drifted = eye - packCloudDrift * bloxdSeconds();
+    let slope = sky.direction.xz / (sky.direction.y + packDome);
+    let bottom = (drifted + slope * packCloudHeight) / packCloudTexel;
+    let top = (drifted + slope * (packCloudHeight + packCloudDepth))
+        / packCloudTexel;
+    let share = pack_blockShare(bottom, top);
+
+    // Far clouds are small on screen and would flicker: fade them out.
+    let fade = smoothstep(0.0, packHorizonFade, sky.direction.y);
+    let day = smoothstep(-0.1, 0.1, bloxdSunDirection().y);
+    let cloud = mix(packNightCloud, packDayCloud, day);
+    out.colour = mix(out.colour, cloud, (1.0 - share) * fade);
+    bloxdSetCloudCover(select(0.0, fade, share < 1.0));
+    return out;
+}
+```
+
+**How the DDA works.** `perTexel = 1/|delta|` is the crossing *time* per texel in each axis; `next` is when the segment crosses the next texel edge. Whichever edge comes first is the texel you step into — and the direction you stepped in is whether you'd see its side. The initial `ahead` check does the same for the *start*: a distance ahead longer than the whole crossing means the segment never leaves this clear run.
+
+**The dome.** A flat mapping divides `direction.xz` by `direction.y`, which explodes towards the horizon — the plane's infinite distance, compressed into a few pixels, so clouds stretch into slivers and flicker. Dividing by `direction.y + packDome` instead caps the slope the mapping ever uses: the far sky maps as if onto a dome, clouds keep apparent size, and `packHorizonFade` eases the rest out.
+
+**Tuning.** `packCloudDepth` 8–32: thin layers read as fog bands, thick as cumulus decks. `packSkyInClouds/Sides` 0.4–0.7 / 0.15–0.3: the contrast between underside and walls — strong contrast is the "built from blocks" look; both at 1.0 melts back into a flat plane. `packCloudTexel` sets the block size (8–24 blocks).
+
+**Failures and fixes.** Clouds stretched into rings at the horizon: `packDome` too small or `packHorizonFade` too late. March returns sky inside a cloud: you stepped in x when the edge was in z — the `next.x < next.y` comparison must use the *updated* `next` each iteration. Clouds pop when the wind crosses a texel: the drift is in the *mapping* (`drifted`), never in the bake.
+
+**Performance.** The march runs only on upward sky pixels, and the skip-ahead makes it typically 2–4 distance reads per pixel (the fallback walk is the worst case, one read per texel crossed — cap `packCloudDepth/packCloudTexel` so `last` stays small). The bake is once, as ever.
+
 ## Tuning table
 
 | Knob | Effect | Range that reads as clouds |

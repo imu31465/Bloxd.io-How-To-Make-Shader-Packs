@@ -12,10 +12,12 @@ Goal-oriented code examples. The "how it works" side lives in [Guides](../guides
 | [Coordinate recipes](coordinates.md) | world/block coords, checkers, hashes, view vectors |
 | [Animation recipes](animation.md) | day cycles, wobble, aurora |
 | [Liquid recipes](liquids.md) | ripples, alpha, underwater murk |
+| [Water recipes](water.md) | the layered wave system, glints, sparkles, depth absorption, shore foam |
+| [Ice recipes](ice.md) | ice face lighting, stable texel glints, AO-preserving sparkle, whitening |
 | [Cloud recipes](clouds.md) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
 | [Sky, sun and moon recipes](sky.md) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
 | [Vertex recipes (allow only)](vertices.md) | grass sway, waves, pulsing terrain |
-| [Math toolbox](math.md) | smoothstep, triangle waves, luma |
+| [Math toolbox](math.md) | hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma |
 | [Realism recipes](realism.md) | warm×cool, specular, ACES, projected shadows |
 | [Model shaders](model-shaders.md) | v5 — held items, skins, plant sway |
 | [Enchant effects](enchant-effects.md) | v5 — removing, boosting, recoloring the glint |

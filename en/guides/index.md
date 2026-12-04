@@ -6,9 +6,10 @@ This section explains how shader packs work and the ideas behind them. For a qui
 
 | Page | Contents |
 |---|---|
+| [Pack architecture](architecture.md) | feature switches, source split, the surface→light handoff, one pipeline many materials |
 | [How lighting works](lighting.md) | what the engine's default lighting does, and how far you can rebuild it |
 | [Shadows](shadows.md) | skyLight as a voxel shadow map; the lift inversion |
-| [Making water look natural](water.md) | the integrated water recipe and the 3-layer underwater reality |
+| [Making water look natural](water.md) | the integrated water recipe and the 3-layer underwater reality (full system: [Water recipes](../recipes/water.md)) |
 | [Designing night looks](night.md) | the "dark shadows but bright surfaces" problem |
 | [Models and textures](models.md) | what the Model program draws and reads |
 | [Realism: two schools](realism.md) | the additive and full-re-lighting schools |

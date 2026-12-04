@@ -1,5 +1,7 @@
 # Making water look natural
 
+> This page is the beginner's path: one fresnel blend, one glint. The full layered system — analytic wave gradients, fixed-texel sparkles, shore foam — is [Water recipes](../recipes/water.md).
+
 > Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
 This API cannot sample scene color, so this is **pseudo styling with fresnel-style color blending and sun highlights, not real reflection/refraction** (depth math uses the liquid-only `bloxdOpaqueBehind()` — the thickness-absorption recipe is further below in this page). The sample below keeps the base color, blends slightly toward a sky-like color at grazing view angles, and adds a small glint only when the sun exists.
 
