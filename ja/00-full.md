@@ -3195,9 +3195,10 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 | ページ | 内容 |
 |---|---|
+| [パックの設計](guides/architecture.md) | 機能スイッチ、ソース分割、surface→light の受け渡し、1 つのパイプラインと多数のマテリアル |
 | [ライティングの仕組み](guides/lighting.md) | エンジン既定の照明が何をし、どこまで再構築できるか |
 | [影の表現](guides/shadows.md) | skyLight = ボクセル影マップという事実と、リフト逆変換による投影 |
-| [水を自然に見せる方法](guides/water.md) | 統合レシピと水中3層構造の実情 |
+| [水を自然に見せる方法](guides/water.md) | 統合レシピと水中3層構造の実情 (完全版は[水のレシピ](recipes/water.md)) |
 | [夜間表現の設計](guides/night.md) | 「影は暗いのに表面だけ明るい」問題の構造 |
 | [モデルの描画とテクスチャ](guides/models.md) | Model フックが描くものと読めるもの |
 | [リアル化の2つの流派](guides/realism.md) | 加算修正と完全リライティングの2流派 |
@@ -3208,6 +3209,194 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 | [デバッグのコツ](guides/debugging.md) | 症状から原因への診断ガイド |
 
 > 対象API: 5
+
+
+---
+
+## パックの設計
+> 対象API: 5 · 種別: 技術資料
+
+*大きな*シェーダーパックがどうまとまっているか: 機能スイッチ、ソース分割、共有関数、surface→light の受け渡し、そして各選択のコスト。『Ultra』リファレンスパック (`preset_ultra`) — 本物のシャドウ、グリントする水と氷、岸の泡、3D の雲を備えたフル機能のパック — の構造から書かれていますが、パターン自体は、コード数画面を超えるあらゆるパックに当てはまります。
+
+### 1 つのパック、1 つのファイル、多数のソース
+
+ローダーが読むのは**単一の `pack.wgsl`** (と `pack.json`) です。それがパックの形式で、2 つ目の WGSL ファイルを読み込む仕組みはありません。大きなパックは*部品に分けて作成*します — リファレンスは `pack.wgsl` の脇に `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl`, `common.wgsl` を置き — それらを、出荷する 1 つのファイルへ連結します (リファレンスの場合: 最初が `pack.wgsl` なので、機能スイッチと定数がまず定義され、次にモジュール群、その後は何も — フックは `pack.wgsl` 内にあります)。WGSL のモジュールスコープ宣言は順序に依存しないため、順序を気にするのは**プリプロセッサ**だけです: すべての `#define` は、それをテストする `#ifdef` よりもテキスト上で前になければなりません。
+
+```
+pack.wgsl        機能スイッチ (#define)、調整用定数、フック
+common.wgsl      ハッシュ、softClip、太陽/golden ヘルパー — 数学のみ
+waves.wgsl       水面: 波列、レイヤー、法線、波紋
+water.wgsl       水のシェーディング: 空のミラー、グリント、泡、深さ
+foam.wgsl        岸の泡 (水の背後のジオメトリ)
+ice.wgsl         氷マテリアル: 面ライティング、グリント、ホワイトニング
+light.wgsl       ライティングパイプライン: シャドウ、ブロック光、グレード
+clouds.wgsl      クラウドの焼き込み + 空のマーチ
+```
+
+**責務の分割。** 数学は `common` に。1 ファイルに 1 つの*マテリアル*。すべてのマテリアルが呼ぶライティングパイプラインは `light` に。ジオメトリに依存しない大気は `clouds` に。そして、エンジンが意見を持つ唯一のコードであるフックは `pack` に。関数が 2 つのマテリアルから使われたら、1 段下のレイヤーへ移動します。見返りは差分の取りやすさと再利用です: 氷のグリントと水のグリントは、どちらのマテリアルも互いの存在を知らずに `hashCell` と `hourCycle` を共有します。
+
+ビルドステップは単純で見えるものに保ってください (スクリプト内の `cat` 1 回、あるいはエディタのエクスポート機能)。1 コマンドでソースから再組み立てできないパックは、1 週間のうちにソースから乖離します。
+
+### 機能スイッチ: 自分の `#define` を持つ
+
+リファレンスのパックは 6 つのスイッチで始まります:
+
+```wgsl
+// Switches: put // before one to turn it off, or remove it to turn it on.
+#define SHADOWS        // Real shadows, not shade under cover
+#define SCENE_DEPTH    // Water deepens over its floor, with shore foam
+#define SPARKLES       // Glitter in water's glint, and texels that catch light
+#define RINGS          // Rings spreading on water
+#define ICE_GLINTS     // Ice texels glint now and then
+#define CLOUDS         // Clouds as blocks in the sky
+```
+
+下流のすべてがこれをガードします: 波紋の関数*と*波紋の定数*と*法線の波紋項を、`#ifdef RINGS` で囲む、というように。ポイントは**機能単位の除去**です。1 行をコメントアウトすると、その機能全体 — コード、定数、コスト — が、コンパイル後のパックの全バリアントから消えます。
+
+採用する前に細則を読んでください:
+
+- これらは**作成用スイッチ**であって、実行時オプションではありません。組み合わせごとに別のパックにコンパイルされ、出荷されるパックではすべて固定です。エンジン自身のマクロ (`BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`) が実行時のバリアントシステムで、あなたのスイッチはその*内側*にネストします ([プリプロセッサ](api/preprocessor.md))。
+- *加算項*しか除去しないスイッチは、ほぼ見栄え上のしつけです — デッドコードはどうせコンパイラが除去します。意味のあるスイッチは、**ループとテクスチャ読み出し** (波紋のノイズループ、シャドウ API) やフック全体 (CLOUDS は `bloxdSkyLight` を完全に外し、既定の空に戻す) を除去するものです。
+- スイッチの背後の定数もガードが必要です (`#ifdef RINGS const RING_STRENGTH ... #endif`) — スイッチをオフにした瞬間、バリデータは未使用だが未定義の参照を拒否します。ときどき、全部オフでパックをテストコンパイルしてください。全部オンでしかコンパイルできないパックにスイッチはなく、飾りだけがあります。
+
+### surface → light の受け渡し
+
+パイプラインは、**surface フックをシェーダー途中に、light フックを最後に、同じフラグメントで**呼びます ([フック呼び出しの内部](internals/hook-invocation.md))。そのため「surface が学んだこと、light に必要なこと」の伝達路として、モジュールスコープの `var<private>` が自然になります:
+
+```wgsl
+#define SPARKLES   // (the pack's own feature switch, defined in pack.wgsl)
+
+// What the surface hook leaves the light hook.
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+#ifdef SPARKLES
+    glint: vec2f,     // texelGlint()
+#else
+    sheen: f32,       // sheenTowards()
+#endif
+}
+var<private> packWater: PackWaterSurface;
+```
+
+安全に保つ規則:
+
+- **ゼロ初期化は保証される。** `var<private>` はゼロで始まります。surface フックがない、または早期リターンするバリアントは、ゴミではなく健全なゼロを読みます。
+- **早期 return の前に書く。** 理由は 2 つ: 自分の light フックが前のフラグメントの値を読むべきではないこと、そして — より鋭い理由として — **導関数は隣接ピクセルの値を読む**こと。ヘルパー起動が `bloxdOpaqueBehind()` ベースの値を計算する行の前に早期退出すると、クアッド共有の `dpdx`/`dpdy` は毒になります ([水のレシピ](recipes/water.md) W11 に全容があります)。
+- **条件付きフィールドはエンジンのパターンの鏡。** 自分の構造体内の `#ifdef` は、`BloxdSurface.alpha` が存在する仕組みそのものです。機能オフのバリアントをコンパイル可能に保ちます。
+- **これはメモリではなく、フラグメント単位の状態。** フラグメント間、描画間、フレーム間で何も生き残りません。*頂点*フックでもフラグメント単位のデータが必要なら — それは別の起動です。再計算してください。
+
+同じ仕組みは、API が渡さないデータも運びます: `bloxdOpaqueBehind()` はどちらのフックからも呼べますが、*再構成された背後面の法線* (導関数のトリック) は surface フックで 1 回だけ計算され、引き渡されます。
+
+### 1 つのライティングパイプライン、多数のマテリアル
+
+リファレンスの light フックは、1 つのパイプラインの上の薄いアダプタ 3 枚です:
+
+```wgsl
+// The pipeline's shared analysis (Lighting recipes L4): day, sunlit,
+// block light and the composed world light, computed once per fragment.
+struct PackLighting {
+    day: f32,
+    sunlit: f32,
+    block: vec3f,
+    world: vec3f,
+}
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85,
+        dot(light.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+    return PackLighting(day, 1.0, vec3f(0.0), vec3f(1.0));
+}
+
+// The hooks are thin adapters over it.
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);          // once per fragment
+    var colour: vec3f;
+    if (light.textureId == bloxdTextureIdIce) {
+        colour = surface.colour * lit.world; // (material branch: ice)
+    } else {
+        colour = surface.colour * lit.world; // (the solid path)
+    }
+    out.colour = bloxdApplyFog(colour, light);
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    // Models: the same solid path.
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);
+    out.colour = bloxdApplyFog(surface.colour * lit.world, light);
+    return out;
+}
+```
+
+マテリアルの分岐点は `textureId` (terrain のみ — モデル面は 0 を運ぶ) か `flags` (`surface.flags.emissive` は溶岩と発光ブロックを水の経路から完全に外へ振る) です。マテリアルに依存しないすべて — 昼夜、シャドウ、ブロック光、グレード、フォグ — はパイプラインに宿り、マテリアル固有のすべては `(surface, light, lit) -> vec3f` という同じ形の関数の背後に宿ります。
+
+**メモが要点。** `pack_lighting(light)` は (`day`, `sunlit`, `block`, `world` からなる) 構造体を返し、氷・水・地形がすべて消費します。`bloxdShadow()` はフラグメントごとに、その中でちょうど 1 回だけ読まれます。構造体がなければ、パックは昼夜をフラグメントごとに 3 回再導出し、シャドウマップを 3 回読むことになります。
+
+### 調整表としての定数
+
+リファレンスの `pack.wgsl` は 3 分の 1 が定数で、それぞれに、何をするかを述べた行コメントと (自明でない場合) おおよその範囲が付いています:
+
+```wgsl
+const WHITECAP_STRENGTH = 0.08;         // On tall, rough crests.
+const CREST_GLOW_STRENGTH = 0.5;        // Sunlight through wave tops.
+const DRIFT_FOAM_STRENGTH = 0.32;
+const FOAM_WIDTH = 0.7;                 // Blocks out from the shore,
+const FOAM_SOLID = 0.45;                // solid this share, then fading.
+```
+
+これらは**そのパックの較正値**であって標準値ではない、と扱ってください。そのパックの空色、波の高さ、グレードに対して調整された値です。技法を持ち上げるときは*構造*を持ち上げ、数値は自分の空とグレードに対して再調整してください — [水](recipes/water.md)・[氷](recipes/ice.md)・[雲](recipes/clouds.md)のレシピがまさにこのために、各定数を作動範囲つきで列挙しています。定数表を正直に保つ 2 つのしつけ:
+
+- **1 つの定数、1 つの意味。** `WIND_STRENGTH` が波紋とドリフト泡*と*空のヘイズをスケールするなら、風の調整は空の再調整を意味します。直交するつまみは直交させたままにするか、その結合を文書化してください。
+- **派生定数は、派生が見えるように。** `SHADE_COLOUR = vec3f(...) / (SUN_TINT * 1.25)` は、太陽のティントとの関係を明示しています。そこにマジックナンバーを置くと、太陽を再調整したとき黙って壊れます。
+
+### 大きなパックでの strict / allow
+
+バリアント行列 ([プリプロセッサ](api/preprocessor.md)) により、1 つのパックは 8 通りにコンパイルされます。この形のパックでの実践は:
+
+- **頂点フック**: 一切ありません (リファレンスは波をジオメトリではなく法線に移します) — 一番厳しい規則を「参加しない」ことで満たしています。
+- **`BLOXD_ALPHA`**: alpha を書くのは liquid の surface フックだけです。strict の下限をガードします: `#ifdef BLOXD_STRICT alpha = max(alpha, surface.alpha)` — strict ゲームでは、エンジンより透けやすい水にはなりません。
+- **`BLOXD_SCENE_DEPTH`**: すべての `bloxdOpaqueBehind()` 呼び出しと、それに依存する泡は、`#ifdef BLOXD_SCENE_DEPTH` の背後に `#else` 経路 (想定深度、泡なし) 付きで置かれます — terrain 側のバリアントが同じソースでコンパイルできます。
+- **機能スイッチはバリアントマクロと合成できる。** `#ifdef BLOXD_ALPHA` の内側の `#ifdef SPARKLES` は問題ありません。できないのは、バリアントマクロをテストして、文書化されたフィールド可視性の事実を超えた*振る舞いを決める*ことです。マクロが語るのはどのフィールドが存在するかであって、どのゲームにいるかではありません。
+
+### 各機能のコスト
+
+ここに計測値はありません — FPS が落ちたときにまずどこへ手を伸ばすかを導く、コストの*形*です (方法は[パフォーマンス](guides/performance.md)を参照):
+
+| 機能 | フラグメントあたりのコスト | 注記 |
+|---|---|---|
+| ライティングパイプライン (L 節) | ルーマ内積 ~2 回、`pow` チェーン、シャドウ読み出し 1 回 | *すべての*フラグメントで走る — 床のコスト |
+| 水のレイヤー | ノイズ勾配 4–6 回 (ハッシュ 16–24 個)、正弦 6 回 | テクスチャ読み出しなし。追加要素は距離ゲートを |
+| テクセルグリント / スパークル | PCG3D 1 回 + 値ノイズ 1–2 回、氷のみ / 水の上面 | 2 番目のハッシュは点灯テクセルのみ |
+| 岸の泡 | ジオメトリ計算 + PCG3D 2 回 | 水面下で `behind.hit` のある場所のみ |
+| 波紋 | ループ内のノイズ勾配 3 回 | 一番削りやすい水の機能 |
+| 雲のマーチ | *空*ピクセルあたり符号付き距離読み出し 2–4 回 | skip-ahead が重荷を担う |
+| クラウドの焼き込み | 1 回だけ、フレーム経路の外 | 遠慮なく使う |
+
+あらゆるマイクロ最適化より大きい、2 つの構造的な勝ち: `fogAlpha` の早期リターン (フォグが勝ったら液体のシェーディングをすべてスキップ — 実質無料の地平線の水) と、`bloxdSetCloudCover` は Sky フックからのみ呼ぶこと (他のフックでは no-op なので、他のフックの時間をその計算に浪費しない)。
+
+### パックを育てるチェックリスト
+
+1. フックから外向きに始める: まずデフォルト、効果 1 つ、計測。
+2. 2 番目のマテリアルが昼夜を求めた瞬間に `pack_lighting()` を導入する。
+3. 機能ごとに、その定数と一緒に機能スイッチを追加し、オフでテストコンパイルする。
+4. 2 回使われた関数は共有レイヤーへ移す。定数は、それが調整する対象の名前で命名する。
+5. 単一ファイルへの組み立ては 1 コマンドを保つ。配布前に、出荷ファイルが全 8 バリアントでコンパイルすることを確認する ([実機テストのチェックリスト](guides/testing.md))。
+
+### 関連
+
+- [シェーダーフック](api/hooks.md) · [プリプロセッサ](api/preprocessor.md) · [フック呼び出しの内部](internals/hook-invocation.md)
+- [水のレシピ](recipes/water.md) — 文脈としての受け渡しと導関数の規則
+- [パフォーマンス](guides/performance.md) · [実機テストのチェックリスト](guides/testing.md)
 
 
 ---
@@ -3345,6 +3534,8 @@ let sky = smoothstep(shTh - shSoft, shTh + shSoft, skyRaw);
 ---
 
 ## 水を自然に見せる方法
+> このページは入門編です (フレネル1つ、グリント1つ)。レイヤー化された完全システム — 解析的波の勾配、テクセル固定のスパークル、岸の泡 — は[水のレシピ](recipes/water.md)にあります。
+
 > 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
 フレネル風の色ブレンドと太陽グリントによる疑似表現 (統合レシピ) と、水中の3層構造の実情。
@@ -3752,10 +3943,12 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [座標のレシピ](recipes/coordinates.md) | ワールド/ブロック座標・市松・ハッシュ・視線 |
 | [時間とアニメーションのレシピ](recipes/animation.md) | 昼夜サイクル・ゆらぎ・オーロラ |
 | [液体のレシピ](recipes/liquids.md) | さざ波・透明度・水中霧 |
+| [水のレシピ](recipes/water.md) | レイヤー化された波のシステム、グリント、スパークル、深さによる吸収、岸の泡 |
+| [氷のレシピ](recipes/ice.md) | 氷の面ライティング、安定したテクセルグリント、AO を保つスパークル、ホワイトニング |
 | [雲のレシピ](recipes/clouds.md) | クラウドテクスチャ、積雲・巻雲、陰影、移動、地上の影 |
 | [空・太陽・月のレシピ](recipes/sky.md) | ネイティブの天体を隠して描き直す、形状、グロー、星、日の出入り |
 | [頂点のレシピ (allow 限定)](recipes/vertices.md) | 草の揺れ・液面の波・脈動する地形 |
-| [数式小技集](recipes/math.md) | smoothstep・三角波・ルーマ |
+| [数式小技集](recipes/math.md) | ハッシュ・ノイズと解析的勾配・ラップ安全な周期・ソフトクリップ・ルーマ |
 | [リアル系レシピ](recipes/realism.md) | 暖色×冷色・スペキュラ・ACES・投影風シャドウ (R9.12) |
 | [モデルシェーダーのレシピ](recipes/model-shaders.md) | v5 新設 — 保持アイテム・スキン・植物の揺れ |
 | [エンチャント効果](recipes/enchant-effects.md) | v5 新設 — きらめきの消去・強化・差し替え |
@@ -3870,7 +4063,7 @@ fn pack_scurve(c: vec3f, strength: f32) -> vec3f {
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     var out = bloxdDefaultLight(s, l);
     let dist = distance(bloxdEyePosition(), l.position);
-    // 64 ブロックから 192 ブロックで 0..0.35 のフォグを自前で足す
+    // add 0..0.35 of custom fog from 64 to 192 blocks
     let haze = clamp((dist - 64.0) / 128.0, 0.0, 1.0) * 0.35;
     out.colour = mix(out.colour, l.fogColour, haze);
     return out;
@@ -3934,7 +4127,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     let sunLen = length(bloxdSunDirection());
     if (sunLen > 0.5) {
         let sunDir = bloxdSunDirection() / sunLen;
-        let lowness = clamp(1.0 - sunDir.y, 0.0, 1.0);   // 地平線で1/真上で0
+        let lowness = clamp(1.0 - sunDir.y, 0.0, 1.0);   // 1 at horizon / 0 overhead
         let sunset = lowness * lowness;
         out.colour = mix(out.colour, out.colour * vec3f(1.12, 0.88, 0.72), sunset * 0.55);
     }
@@ -3947,21 +4140,385 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     if (bloxdLit()) {
-        // ※ BloxdLight(...) の直接構築は禁止。default から作って colour を書き換える
+        // NOTE: direct BloxdLight(...) construction is prohibited; rewrite colour from default
         var out = bloxdDefaultLight(s, l);
         let sky = clamp(l.skyLight, 0.0, 1.0);
         let block = max(l.blockLight.r, max(l.blockLight.g, l.blockLight.b));
         let level = clamp(sky * 0.7 + block, 0.0, 1.0);
-        // 既定の照明結果を捨てて「素材の色 × 自分で計算した明るさ」に置き換える
+        // discard engineColour (the engine lighting result) and use "base color × self-computed brightness"
         var col = clamp(s.colour, vec3f(0.0), vec3f(1.0)) * level;
-        col = mix(l.fogColour, col, (1.0 - l.fogAlpha));   // 既定の出力を捨てたのでフォグをかけ直す (必須)
-        out.colour = col + s.emission * (1.0 - l.fogAlpha);   // emission も自分で足す (必須)
+        col = mix(l.fogColour, col, (1.0 - l.fogAlpha));   // discarded engineColour, so fog redo is required
+        out.colour = col + s.emission * (1.0 - l.fogAlpha);   // add emission yourself too (required)
         return out;
 } else {
         return bloxdDefaultLight(s, l);
 }
 }
 ```
+
+### 統合されたライティングアーキテクチャ
+
+上のレシピは単発の効果です。リアル系パックの light フックは**パイプライン**です — ゲームの光を入れ、グレード済みの 1 色を出す — そしてその品質の多くは、ステージの順序に隠れています。この節はリファレンスパックのパイプラインを段階ごとに文書化します。各段階は小さく置き換え可能な部品で、数値はそのパックの較正です (継承せず、再調整を)。
+
+コードが走る順のパイプライン:
+
+1. **`lighting()`** — ゲームの光を再ウェイト: 昼夜、シャドウ、ブロック光、洞窟/月のティント → 1 つの `world` 光色
+2. **`faceShade()`** — ゲームの面ごとのシェーディングを再構築 (フィル、コントラスト、屋外ティント)
+3. **`litColour()`** — アルベド × 面シェード × ワールド光。オーバーレイとエンチャントをミックス
+4. **`grade()`** — 中間トーンのリフト、彩度/バイブランス、高輝度彩度、暗部トーン、ソフトクリップ
+5. **`spillAndFog()`** — 昼のブロック光の色漏れ、そして最後にゲームのフォグ
+
+#### L1. 太陽のない昼夜
+
+`bloxdSunDirection()` は、空に太陽のないワールドではゼロです — 太陽高度のテストは、そんなワールドを永遠に「真夜中」と呼んでしまいます。空の*色*の方がよく知っています: `luma(skyLightColour)` は、どんなワールドでも昼は明るく、夜は暗いのです:
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+
+// 1 by day or with lighting off, 0 at night — from the sky's colour.
+fn pack_daylight(light: BloxdLightIn) -> f32 {
+    return smoothstep(0.35, 0.85, pack_luma709(light.skyLightColour));
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        out.colour *= mix(vec3f(0.72, 0.78, 1.0), vec3f(1.0), pack_daylight(l));
+    }
+    return out;
+}
+```
+
+*太陽の*高さが欲しい効果 (ゴールデンアワーの着色) では方向をテストしてください — ただし 2 つの概念は分けておくこと: 太陽のないワールドにも昼夜はあります ([太陽と月](internals/sun-and-moon.md))。
+
+#### L2. ゲームの面シェーディングを保つ本物のシャドウ
+
+`bloxdShadow()` は太陽/月の届き具合の 0–1 ですが、**面が光から逸れると一緒にフェード**もします — 色に直接掛けると、すでに暗い面を二重に暗くします。リファレンスはその「面の向き」の成分を割り戻して幾何学的な影だけを残し、向き信号がどれだけ信頼できるかでブレンドします:
+
+```wgsl
+// How much of the sun or moon reaches the fragment past what's in its way,
+// with bloxdShadow's face-turn fade divided back out.
+fn pack_sunReaching(light: BloxdLightIn) -> f32 {
+    let toLight = -bloxdShadowDirection();
+    let towards = dot(normalize(light.normal), toLight);
+    let risen = smoothstep(0.0, 0.1, toLight.y);
+    let facing = risen * smoothstep(0.0, 0.5, towards);
+    let unshadowed = saturate(bloxdShadow() / max(facing, 1e-3));
+    return mix(1.0, unshadowed, smoothstep(0.0, 0.25, facing));
+}
+
+const packShadowStrength = 0.5;   // 0 none, 1 full
+const packShadeColour = vec3f(0.56, 0.62, 0.78) / (vec3f(1.0, 0.88, 0.68) * 1.25);
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let shade = (1.0 - pack_sunReaching(l)) * packShadowStrength;
+        out.colour *= mix(vec3f(1.0), packShadeColour, shade);
+    }
+    return out;
+}
+```
+
+`mix(1.0, unshadowed, smoothstep(0.0, 0.25, facing))` は正直さの条項です: 面がほとんど光を向かない場所 (や光が地平線にあるとき) では割り算はノイズになるため、そのフラグメントは照っていると数えます。`packShadeColour` は意図的に青寄りで、太陽のティントで事前除算してあります。これで太陽が暖かくなっても、影の*色*は一定に保たれます。
+
+**`bloxdShadow()` なしでは** (古いビルドや、全経路を 1 つにまとめる場合): 空ボクセルへのフォールバック — リフト済みの `skyLight` を 0–15 のレベルにデコードし、頭上に何かある場所を暗くします:
+
+```wgsl
+// The sky light level, 0-15, from the lifted value the hooks receive:
+// the game's lift is y = 1 - (1 - x/(3 - 2x))^3; this runs it backwards.
+fn pack_skyLevel(skyLight: f32) -> f32 {
+    let curved = max(1.0 - clamp(skyLight, 0.0, 1.0), 0.0);
+    let base = 1.0 - pow(curved, 1.0 / 3.0);
+    return 45.0 * base / max(1.0 + 2.0 * base, 0.0001);
+}
+
+const packFakeShadowStrength = 0.4;
+
+// Shade under anything overhead: full from sky light level 14 down, none at 15.
+fn pack_shadeUnderCover(light: BloxdLightIn) -> f32 {
+    let sky = light.skyLight;
+    if (sky >= 1.0) {
+        return 0.0;
+    }
+    var covered = 1.0;
+    if (sky > 0.99) {   // sky light 0.99 is level 13.7
+        covered = 1.0 - smoothstep(14.0, 15.0, pack_skyLevel(sky));
+    }
+    return covered * smoothstep(0.0, 0.35, sky) * packFakeShadowStrength;
+}
+```
+
+リフト曲線と、しきい値カットの変種の完全な扱いは [R9.12](recipes/realism.md) と[影の表現](guides/shadows.md)にあります。
+
+#### L3. 暖かい松明、冷たいビーコン、届く距離
+
+`blockLight` は RGB で届きます (エンジンの色付き光 — 松明は暖色、ビーコンはシアン)。R9.1 のティントを超えた、リファレンスの処理: **暖色** (赤が青を上回る) と**冷色** (青が両方を上回る) の光を検出し、暖色光を `warmth` 係数で松明色へティントし、冷色光は*白く明るく*してシアンのビーコンが弱く見えないようにし、すべての光の**届く距離**を伸ばします — `1 − (1 − strength)^reach` は中間域の減衰を再明る化し、光源で 1 を押し越えることがありません:
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+const packBlockLightReach = 1.2;             // above 1, light carries further
+const packTorchTint = vec3f(1.23, 1.03, 0.76);
+const packCoolWhiten = 0.4;                  // blue light turns this far white
+const packCoolGain = 1.1;                    // and this much brighter
+const packHeldWarmth = 0.6;                  // share of the tint held light takes
+
+fn pack_tintedBlockLight(raw: vec3f, warmth: f32) -> vec3f {
+    let strength = min(pack_peak(raw), 1.0);
+    if (strength <= 0.0) {
+        return vec3f(0.0);
+    }
+    let invStrength = 1.0 / strength;
+    let blue = saturate((raw.b - max(raw.r, raw.g)) * invStrength * 3.0);
+    let warm = saturate((raw.r - raw.b) * invStrength * 4.0) * warmth;
+    let reached = (1.0 - pow(1.0 - strength, packBlockLightReach)) * invStrength;
+    let gain = 1.0 + blue * (packCoolGain - 1.0);
+    let whitened = mix(raw, vec3f(strength), blue * packCoolWhiten) * gain;
+    return whitened * mix(vec3f(1.0), packTorchTint, warm) * reached;
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        // The brighter of block and held light, per channel.
+        let block = max(pack_tintedBlockLight(l.blockLight, 1.0),
+            pack_tintedBlockLight(l.heldLight, packHeldWarmth));
+        out.colour += block * 0.5;
+    }
+    return out;
+}
+```
+
+白色光 (等しいチャンネル) は素通しです。チャンネル差の検出器こそが、*彩度の高い*色を二重ティントから守ります。手持ち光の `warmth` を下げているのは、手持ちの松明が持ち主を赤く照らすのは日焼けに読めるからです。
+
+#### L4. 1 つの構造体にすべての光
+
+エンジンは光を `max` で合成します (決して足しません — [ライティングの内部](internals/lighting-internals.md)を参照)。ブロック光に空光の暗い部分を*埋め*させたいパックは、独自の合成を組みます。リファレンスのそれは: シャドウでティントされた空光。夜は月のティントとゲイン。洞窟ではアンビエントをティントしてリフト。そして、空光にもブロック光にも*埋められない*暗さを、最終光が差し戻します:
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+// (plus pack_sunReaching / pack_shadeUnderCover from L2, pack_tintedBlockLight
+//  from L3)
+
+const packMoonTint = vec3f(0.86, 0.96, 1.28);
+const packMoonGain = 1.15;
+const packCaveTint = vec3f(0.98, 0.99, 1.05);
+const packCaveLift = 1.23;
+const packShadowStrength = 0.5;
+const packShadeColour = vec3f(0.56, 0.62, 0.78) / (vec3f(1.0, 0.88, 0.68) * 1.25);
+
+// Everything the hooks re-derive from the game's light, once.
+struct PackLighting {
+    day: f32,     // pack_daylight()
+    sunlit: f32,  // pack_sunReaching(), 1 without shadows
+    block: vec3f, // block + held light, tinted
+    world: vec3f, // all light reaching the fragment, before face shading
+}
+
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85, pack_luma709(light.skyLightColour));
+    let sunlit = 1.0;   // pack_sunReaching(light) with real shadows
+    let shade = 0.0;    // (1.0 - sunlit) * packShadowStrength
+    let block = vec3f(0.0);   // L3's tinted block light
+    let shadowed = mix(vec3f(1.0), packShadeColour, shade);
+    if (!bloxdLit()) {
+        return PackLighting(day, sunlit, block, shadowed);
+    }
+    let cave = 1.0 - smoothstep(0.05, 0.5, light.skyLight);
+    let ambient = light.ambientLightColour
+        * mix(vec3f(1.0), packCaveTint * packCaveLift, cave);
+    let night = mix(packMoonTint * packMoonGain, vec3f(1.0), day);
+    let sky = mix(ambient, light.skyLightColour * night * shadowed,
+        light.skyLight);
+    // Block light fills what sky light leaves dark, up to 1.
+    let withBlock = ambient + block * max(vec3f(1.0) - ambient, vec3f(0.0));
+    let dark = (vec3f(1.0) - min(sky, vec3f(1.0)))
+        * (vec3f(1.0) - min(withBlock, vec3f(1.0)));
+    return PackLighting(day, sunlit, block, vec3f(1.0) - dark);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let lit = pack_lighting(l);
+    out.colour = s.colour * lit.world;
+    out.colour = bloxdApplyFog(out.colour, l);
+    return out;
+}
+```
+
+(スタブが L2/L3 の部品の代わりに入っており、ブロック単体でコンパイルできます。組み立てたパックでは本物の関数がそれを埋めます。) 鍵となる手は最後の 2 行です: `max(sky, block)` (エンジンの規則 — どちらかの光が勝つ) の代わりに、dark = *両方の*後に残るもの。だから洞窟の松明は、アンビエントがすでに与えたものを吹き飛ばさずに、空が見逃した部分を明るくします。
+
+#### L5. 面シェーディングの再構築
+
+エンジンの面シェーディング — `ambient + directional × diffuse + emissive`、サチュレート — は、平坦なアンビエントフィルとランバートです。リファレンスはこれを組み替えます: フィルを減らし、コントラストを増やし、(屋外の昼には) 光が当たる面に暖色ティント、当たらない面に寒色ティントを与えます:
+
+```wgsl
+const packAmbientScale = 0.95;               // share of ambient light kept
+const packFaceContrast = 1.15;               // unlit faces this times as dark
+const packLitTint = vec3f(1.0, 1.0, 0.98);   // outdoors by day, lit faces
+const packShadeTint = vec3f(0.92, 0.96, 1.12); // and faces turned away
+
+fn pack_faceShade(light: BloxdLightIn, day: f32) -> vec3f {
+    let fill = light.ambient * packAmbientScale;
+    let base = saturate(fill + light.directional * light.diffuse
+        + light.emissive);
+    let shaded = max(vec3f(1.0) - (vec3f(1.0) - base) * packFaceContrast,
+        vec3f(0.0));
+    let open = smoothstep(0.5, 0.95, light.skyLight);
+    let outdoors = day * open * (1.0 - saturate(max(light.emissive.r,
+        max(light.emissive.g, light.emissive.b))));
+    let directLit = smoothstep(0.15, 0.85, light.directional);
+    let tint = mix(packShadeTint, packLitTint, directLit);
+    return shaded * mix(vec3f(1.0), tint, outdoors);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        out.colour = s.colour * pack_faceShade(l, day);
+        out.colour = bloxdApplyFog(out.colour, l);
+    }
+    return out;
+}
+```
+
+`packFaceContrast` > 1 は*光の当たらない*側を暗くします (`1 − x` の形なので、暗くしかできません)。光る面 (`emissive` — 松明、フルブライトのモデル) は屋外ティントから除外されるため、正午に*余計に*光ることはありません。`litColour` はこのベースのまわりにオーバーレイとエンチャントの色をミックスします ([入出力構造体](api/structures.md)参照)。リファレンスの正確な順序は overlay → shade → enchant です。
+
+#### L6. グレード: リフト、バイブランス、高輝度彩度、暗部トーン、ソフトクリップ
+
+パック全体のための 1 つの色変換。ライティングの後、フォグの前に適用します。順序どおりの 5 手、それぞれに理由があります:
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+// Mid-tones lifted, black and white untouched: 4·k·x²(1-x)² peaks at x=0.5.
+fn pack_midLift(x: f32, k: f32) -> f32 {
+    return x + 4.0 * k * x * x * (1.0 - x) * (1.0 - x);
+}
+fn pack_softClip(colour: vec3f, knee: f32) -> vec3f {
+    let top = pack_peak(colour);
+    if (top <= knee) {
+        return colour;
+    }
+    let room = 1.0 - knee;
+    let squeezed = knee + room * (1.0 - 1.0 / (1.0 + (top - knee) / room));
+    return colour * (squeezed / top);
+}
+
+const packSaturation = 1.18;         // by day
+const packNightSaturation = 1.28;    // and at night
+const packVibrance = 0.12;           // extra, for dull colours only
+const packBrightSaturation = 1.07;   // at most, for already-bright colours
+const packMidLiftAmount = 0.16;      // midtone lift strength
+const packKnee = 0.94;               // channels ease to 1 above this
+const packDarkTone = vec3f(0.96, 0.99, 1.05); // dark colours times this
+
+fn pack_grade(colour: vec3f, day: f32) -> vec3f {
+    // 1. Saturation by day/night, around luminance.
+    let saturation = mix(packNightSaturation, packSaturation, day);
+    let luminance = max(pack_luma709(colour), 1e-4);
+    // 2. Midtone lift: scale the colour so its luminance is the lifted value.
+    let x = min(luminance, 1.0);
+    let lifted = pack_midLift(x, packMidLiftAmount);
+    let raised = colour * (lifted / luminance);
+    // 3. Vibrance: dull colours (small channel spread) saturate more.
+    let top = pack_peak(raised);
+    let spread = top - min(min(raised.r, raised.g), raised.b);
+    let dull = 1.0 - saturate(spread * 2.5);
+    let amount = max(saturation + packVibrance * dull, 1.0);
+    let aroundLuma = vec3f(lifted) + (raised - vec3f(lifted)) * amount;
+    // 4. Bright saturation around the *peak* (not luminance) so no channel
+    //    passes 1: sand and snow desaturate less than the luma rule allows.
+    let bright = max(min(amount, packBrightSaturation), 1.0);
+    let aroundPeak = vec3f(top) - (vec3f(top) - raised) * bright;
+    let blend = smoothstep(0.6, 0.9, top);
+    let saturated = max(mix(aroundLuma, aroundPeak, blend), vec3f(0.0));
+    // 5. Dark tone tint, then soft clip at the knee.
+    let brightness = smoothstep(0.05, 0.75, pack_luma709(saturated));
+    let tone = mix(packDarkTone, vec3f(1.0), brightness);
+    return pack_softClip(saturated * tone, packKnee);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        out.colour = pack_grade(out.colour, day);
+    }
+    return out;
+}
+```
+
+各手が存在する理由: **中間トーンリフト** (`4k·x²(1−x)²`、両端でゼロ) は、空の白も洞窟の黒も触らずに地形を泥から持ち上げます。**バイブランス**はチャンネル幅で*くすみ*を測るため、灰色の石は彩度が上がり、彩度の高い花は上がりません。**ピーク基準の高輝度彩度**はアンチクリップの規則です — *最大チャンネルのまわりで*チャンネルを押し広げても、それを超えるチャンネルは作れないため、砂や雪は白飛びせず深まります。**暗部トーン**は暗い側だけをティントします (夜の影はわずかに青へ)。**ソフトクリップ** ([数式小技集](recipes/math.md)より) は硬いクランプを置き換え、グリントは平坦な色に切断されるのではなく、白へなだらかに寄せられます。
+
+#### L7. 昼のブロック光の色漏れ
+
+昼の満日光では、ブロック光が何かを*明るく*する余地はありません — その寄与は光ではなく色です。リファレンスはそこに乗ります: 正午の松明のそばでは、色は松明の色へ少し曲がり、光源で最も強く、ゲーム自身のブロック光とともに減衰します:
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+// (pack_tintedBlockLight from L3 supplies `lit.block`)
+
+const packSpill = 0.2;        // by day, colours turn this far towards block light
+const packSpillFocus = 4.0;   // falling off by this power of the game's light
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        let raw = max(l.blockLight, l.heldLight);
+        let near = pow(min(pack_peak(raw), 1.0), packSpillFocus);
+        let spill = packSpill * near * l.skyLight * day;
+        if (spill > 0.0) {
+            let torch = vec3f(1.23, 1.03, 0.76);
+            let towards = torch / pack_peak(torch);
+            out.colour = mix(out.colour, towards, spill);
+        }
+    }
+    return out;
+}
+```
+
+`skyLight × day` でゲートしてください — 真夜中の洞窟の松明は、*ティント*ではなく*照る*べきです (L4 の仕事)。そして、これが何でないかに注意: ブルームではありません。サンプリングできる画面の近傍がありません。*炎のまわりの色付きの暖かさ*として読めます。
+
+#### L8. コードが走る順序 (とフォグの位置)
+
+組み立てたパイプライン、1 つのフック、順序どおり — 水/氷の特殊ケースはパイプラインを置き換えるのではなく、その*内側で*分岐します:
+
+```text
+bloxdTerrainLight / bloxdModelLight
+  ├─ lighting(light)              L4: day, sunlit, block, world
+  ├─ [ice? iceColour(...)         氷のレシピ: 独自の面カーブ、
+  │    else solidColour(...)]     その後は同じ grade へ
+  │     ├─ faceShade(light, day)  L5
+  │     ├─ litColour(...)         albedo × shade × world、overlay/enchant
+  │     └─ grade(colour, day)     L6
+  └─ spillAndFog(colour, light)   L7 の spill、そして bloxdApplyFog — 最後
+```
+
+繰り返す価値のある 2 つの規則: **グレードはフォグに先立つ**こと (フォグの色はゲームのものであって、あなたがグレードするものではありません)、そしてエンジン色を置き換える light フックでは、**`bloxdApplyFog` が常に最後の呼び出し**であること — その戻り値が画面に載るものです。リファレンスは `fogAlpha ≥ 0.98` でも早期リターンします (フォグの勝ち。あなたが計算するものは何も見えません) — 地平線での、ただでもらえる勝ちです。
+
+#### L9. パイプラインのパフォーマンス注記
+
+- `lighting()` は**フラグメントごとに 1 回**計算され、すべての消費者が共有します — `PackLighting` 構造体がメモです。氷・水・地形は同じ関数を呼び、昼夜を再導出するものはありません。
+- グレードはルーマ内積 ~2 回、`pow` 数回、`softClip` 1 回 — すべてのフラグメントで走れるほど安いですが、*すべての*フラグメントです: `pow` の指数は定数に保ち、ドライバが畳み込めるようにしてください。
+- シャドウ (`bloxdShadow()`) はテクスチャ読み出し 1 回のコストです。リファレンスは `lighting()` の内側でフラグメントごとに 1 回だけ読み、効果ごとには読みません。
+- 夜の彩度、バイブランス、中間トーンリフトは純粋な算術です — 「高そうに見える」グレードが、パイプラインで最も安い部分です。
+
+### 関連
+
+- [影の表現](guides/shadows.md) — 本物のシャドウ API と空ボクセルフォールバック、端から端まで
+- [リアル系レシピ](recipes/realism.md) — R9.1 (暖色×冷色)、R9.12 (しきい値シャドウ)、R9.10 (フォグ)、R9.11 (グレーディングの基本)
+- [氷のレシピ](recipes/ice.md) — 独自の面ライティングをこのパイプラインに差し込むマテリアル
+- [水のレシピ](recipes/water.md) — 同じパイプラインの液体分岐
+- [ライティングの内部](internals/lighting-internals.md) — エンジン自身の合成が何をするか (そしてパックが再構築する理由)
 
 
 ---
@@ -4123,6 +4680,8 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## 液体
+> 池全体に効くシンプルな効果です。波・グリント・泡の完全なシステムは[水のレシピ](recipes/water.md)にあります。
+
 > 対象API: 5 · 検証状況: Verified (現在のAPIに移植済み — 実機での再確認を推奨)
 ### 水面のさざ波 (色の明滅)
 
@@ -4183,6 +4742,1503 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## 水のレシピ
+> 対象API: 5 · 検証状況: Analyzed (『Ultra』リファレンスパック `preset_ultra` から技法を抽出。全コードブロックは WGSL バリデータで 8 バリアントすべてを通過 — 実機検証は未実施)
+
+このページの内容はすべて**疑似レンダリング**です。このAPIではシーンの色をサンプリングできないため、スクリーンスペース反射も屈折もありません。パックに*できる*のは、**解析的勾配**付きのレイヤー化された波から動く水面を組み立てること、反射光線に沿って専用の空色を映すこと、**固定されたテクセルの上に安定したグリント**を置くこと、そして — 液体限定の深度読み取り `bloxdOpaqueBehind()` が届く場所では — **水際に沿って岸の泡**を敷くことです。基本 (フレネル、波列 1 本、最初のグリント) は[水を自然に見せる方法](guides/water.md)に、池全体に効くシンプルな効果は[液体のレシピ](recipes/liquids.md)にあります。このページが完全システムです。
+
+リファレンスパックは水を複数のソースファイルに分けています (水面が `waves.wgsl`、シェーディングが `water.wgsl`、岸が `foam.wgsl`)。この分割は作成時だけのものです — モジュール分割と、ローダーが読む単一ファイルパックの関係は[パックの設計](guides/architecture.md)を参照してください。
+
+### レイヤーシステムの全体像
+
+| レイヤー | スケール | 速さ | 供給先 | 傾きの重み |
+|---|---|---|---|---|
+| **waves** (うねり 4 本 + さざ波 2 本) | 0.85–24 rad/block | 流れの ×1 | グリント、波頭のグロー、白波、泡のラップ | 最も強い |
+| **rough** | 0.07 | 非常に遅い | さざ波と白波が集まる場所 (突風) | — |
+| **drift** | 0.55 | 遅い | ドリフト泡の斑 | 中 |
+| **chop** | 2.4 | 速い | 泡の粒、細かいさざ波の傾き | 細かい |
+
+各レイヤーは同じ解析的勾配付き値ノイズ (または波の和) の 1 呼び出しなので、水面全体のコストはフラグメントあたりハッシュ数回です — テクスチャ読み出しは一切ありません。
+
+### W1. ハッシュ、値ノイズ、その解析的勾配
+
+**効果。** 4 つのハッシュ値から、滑らかな 2D ノイズ*と*その正確な傾きを得ます。傾きは後で水面を傾けるために使うもので、ノイズを数値的に差分することは決してありません。
+
+**数学的原理。** ハッシュは整数セルごとに 1 つの、ランダムだが安定な値を与えます (Dave Hoskins の *Hash without Sine* — 三角関数を使わないため、大きな座標でも性質が失われません。古典的な `fract(sin(dot(...)))` ハッシュは失われます)。値ノイズは次に、セルの 4 隅のハッシュを補間します。**5 次**のイージング `w(f) = f³(f(6f−15)+10)` を使うと補間は 2 回微分可能になり、導関数 `w'(f) = 30f²(f(f−2)+1)` は正確です — つまりノイズの勾配が、同じ 4 つのハッシュからただで得られます。これはエンジンの `bloxdValueNoise2dSlope` (ノイズテクスチャを読み、256 ごとに反復する) のパック側の双子です。独自のスケールが欲しいとき、あるいは複数の効果に*同じ*ハッシュを供給したいときに、自前で用意します。
+
+```wgsl
+// Dave Hoskins' Hash without Sine (https://www.shadertoy.com/view/4djSRW).
+// One random value in 0-1 per 2D point; stable, no trig.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// Value noise in 0-1 between hash values at whole points (cubic ease).
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+
+// Value noise with quintic easing plus its exact slope: (value, d/dx, d/dy).
+// The bilinear form a + (b-a)wx + (c-a)wy + k·wx·wy differentiates cleanly:
+// d/dx = w'x·(b - a + k·wy),  d/dy = w'y·(c - a + k·wx),  k = a-b-c+d.
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// A cheap tour: ripples from the slope alone.
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    let world = bloxdWorldPosition(s.position);
+    let t = bloxdSeconds();
+    let n = pack_valueNoiseSlope(world.xz * 2.4 + vec2f(t * 0.7, t * 0.45));
+    // A flat top face tilts by the noise's slope; sides stay as they are.
+    if (normalize(s.normal).y >= 0.5) {
+        out.colour = out.colour * (0.9 + 0.2 * n.x);
+    }
+    return out;
+}
+```
+
+**フック。** Surface でも Light でも — ヘルパーは純粋な数学で、どこからでも呼べます (アクセサを禁じるが算術は禁じない、クラウドテクスチャの焼き込みを含む)。
+
+**失敗と対処。** 目に見える格子状の折り目は、イージングが滑らかさを失ったサインです — 傾きを読みながら 3 次 `w` に逆戻りしています。上の 5 次ペアを使ってください。スポーンから遠くへ飛ぶとノイズが*ずり動く*のは、レンダー座標をハッシュしたためです — まず `bloxdWorldPosition()` で変換してください。
+
+### W2. 進行するうねり — どの波頭もまっすぐ走らないようワープする
+
+**効果。** 1 つの風向きのまわりの 4 つのうねり列に、細かいさざ波 2 本。それぞれは**ワールドの x・z 方向の傾きが解析的**な進行正弦波で、パターン全体のドメインはノイズでワープされているため、波頭は地平線へ定規で直線を引く代わりに、曲がり、さまよいます。
+
+**数学的原理。** 1 つの波は `sin(dot(world, heading)·frequency + t·speed)·height` です。位相を微分すると傾きベクトル `heading·cos(phase)·height·frequency` が得られ、関数は高さと一緒にこれを返します。複数の周波数と向きの波列を合計すると干渉パターンができます。**ドメインワーピング**は、波を評価する前にサンプル点を*遅いノイズ自身の傾きの垂直方向* (`vec2f(-s.y, s.x)`) ずらすもので、これで波頭はノイズに沿って曲がります。風×時間を足すと、フィールド全体が風下へ流れます。
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// One travelling sine wave: returns (height, slope along x, slope along z).
+fn pack_wave(world: vec2f, time: f32, heading: vec2f, frequency: f32,
+    speed: f32, height: f32) -> vec3f {
+    let phase = dot(world, heading) * frequency + time * speed;
+    return vec3f(sin(phase) * height,
+        heading * (cos(phase) * height * frequency));
+}
+
+const packWindAngle = 45.0;   // degrees from +x towards +z
+const packFlowSpeed = 1.5;    // blocks a second the swells stream downwind
+const packWaveSpeed = 0.65;   // overall animation rate
+
+// Four swells around the wind, two fine ripples, on a warped, streaming domain.
+// `bend` (a slow noise slope) curves the field; the warp uses its perpendicular.
+fn pack_waveSum(world: vec2f, time: f32, bend: vec2f) -> vec3f {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warp = vec2f(-swirl.y, swirl.x) * 0.84;
+    let bent = vec2f(-bend.y, bend.x) * 2.5;
+    let warped = world + warp * 1.1 + bent + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    var w = pack_wave(flowing, t, wind, 1.4, 1.35, 0.38)
+        + pack_wave(flowing, t, normalize(wind + vec2f(0.32, -0.38)), 2.2, 1.7, 0.26)
+        + pack_wave(flowing, t, normalize(wind + vec2f(-0.5, 0.22)), 3.5, 2.2, 0.16)
+        + pack_wave(flowing, t, vec2f(-wind.y, wind.x), 0.85, 0.75, 0.10);
+    w = w + pack_wave(warped, t, vec2f(0.1, 0.99), 17.5, 6.0, 0.02)
+        + pack_wave(warped, t, vec2f(-0.34, 0.94), 24.0, 7.5, 0.012);
+    return w;
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (normalize(s.normal).y >= 0.5) {
+        let world = bloxdWorldPosition(s.position).xz;
+        let w = pack_waveSum(world, bloxdSeconds() % 3600.0, vec2f(0.0));
+        out.colour = out.colour * (0.88 + 0.24 * w.x);
+    }
+    return out;
+}
+```
+
+**調整。** `packWindAngle` はすべての波列が散らばる中心の向きです — 0°〜360°。4 つの高さ (リファレンスでは 0.38 / 0.26 / 0.16 / 0.10) は単調に減る系列です — 列ごとにおよそ半分にし続けてください。そうしないと干渉が泥になります。周波数 1.4→3.5 はうねりを広げます。17.5 / 24 の 2 本のさざ波は傾きにだけ使われる (W4) ので、高さはごく小さく (≤ 0.02) 保ってください。大きくすると水面がざわつきます。
+
+**失敗と対処。** 波頭の線が地平線までまっすぐ: ワープが弱すぎます — `0.84`/`1.1` のペアを上げるか、W3 のように `bend` に本物のノイズ勾配を渡してください。波がスクロールテクスチャのように目に見えて*平行移動*する: 風の移流を二重に効かせています — リファレンスの流れは `flowing` だけを経由します。`warped` にも風を足すと二重になります。
+
+**パフォーマンス。** フラグメントあたり正弦/余弦 6 回とノイズ勾配 1 回 (ハッシュ 4 個)。テクスチャ読み出しなし。この個数ならモバイルでも十分軽いです — 必要なら ~70 ブロック先でさざ波 2 列をゲートしてください。
+
+### W3. 4 つのレイヤー: うねりを囲む rough・drift・chop
+
+**効果。** 後のレシピが必要とするすべてを運ぶ 1 つの構造体: うねりの和に加え、異なるスケールと速さの 3 つのノイズレイヤー — *rough* (さざ波が集まる場所)、*drift* (遅い泡の斑)、*chop* (うねりと一緒に運ばれる細かい粒)。
+
+**数学的原理。** 各レイヤーは同じ `pack_valueNoiseSlope` を独自のスケールで、独自の速さで移流させたものです (drift はうねりより遅く、chop はサンプル点に `wind × time` を足すことでうねりと*一緒に*運ばれます — アニメーションではなく移流です)。構造体は値と傾きを一緒に保持するため、法線 (W4) と泡のレシピ (W9, W11) は同じ 1 回の評価を読みます。
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// Each vec3f is (value or height, slope along x, slope along z).
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,   // big slow patches where ripples and whitecaps gather
+    drift: vec3f, // slow foam blotches
+    chop: vec3f,  // fine grain, carried with the swells
+}
+
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packChopFlow = 0.5;   // chop advects at this share of the swell flow
+
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    // (The reference puts the swell sum here too; this block shows the layers.)
+    return PackWaterLayers(vec3f(0.0), rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (normalize(s.normal).y >= 0.5) {
+        let world = bloxdWorldPosition(s.position).xz;
+        let layers = pack_layers(world, bloxdSeconds() % 3600.0);
+        out.colour = out.colour * (0.9 + 0.2 * layers.chop.x);
+    }
+    return out;
+}
+```
+
+**調整。** スケール係数 (0.07 / 0.55 / 2.4) はブロック数で斑の大きさを決めます — rough の斑は約 14 ブロック幅、chop は約半ブロック。傾きの再スケール (`0.55`, `2.4`) はスケール係数による連鎖律を打ち消して傾きの強さを揃えるので、変更は必ずスケールとセットで行ってください。
+
+### W4. さざ波の法線: レイヤーで水面を傾ける
+
+**効果。** 平らな上面の法線を、合計されたレイヤーの傾きで傾けます — 高さを照明できるジオメトリへ変える段階です。
+
+**数学的原理。** 高さ場 h(x,z) の表面法線は `normalize(vec3f(-dh/dx, 1, -dh/dz))` です。リファレンスは符号を傾き重みに折り込み、レイヤーの傾きを層ごとの強さで加え、**突風 (gusts)** — rough レイヤーの値 — でスケールします。同じ chop でも rough の斑の中では活発に、その間では穏やかになります。側面 (`normal.y < 0.5`) には触れません。
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+// One travelling sine wave: (height, slope along x, slope along z).
+fn pack_wave(world: vec2f, time: f32, heading: vec2f, frequency: f32,
+    speed: f32, height: f32) -> vec3f {
+    let phase = dot(world, heading) * frequency + time * speed;
+    return vec3f(sin(phase) * height,
+        heading * (cos(phase) * height * frequency));
+}
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packWaveSpeed = 0.65;
+const packChopFlow = 0.5;
+
+// Each vec3f is (value or height, slope along x, slope along z).
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,   // big slow patches where ripples and whitecaps gather
+    drift: vec3f, // slow foam blotches
+    chop: vec3f,  // fine grain, carried with the swells
+}
+
+// W2's swell sum: four trains on a warped, streaming domain.
+fn pack_waveSum(world: vec2f, time: f32, bend: vec2f) -> vec3f {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warp = vec2f(-swirl.y, swirl.x) * 0.84;
+    let bent = vec2f(-bend.y, bend.x) * 2.5;
+    let warped = world + warp * 1.1 + bent + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    var w = pack_wave(flowing, t, wind, 1.4, 1.35, 0.38)
+        + pack_wave(flowing, t, normalize(wind + vec2f(0.32, -0.38)), 2.2, 1.7, 0.26)
+        + pack_wave(flowing, t, normalize(wind + vec2f(-0.5, 0.22)), 3.5, 2.2, 0.16)
+        + pack_wave(flowing, t, vec2f(-wind.y, wind.x), 0.85, 0.75, 0.10);
+    w = w + pack_wave(warped, t, vec2f(0.1, 0.99), 17.5, 6.0, 0.02)
+        + pack_wave(warped, t, vec2f(-0.34, 0.94), 24.0, 7.5, 0.012);
+    return w;
+}
+
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    return PackWaterLayers(vec3f(0.0), rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+
+const packWaveTilt = 0.06;    // how far the swells tilt the water
+const packDriftTilt = 0.09;   // the drift layer
+const packChopTilt = 0.018;   // and the chop
+
+fn pack_rippleNormal(normal: vec3f, layers: PackWaterLayers) -> vec3f {
+    if (normal.y < 0.5) {
+        return normal;
+    }
+    let gusts = 0.65 + 0.7 * layers.rough;
+    let tilt = (layers.waves.yz * packWaveTilt + layers.chop.yz * packChopTilt)
+        * gusts + layers.drift.yz * packDriftTilt;
+    return normalize(vec3f(tilt.x, 1.0, tilt.y));
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5 && bloxdLit()) {
+        let world = bloxdWorldPosition(l.position).xz;
+        let time = bloxdSeconds() % 3600.0;
+        var layers = pack_layers(world, time);
+        layers.waves = pack_waveSum(world, time, vec2f(layers.rough * 0.3));
+        let rippled = pack_rippleNormal(n, layers);
+        // A cheap use of the tilted normal: shade by how much it faces up.
+        out.colour *= 0.82 + 0.36 * rippled.y;
+    }
+    return out;
+}
+```
+
+**調整。** 3 つの傾き重みが見た目の*すべて*のダイヤルです: `packWaveTilt` 0.03–0.10 は穏やか〜そよ風に読めます。0.15 を超えるとグリント (W7) がノイズに崩れます。突風の範囲 `0.65 + 0.7·rough` は、穏やかな 0.65 から活発な 1.35 までです。
+
+**失敗と対処。** 波の向きとグリントの筋が揃わない: ドメインはワープしたのにグリントはしていない、または `packWindAngle` を 1 箇所でしか変えていない — 風はすべての場所で同じ定数でなければなりません。水と一緒に動かない「静止した」きらめき: 法線を傾きではなく*値*から (差分で) 作りました — W1 の解析的勾配に戻ってください。
+
+### W5. 広がる波紋
+
+**効果。** 発生源自体がさまよいながら、そこから同心円のさざ波が広がります — 雨粒、あるいは魚を、魚なしで。
+
+**数学的原理。** 波紋は `sin(radius·3.5 − time·4.2) · exp(−radius·0.35)`: 距離で減衰しながら外へ進む正弦波です。各発生源は `world + lean·9` にあり、`lean` は — これも — 遅いノイズの*傾き*なので、放出点は漂います。波紋の表面への寄与は放射方向です: 光線 `normalize(world − source)` に沿った傾きに波紋の微分を乗じたもの。3 つの発生源についての和を、light フックの中でさざ波法線 (W4) に加えます。
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+const packRingStrength = 0.35;   // overall ring amplitude
+const packWindStrength = 0.66;   // scales rings with the wind
+
+// The slope the rings add to the surface, from three wandering sources.
+fn pack_rings(world: vec2f, time: f32) -> vec2f {
+    let height = packRingStrength * 0.04
+        * (0.6 + 0.4 * packWindStrength);
+    var slope = vec2f(0.0);
+    for (var i = 0; i < 3; i++) {
+        let seed = f32(i) * 17.3;
+        let offset = vec2f(time * 0.02 + seed, seed * 0.3);
+        let lean = pack_valueNoiseSlope(world * 0.08 + offset).yz;
+        let source = world + lean * 9.0;
+        let away = world - source;
+        let radius = length(away);
+        let ring = sin(radius * 3.5 - time * 4.2 + seed)
+            * exp(-radius * 0.35);
+        if (radius > 0.001) {
+            slope += normalize(away) * (ring * height * 3.5);
+        }
+    }
+    return slope;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5 && bloxdLit()) {
+        let world = bloxdWorldPosition(l.position).xz;
+        let time = bloxdSeconds() % 3600.0;
+        let ring = pack_rings(world, time);
+        let rippled = normalize(vec3f(n.x + ring.x, n.y, n.z + ring.y));
+        out.colour *= 0.82 + 0.36 * rippled.y;
+    }
+    return out;
+}
+```
+
+**調整。** `radius·3.5` はブロック単位の波紋の波長 (≈1.8)。`time·4.2` が広がる速さ (≈0.7 波紋/秒)。`exp(−radius·0.35)` は ~10 ブロックで波紋を消します。`f32(i)·17.3` のシードが 3 つの発生源の位相をずらします。
+
+**パフォーマンス。** 3 回のループと、その中のノイズ勾配 1 回: おおよそ W2 のワープのコストです。必要なら距離でゲートしてください。
+
+### W6. 水面が映すためのプライベートな空
+
+**効果。** 3 つの定数と太陽から計算される反射色 — 頭上は天頂、低い位置は地平線、暗くなれば夜へ、日没には暖色の帯と太陽のまわりのグロー。`bloxdSky()` をフラグメントごとに呼ぶよりはるかに安く、ゲームの空から独立して調整できます。
+
+**数学的原理。** 反射光線の高さ `direction.y` (0–1 にクランプしてから `pow ·0.6` で地平線帯を広めに重み付け) が地平線色と天頂色をブレンドします。日没の割合は太陽の高度から来ます — `golden(height)` は地平線のすぐ上でピークに — 2 項のグロー (`pow(d, 8)·0.45 + pow(d, 64)·0.6`) が `dot(direction, sun)` のまわりの広い光輪と明るい核を近似します。
+
+```wgsl
+const packSkyZenith = vec3f(0.24, 0.47, 0.88);
+const packSkyHorizon = vec3f(0.77, 0.81, 0.97);
+const packNightSky = vec3f(0.12, 0.1, 0.2);
+const packSunTint = vec3f(1.0, 0.88, 0.68);    // sun high
+const packSunsetTint = vec3f(1.0, 0.5, 0.22);  // sun at the horizon
+
+fn pack_hasSun(sun: vec3f) -> bool {
+    return dot(sun, sun) > 0.25;
+}
+// Most golden just above the horizon.
+fn pack_golden(height: f32) -> f32 {
+    let rising = smoothstep(-0.14, 0.02, height);
+    return rising * (1.0 - smoothstep(0.04, 0.45, height)) * 1.2;
+}
+fn pack_sunColour(height: f32) -> vec3f {
+    return mix(packSunTint, packSunsetTint, pack_golden(height));
+}
+// 1 in full daylight, 0 at night; worlds without a sun count as day.
+fn pack_dayBySun(sun: vec3f) -> f32 {
+    if (!pack_hasSun(sun)) {
+        return 1.0;
+    }
+    return smoothstep(-0.08, 0.18, sun.y);
+}
+
+// The sky colour a reflected ray sees. `day` is pack_dayBySun(sun).
+fn pack_skyColour(direction: vec3f, sun: vec3f, day: f32) -> vec3f {
+    let zenith = mix(packNightSky, packSkyZenith, day);
+    var sunset = 0.0;
+    if (pack_hasSun(sun)) {
+        sunset = pack_golden(sun.y) * 0.6;
+    }
+    let horizon = mix(mix(packNightSky, packSkyHorizon, day),
+        packSunsetTint, sunset);
+    let up = pow(clamp(direction.y, 0.0, 1.0), 0.6);
+    var colour = mix(horizon, zenith, up);
+    if (pack_hasSun(sun)) {
+        let toSun = max(dot(direction, sun), 0.0);
+        let glow = pow(toSun, 8.0) * 0.45 + pow(toSun, 64.0) * 0.6;
+        colour = colour + pack_sunColour(sun.y) * (glow * day);
+    }
+    return colour;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5) {
+        let toEye = normalize(bloxdEyePosition() - l.position);
+        let mirrored = reflect(-toEye, n);
+        let sun = bloxdSunDirection();
+        let day = pack_dayBySun(sun);
+        // Fresnel (Schlick): water mirrors more at grazing angles.
+        let cosTheta = clamp(abs(dot(n, toEye)), 0.0, 1.0);
+        let fresnel = 0.02 + 0.98 * pow(1.0 - cosTheta, 5.0);
+        let sky = pack_skyColour(mirrored, sun, day)
+            * mix(0.2, 1.0, l.skyLight);
+        out.colour = mix(out.colour, sky, clamp(fresnel * 0.6, 0.0, 1.0));
+    }
+    return out;
+}
+```
+
+**`bloxdSky()` を選ぶべきとき。** 本物の関数はゲームの実際の空 (別のパックが描き直した空も含む) に追従します。上のプライベートな空はより安く、安定していて、水のムードを空と変えることも許します。どちらも*色*の反射です — 地形もプレイヤーも雲も映せません。サンプリングできるシーン色がないのです。一緒に唱えましょう: **SSR は無理**、と。
+
+**調整。** 3 つの空の定数はリファレンスパックのもので、ゲームのものではありません — [空・太陽・月のレシピ](recipes/sky.md)の自分の空に合わせるか、意図的にずらしてください (暖色の空の下の冷たい水は「深い」と読めます)。`pow(direction.y, 0.6)` は地平線帯を広げます。0.45–0.8。
+
+### W7. 太陽と月のグリント
+
+**効果。** さざ波立つ水面に太陽 (夜は月) が反射する明るい筋: 傾いた法線上の**鋭いローブ**と、そのまわりの**柔らかいローブ** — さらに昼/夜の引き継ぎ、ティント、そして太陽が昇ってもグリントが色を保つための高度の上限。
+
+**数学的原理。** *さざ波*法線上のハーフベクトルスペキュラです: `facing = dot(rippled, normalize(toEye + toLight))`、そして `pow(facing, 400)·8` (鋭い) + `pow(facing, 48)·0.2` (柔らかい)。月は太陽のちょうど反対にあり (`-sun` — エンジンがそこに置きます)、そのグリントは独自の色で (`MOON_GLINT` の) 割合です。リファレンスは*ティント*の評価高度を `GLINT_SUN_HEIGHT` で上限を切るため、低い太陽は金色になっても、正午に筋全体がオレンジになることはありません。1 を超えたグリント光は金色にグレーディングされず、白へブレンドされます。
+
+```wgsl
+const packSkyZenith = vec3f(0.24, 0.47, 0.88);
+const packSunTint = vec3f(1.0, 0.88, 0.68);    // sun high
+const packSunsetTint = vec3f(1.0, 0.5, 0.22);  // sun at the horizon
+
+fn pack_hasSun(sun: vec3f) -> bool {
+    return dot(sun, sun) > 0.25;
+}
+fn pack_golden(height: f32) -> f32 {
+    let rising = smoothstep(-0.14, 0.02, height);
+    return rising * (1.0 - smoothstep(0.04, 0.45, height)) * 1.2;
+}
+fn pack_sunColour(height: f32) -> vec3f {
+    return mix(packSunTint, packSunsetTint, pack_golden(height));
+}
+// 1 in full daylight, 0 at night; worlds without a sun count as day.
+fn pack_dayBySun(sun: vec3f) -> f32 {
+    if (!pack_hasSun(sun)) {
+        return 1.0;
+    }
+    return smoothstep(-0.08, 0.18, sun.y);
+}
+
+const packSunGlint = 0.5;             // sharp+soft lobe strength
+const packGlintSunHeight = 0.16;      // sun tint caps here
+const packMoonGlint = 0.5;            // moon glint share of the sun's
+const packMoonGlintColour = vec3f(0.65, 0.78, 1.0);
+
+// The glint from a light the view mirrors towards: sharp on the rippled
+// surface, a soft one around it.
+fn pack_glintsTowards(mirrored: vec3f, toLight: vec3f) -> f32 {
+    let along = max(dot(mirrored, toLight), 0.0);
+    let sharp = pow(along, 400.0) * 8.0 * packSunGlint;
+    return sharp + pow(along, 48.0) * 0.2 * packSunGlint;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    let top = n.y >= 0.5;
+    if (!top || !bloxdLit()) {
+        return out;
+    }
+    // A placeholder ripple normal (swap in W4's in the full system).
+    let rippled = n;
+    let toEye = normalize(bloxdEyePosition() - l.position);
+    let mirrored = reflect(-toEye, rippled);
+    let sun = bloxdSunDirection();
+    if (!pack_hasSun(sun)) {
+        return out;
+    }
+    let day = pack_dayBySun(sun);
+    let reaching = l.skyLight;   // and sunlit, with real shadows (W12)
+    let moonward = dot(mirrored, sun) < 0.0;
+    let toLight = select(sun, -sun, moonward);
+    let glint = pack_glintsTowards(mirrored, toLight);
+    let sunTint = pack_sunColour(min(sun.y, packGlintSunHeight));
+    let byDay = sunTint * (glint * day * reaching);
+    let byNight = packMoonGlintColour
+        * (glint * packMoonGlint * (1.0 - day) * reaching);
+    out.colour = out.colour + select(byDay, byNight, moonward);
+    // Light well past 1 turns white, not graded gold.
+    let brightest = max(out.colour.r, max(out.colour.g, out.colour.b));
+    out.colour = mix(out.colour, vec3f(brightest),
+        clamp(brightest - 1.0, 0.0, 1.0));
+    return out;
+}
+```
+
+**調整。** 指数 400 ≈ 穏やかに傾いた水上の、数度の太陽です。波の傾きを強めたら下げて (240–300) ください。下げないと筋が砕けます。`·8` の鋭いゲインこそが、これをグローではなく*グリント*にするものです — 柔らかいローブの `0.2` とペアで。`packMoonGlint` 0.3–0.8。
+
+**失敗と対処。** 洞窟や夜でもグリントが全開のまま: `reaching` (空光 × シャドウ) をスキップしました。正午に池全体が光る: `pow(along, 48)` のローブが広すぎます — ゲインを 0.1 に下げてください。正午に金色の筋: 上限を切っていない `sun.y` を `pack_sunColour` に渡しました。
+
+### W8. スパークルとテクセル固定グリント
+
+**効果。** 低い太陽の水上のスパークルの道: **固定された割合のテクセルだけ**が光ります (ワールド安定なハッシュで選ばれるため、カメラが動いてもずり動きません)。太陽の道の残りは水のまま — さらに、漂うノイズのピークによる近距離のきらめきが加わります。
+
+**数学的原理。** 3 つのアイデアが積み重なります。(1) **テクセルの同一性**: 面のテクセル格子は 1 ブロックに 8 テクセル (`BLOCK_TEXELS`)。`floor(position·8 − normal·0.5)` は面の*すぐ内側*のテクセルです — `−normal·0.5` が、2 つのテクセルのハッシュの間で境界ピクセルが反転するのを防ぎます — そこに `renderOffset·8` を足すとワールド安定になります。(2) **3D ハッシュ** (PCG3D。[数式小技集](recipes/math.md)参照) がテクセル座標をランダム値に変え、`step(1 − share, random)` がまばらな勝者を選びます。(3) ***さざ波*法線上のハーフベクトル**が、勝ったテクセルが光を向くかを決めます。**テクセル中心**で評価するためテクセル全体が 1 つとして点灯・消灯し、これが「グリントするテクセル」をピクセル単位のちらつきから分かつものです。
+
+テクセル中心そのものは、スナップした位置を面の平面へ射影し戻したものです: `centre − normal·dot(centre − position, normal)`。
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+// PCG3D (Jarzynski & Olano, "Hash Functions for GPU Rendering"):
+// three random values per whole-number cell.
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hasSun(sun: vec3f) -> bool { return dot(sun, sun) > 0.25; }
+
+const packTexelGlints = 0.24;       // lit-texel brightness
+const packTexelGlintShare = 0.3;    // share of texels that can light up
+const packTexelGlintFocus = 450.0;  // lower is wider
+const packGlintSunHeight = 0.16;
+
+// Glitter: two drifting noise layers whose rare highest peaks light up,
+// twinkling in place. Close-range garnish for the glint.
+fn pack_sparkle(world: vec2f, time: f32) -> f32 {
+    let x = world.x;
+    let z = world.y;
+    let turned = vec2f(x * 0.8 - z * 0.6, x * 0.6 + z * 0.8);
+    let a = pack_valueNoise(turned * 3.75 + vec2f(time * 1.6, -time * 1.0));
+    let b = pack_valueNoise(world * 6.875 + vec2f(-time * 1.2, time * 1.8) + 31.0);
+    return smoothstep(0.70, 0.88, a * 0.55 + b * 0.45);
+}
+
+// x = the glint (sparse texels), y = a wide sheen that ignores the ripples.
+fn pack_texelGlint(rippled: vec3f, normal: vec3f, toEye: vec3f, texel: vec3i)
+    -> vec2f {
+    let sun = bloxdSunDirection();
+    if (!pack_hasSun(sun)) {
+        return vec2f(0.0);
+    }
+    let moon = sun.y < 0.0;
+    let halfway = toEye + select(sun, -sun, moon);
+    let invLength = 1.0 / max(length(halfway), 1e-4);
+    let facing = saturate(dot(rippled, halfway) * invLength);
+    let random = pack_hashCell(texel + vec3i(5, 0, 37)).x;
+    let sparse = step(1.0 - packTexelGlintShare, random);
+    let sunUp = smoothstep(0.0, 0.25, min(sun.y, packGlintSunHeight));
+    let up = select(sunUp, smoothstep(0.0, 0.25, -sun.y) * 0.5, moon);
+    let glint = pow(facing, packTexelGlintFocus) * sparse;
+    let sheen = pow(saturate(dot(normal, halfway) * invLength), 28.0);
+    return vec2f(glint, sheen) * up;
+}
+
+const packBlockTexels = 8.0;   // texels along a block's texture
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y < 0.5 || !bloxdLit()) {
+        return out;
+    }
+    // The texel just inside the face, in world texel coordinates.
+    let inside = floor(l.position * packBlockTexels - n * 0.5);
+    let texel = vec3i(inside) + bloxdRenderOffset() * i32(packBlockTexels);
+    // (Swap in W4's rippled normal in the full system.)
+    let toEye = normalize(bloxdEyePosition() - l.position);
+    let g = pack_texelGlint(n, n, toEye, texel);
+    let open = smoothstep(0.45, 0.98, l.skyLight);
+    out.colour += vec3f(1.0, 0.92, 1.0) * (g.x * packTexelGlints) * open;
+    return out;
+}
+```
+
+**調整。** `packTexelGlintShare` 0.15–0.5: 0.15 を下回ると道が暗くなり、0.5 を超えると斑になります。`packTexelGlintFocus` 300–700 は波の傾きに反比例します。2 番目のスパークルノイズの `+31.0` オフセットは 2 つのレイヤーのハッシュを切り離し、回転 (`turned`) は両者が整列するのを防ぎます。
+
+**失敗と対処。** カメラが動くとグリントがずり動く・入れ替わる: `bloxdRenderOffset()·8` を足さずに*レンダー*テクセル座標をハッシュしました。1 テクセルの中でピクセル単位にグリントがちらつく: `facing` をテクセル中心ではなくフラグメント位置で評価しました。正午にどこもかしこもスパークル: `smoothstep(0.70, 0.88, …)` の閾値が仕事をしています — 上げてください。
+
+### W9. 波頭のグロー、白波、ドリフト泡
+
+**効果。** 「ここでは水そのものが白い」の 3 つのレイヤー: 波の頭を*通る*日光 (青緑のグロー)、高い荒れた波頭の白波、青白いドリフト泡の斑 — すべて W3 のレイヤーから駆動されるため、波がある場所に正確に乗ります。
+
+**数学的原理。** どれも、レイヤー値の重み付きブレンドへの `smoothstep` 1 回です。波頭のグローはうねりの高さだけをキーにします。白波はうねり + chop + rough (`0.62 / 0.48 / 0.22`) をブレンドします — 波頭の高さには*複数レイヤーのエネルギー*が必要で、だからこそ白波は斑になって出るのです — さらに明るい短命のスプラッシュ項を足します。ドリフト泡は drift + chop + |うねり| をブレンドし、風の強さでスケールします。すべて空光でゲートされるため、屋内や夜で無修飾のまま生き残るものはありません (昼の明るさは `mix(0.4, 1.05, day)` で混ぜます)。
+
+```wgsl
+const packWhitecapStrength = 0.08;
+const packCrestGlowStrength = 0.5;
+const packDriftFoamStrength = 0.32;
+const packWindStrength = 0.66;
+
+// layers: the W3 struct. swell = layers.waves.x, chop = layers.chop.x, rough =
+// layers.rough, drift = layers.drift.x. Returns foam to mix over the colour.
+fn pack_foamLayers(layers: vec4f, day: f32, skyLight: f32) -> vec3f {
+    let swell = layers.x;
+    let chop = layers.y;
+    let rough = layers.z;
+    let drift = layers.w;
+
+    // Sunlight shining through the tops of the waves.
+    let crest = smoothstep(0.15, 0.95, swell);
+    var shaded = vec3f(0.04, 0.30, 0.32)
+        * (crest * packCrestGlowStrength * 0.35 * day * skyLight);
+
+    // Whitecaps on tall crests, gathered where ripples are roughest,
+    // and bright splashes.
+    let gusts = 0.55 + 0.55 * rough;
+    let caps = smoothstep(0.72, 0.96,
+        swell * 0.62 + chop * 0.48 + rough * 0.22);
+    let splash = smoothstep(0.88, 0.99, swell * 0.5 + chop * 0.7) * gusts;
+    let foam = vec3f(0.60, 0.95, 1.0) * mix(0.40, 1.05, day);
+    shaded = mix(shaded, foam, caps * packWhitecapStrength * skyLight);
+    shaded = shaded + foam * (splash * 0.45 * packWhitecapStrength * skyLight);
+
+    // Drift foam: pale blotches from the drift layer, with the chop's grain.
+    let gathered = drift * 0.5 + chop * 0.35 + abs(swell) * 0.4;
+    let driftFoam = smoothstep(0.55, 0.9, gathered) * packWindStrength;
+    let pale = vec3f(0.62, 0.80, 1.0) * mix(0.5, 1.05, day);
+    return mix(shaded, pale,
+        driftFoam * packDriftFoamStrength * skyLight * 0.7);
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (normalize(l.normal).y >= 0.5 && bloxdLit()) {
+        // Stand-in layer values; feed W3's pack_layers here.
+        let layers = vec4f(0.0);
+        let sun = bloxdSunDirection();
+        let day = select(1.0, smoothstep(-0.08, 0.18, sun.y),
+            dot(sun, sun) > 0.25);
+        out.colour += pack_foamLayers(layers, day, l.skyLight);
+    }
+    return out;
+}
+```
+
+**調整。** `packWhitecapStrength` 0.08 は意図的に控えめです — 0.2 は嵐に読めます。`packWindStrength` の引き上げとペアにしてください。波頭グローの `vec3f(0.04, 0.30, 0.32)` が青緑なのは、水体を通る光を模している*から*です。白いティントは泡に読まれます。
+
+**失敗と対処。** 湖全体が一様に泡だらけ: 白波の閾値がレイヤーブレンドの範囲を下回りました — `smoothstep(0.72, 0.96, …)` を `swell·0.62 + chop·0.48 + rough·0.22` が実際に届く範囲に再センタリングしてください (1 回だけ色に書き出して確かめるとよい)。屋内でも泡: `skyLight` ゲートがありません。
+
+### W10. 深さ: 吸収、不透明度、strict の下限
+
+**効果。** 本物の水底の上で濃く不透明になる水: 浅い棚は緑〜シアンのまま、深い中心は青へ — 液体限定の深度読み取りを使います。`BLOXD_SCENE_DEPTH` がない場所 (terrain 系バリアントには決してありません) では、定数の想定深度が同じコード経路を保ちます。
+
+**数学的原理。** Beer–Lambert 吸収 `1 − exp(−thickness·k)`: 「深い」ティントの割合は、目が見通す水の量とともに増えます。厚みは `bloxdOpaqueBehind()` から来ます。上面では底までの落下距離 (`position.y − behind.position.y`)、側面では視線光線に沿った残り距離 (`behind.distance − distance(eye, position)`)、ミス (`behind.hit == false`、背後は空) は大きな定数へフォールバックします。ゲーム自身のコーナーシェーディング (水の頂点 AO) は、既定の水色を割り切ることで生き残ります: `surface.colour / DEFAULT_WATER` は純粋なシェーディング項を残し、自分のティントと掛け合わせます。不透明度は深さとともに (2 つのアルファの間で) 上がり、— 意図的にフレネルでは*なく* — 浅い角度へ向かって一様に上がります。そして strict ゲームでは、エンジン自身のアルファより透明な水には決してなりません。
+
+```wgsl
+const packDefaultWater = vec3f(0.5, 0.5, 0.8); // the game's water colour
+const packShallowTint = vec3f(0.2, 0.7, 0.72);
+const packDeepTint = vec3f(0.07, 0.2, 0.58);
+const packDeepening = 0.2;       // per block: 18% deep at 1 block
+const packShallowAlpha = 0.45;   // opacity head-on, shallow
+const packDeepAlpha = 0.82;      // and deep
+const packAlphaFade = 0.6;       // one to the other per block
+const packGrazingAlpha = 0.5;    // grazing: this far towards opaque
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (s.flags.emissive) {
+        return out;   // lava and other glowing liquids: leave them alone
+    }
+    let normal = normalize(s.normal);
+    let top = normal.y >= 0.5;
+    let eye = bloxdEyePosition();
+
+    // How much water the eye looks through.
+    #ifdef BLOXD_SCENE_DEPTH
+    let behind = bloxdOpaqueBehind();
+    let through = behind.distance - length(eye - s.position);
+    let depth = select(through, s.position.y - behind.position.y, top);
+    let thickness = select(64.0, max(depth, 0.0), behind.hit);
+    #else
+    const packAssumedDepth = 3.0;   // blocks, everywhere
+    let thickness = packAssumedDepth;
+    #endif
+
+    // Deeper water is bluer; keep the game's corner shading.
+    let deep = 1.0 - exp(-thickness * packDeepening);
+    let corner = s.colour / packDefaultWater;
+    out.colour = mix(packShallowTint, packDeepTint, deep) * corner;
+
+    // More opaque when deeper, and evenly towards grazing (not by fresnel).
+    #ifdef BLOXD_ALPHA
+    let toEye = normalize(eye - s.position);
+    let grazing = 1.0 - saturate(abs(dot(normal, toEye)));
+    var alpha = mix(packShallowAlpha, packDeepAlpha,
+        1.0 - exp(-thickness * packAlphaFade));
+    alpha = mix(alpha, 1.0, grazing * packGrazingAlpha);
+    #ifdef BLOXD_STRICT
+    // Strict games: never easier to see through than the game's water.
+    alpha = max(alpha, s.alpha);
+    #endif
+    out.alpha = clamp(alpha, 0.0, 1.0);
+    #endif
+    return out;
+}
+```
+
+**制約。** `bloxdOpaqueBehind()` は surface/light フックからのみ、かつ `BLOXD_SCENE_DEPTH` が定義されている場所でのみ呼べます — 常に liquid バリアントで、terrain では決してありません。他に深度バッファはありません: これで地形同士のソフトシャドウも、被写界深度も作れません。
+
+**調整。** `packDeepening` 0.15–0.35 (0.2 ≈ 5 ブロックで 63% 深い)。2 つのアルファはゲーム自身の値を挟む必要があります。そうしないと strict の下限がどちらかを嘘にします。ゲーム内で `s.alpha` を確認してください。`packGrazingAlpha` が存在するのは、フレネル駆動の不透明度が遠くの水を鏡にするからです — 一様な浅い角度項の方が水らしく読めます。
+
+**失敗と対処。** 水底の上で水が黒い: 上面が必要なのは垂直方向の落下距離なのに `through` (距離) を使いました — `select` を保ってください。泡のない岸は問題なく見えても、張り出しの*下の*岸が深く明滅する: そこでの `behind.position` は張り出しの裏面です。W11 の深さフェードが処理します。
+
+### W11. 岸の泡
+
+**効果。** 水際に寄り添う泡の帯 — *岸の形*に沿い、出たり引いたりし、テクセルごとに独自の粒と泡のサイクルを持つ — 岸についての情報は `bloxdOpaqueBehind()` だけから得ます。
+
+**数学的原理。** 水のテクセルを貫く視線は、その背後の不透明な面に当たります: ブロックの**側面** (x か z が整数)、岸の**上面** (整数の y、水面のすぐ下)、または底。どれかを分類し (整数オフセット `abs(behind − round(behind)) < 0.05`。背後面の法線が同点を決める)、岸の平面がどこにあるかが分かります。その平面までのテクセルの距離を**視線方向に射影短縮したもの** (`gap = reach · max(along/across, 1)`) が、目に実際に見える岸までの距離です。この gap への `smoothstep` 帯が泡です。光線が岸の*下に*届かなければならない場所ではフェードアウトし (`deepest` 項)、岸に沿って位相が進む正弦でラップし、各テクセルは固定ハッシュ (`grain`) と遅い泡の正弦で届く距離を揺らします。波の高さが縁を押すため、泡はうねりと一緒に呼吸します。
+
+```wgsl
+// (pack_hashCell as in W8; pack_valueNoiseSlope's family not needed here)
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+// 0-1 through a cycle that runs a whole number of times an hour, so the
+// timer's hourly wrap never jumps (bloxdSeconds() wraps at 3600 s).
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packBlockTexels = 8.0;
+const packFoamWidth = 0.7;        // blocks out from the shore
+const packFoamSolid = 0.45;       // solid this share, then fading
+const packFoamGrain = 0.3;        // each texel's reach varies by
+const packFoamBubble = 0.08;      // and swings by, each 7.5-15 s
+const packFoamLap = 0.15;         // share of width it laps by
+const packFoamLapSeconds = 7.0;   // every this many seconds
+const packShoreDepth = 0.8;       // bank depth where foam is gone
+
+// Foam on a top texel, by how far its centre is from the shore its eye ray
+// meets under water. Models never sit on whole blocks, so get none.
+fn pack_shoreFoam(centre: vec3f, behind: vec3f, behindNormal: vec3f,
+    waveHeight: f32, texel: vec3i) -> f32 {
+    let view = normalize(centre - bloxdEyePosition());
+    if (view.y >= 0.0) {
+        return 0.0;
+    }
+
+    // What's behind is a side at a whole x or z, or the bank's top at a
+    // whole y; its facing, unreliable at edges, only breaks ties.
+    let below = centre.y - behind.y;
+    let off = abs(behind - round(behind));
+    let facing = abs(behindNormal);
+    let sideX = off.x < 0.05;
+    let sideZ = off.z < 0.05;
+    let level = off.y < 0.05;
+    let bank = level && below < 0.3;
+    let side = (sideX || sideZ) && (!level || max(facing.x, facing.z) > 0.9);
+    if (!bank && !side) {
+        return 0.0;
+    }
+
+    // The side's plane; for the bank's top, its edge's: the nearer of the
+    // whole x and z.
+    let alongX = select(sideX && (!sideZ || facing.x >= facing.z),
+        off.x <= off.z, bank);
+    let reach = select(abs(centre.z - round(behind.z)),
+        abs(centre.x - round(behind.x)), alongX);
+    let across = max(select(abs(view.z), abs(view.x), alongX), 1e-4);
+    let along = select(abs(view.x), abs(view.z), alongX);
+    let gap = reach * max(along / across, 1.0);
+
+    // Fades by how deep the ray from the texel's far side meets the side,
+    // gone by packShoreDepth, so no ray reaches under the bank to the floor.
+    let deepest = (reach + 0.5 / packBlockTexels) * -view.y / across;
+    let shown = saturate(1.0 - deepest / packShoreDepth);
+
+    // The band laps in and out, a little later further along the shore, and
+    // each texel's reach has a fixed grain and bubbles on their own cycles.
+    let random = pack_hashCell(texel + vec3i(0, 77, 0));
+    let world = (vec3f(texel) + 0.5) / packBlockTexels;
+    let lapCycle = pack_hourCycle(3600.0 / packFoamLapSeconds, 0.0);
+    let lap = 1.0
+        + packFoamLap * sin(bloxdTau * lapCycle + (world.x + world.z) * 0.6);
+    let band = packFoamWidth * lap;
+    let bubbleCycle = pack_hourCycle(240.0 + random.y * 240.0, random.z);
+    let bubble = sin(bloxdTau * bubbleCycle);
+    let edge = gap + (random.x - 0.5) * packFoamGrain + bubble * packFoamBubble
+        - waveHeight * 0.05;
+    return (1.0 - smoothstep(band * packFoamSolid, band, edge)) * shown;
+}
+
+// Wiring it in (surface hook; the light hook mixes FOAM_COLOUR by water.foam).
+const packFoamOpacity = 0.9;
+const packFoamColour = vec3f(0.93, 0.97, 1.0);
+var<private> packFoam: f32 = 0.0;
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    #ifdef BLOXD_SCENE_DEPTH
+    if (!s.flags.emissive && normalize(s.normal).y >= 0.5) {
+        let behind = bloxdOpaqueBehind();
+        if (behind.hit) {
+            // The facing of what's behind, from its slope across the screen.
+            // Sign-independent: only abs() is ever used (see the note below).
+            let across = cross(dpdx(behind.position), dpdy(behind.position));
+            let behindNormal = across / max(length(across), 1e-12);
+            let normal = normalize(s.normal);
+            let centre = s.position;   // (the texel centre: see W8)
+            let inside = floor(s.position * packBlockTexels - normal * 0.5);
+            let texel = vec3i(inside)
+                + bloxdRenderOffset() * i32(packBlockTexels);
+            packFoam = pack_shoreFoam(centre, behind.position, behindNormal,
+                0.0, texel);
+            #ifdef BLOXD_ALPHA
+            out.alpha = clamp(max(out.alpha,
+                packFoam * packFoamOpacity), 0.0, 1.0);
+            #endif
+        }
+    }
+    #endif
+    return out;
+}
+```
+
+**導関数法線の注意点。** `cross(dpdx(p), dpdy(p))` は背後の面の法線を再構築します — ただしエンジンのアナライザは **`dpdy` を反転させます** (画面 y は下向きのため)。そのため外積は面の外側ではなく内側を向くことがあります。リファレンスパックが使うのはその*絶対*値だけです (分類の同点決定)。符号付きの向きが必要なら、上向きが分かっているジオメトリで `select(n, -n, dot(n, vec3f(0.0, 1.0, 0.0)) < 0.0)` と反転してください — しなくても `abs()` でリファレンスは十分機能しました。また、emissive のものを含め、あらゆる早期 `return` の**前に**計算してください: 導関数は隣接ピクセルの値を読むため、`behind` の計算より前に早期リターンするヘルパー起動は、クアッド共有の導関数をゴミにします。
+
+**なぜ `hourCycle` か。** `bloxdSeconds()` は 3600 でラップします。生の秒でキーしたラップの正弦は 1 時間に 1 回ジャンプします。`fract(hour · floor(cyclesPerHour))` にキーすると、1 時間に*ちょうど*整数回サイクルが回るため、ラップは目に見えません。(パターンと代替案: [数式小技集](recipes/math.md)。)
+
+**調整。** `packFoamWidth` 0.4–1.5 ブロック。`packFoamSolid` 0.3–0.6 が縁を形づくります (中実の芯、速いフェード)。`packFoamGrain` 0.3 はテクセルの届く距離が ±0.15 ブロック変動することを意味します — 石の多い岸では上げてください。`packShoreDepth` を小さく (0.5) すると、急な岸から泡が引きます。
+
+**失敗と対処。** 泡が岸ではなく*カメラ*に追従する: `centre` にはレンダー位置を使い、ハッシュにはワールドテクセルを使いました — フレームを混ぜると岸が揺れます。一貫性を保ってください (ジオメトリにはレンダー位置、ハッシュにはワールドテクセル、というのが機能する組み合わせです)。ボート/プレイヤーの下に泡: 彼らはモデルです — `behind` はその背後の地形なので、泡は透けて見えます。許容範囲です。島のまわりが一様な幅の泡: それこそが狙いです — *帯*は一様で、粒は一様ではありません。`packFoamGrain`/`packFoamBubble` を上げてください。
+
+### W12. surface → light への受け渡し
+
+**効果。** surface フックの解析のすべて — レイヤー、さざ波法線、厚み、泡、グリント — を、**同じフラグメント内で**後に走る light フックへ、何も再計算せずに届けます。
+
+**数学的原理。** 両方のフックは同じフラグメントシェーダーに接ぎ木されます: surface フックはシェーダー途中 (フォグの混合前)、light フックは最後です ([フック呼び出しの内部](internals/hook-invocation.md))。そのため、surface フックが書き込むモジュールスコープの `var<private>` (WGSL ではゼロ初期化) を、light フックは同じフラグメントについて読めます。構造体内の条件付きフィールド (`#ifdef`) が、strict と機能オフのバリアントをコンパイル可能に保ちます。
+
+```wgsl
+// ---- helpers: hash + noise (W1), layers + normal (W3-W4) ----
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+// PCG3D, for the shore foam's per-texel random.
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packWaveSpeed = 0.65;
+const packChopFlow = 0.5;
+const packWaveTilt = 0.06;
+const packDriftTilt = 0.09;
+const packChopTilt = 0.018;
+const packFoamWidth = 0.7;
+const packFoamSolid = 0.45;
+const packFoamGrain = 0.3;
+const packFoamBubble = 0.08;
+const packFoamLap = 0.15;
+const packFoamLapSeconds = 7.0;
+const packShoreDepth = 0.8;
+
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warped = world + vec2f(-swirl.y, swirl.x) * 0.84 + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    let phase = dot(flowing, wind) * 1.4 + t * 1.35;
+    let waves = vec3f(sin(phase) * 0.38, wind * (cos(phase) * 0.38 * 1.4));
+    return PackWaterLayers(waves, rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+fn pack_rippleNormal(normal: vec3f, layers: PackWaterLayers) -> vec3f {
+    if (normal.y < 0.5) {
+        return normal;
+    }
+    let gusts = 0.65 + 0.7 * layers.rough;
+    let tilt = (layers.waves.yz * packWaveTilt + layers.chop.yz * packChopTilt)
+        * gusts + layers.drift.yz * packDriftTilt;
+    return normalize(vec3f(tilt.x, 1.0, tilt.y));
+}
+// Shore foam (W11, abridged: full version above).
+fn pack_shoreFoam(centre: vec3f, behind: vec3f, behindNormal: vec3f,
+    waveHeight: f32, texel: vec3i) -> f32 {
+    let view = normalize(centre - bloxdEyePosition());
+    if (view.y >= 0.0) {
+        return 0.0;
+    }
+    let off = abs(behind - round(behind));
+    let facing = abs(behindNormal);
+    let sideX = off.x < 0.05;
+    let sideZ = off.z < 0.05;
+    let level = off.y < 0.05;
+    let bank = level && (centre.y - behind.y) < 0.3;
+    let side = (sideX || sideZ) && (!level || max(facing.x, facing.z) > 0.9);
+    if (!bank && !side) {
+        return 0.0;
+    }
+    let alongX = select(sideX && (!sideZ || facing.x >= facing.z),
+        off.x <= off.z, bank);
+    let reach = select(abs(centre.z - round(behind.z)),
+        abs(centre.x - round(behind.x)), alongX);
+    let across = max(select(abs(view.z), abs(view.x), alongX), 1e-4);
+    let along = select(abs(view.x), abs(view.z), alongX);
+    let gap = reach * max(along / across, 1.0);
+    let deepest = (reach + 0.5 / 8.0) * -view.y / across;
+    let shown = saturate(1.0 - deepest / packShoreDepth);
+    let random = pack_hashCell(texel + vec3i(0, 77, 0));
+    let lapCycle = pack_hourCycle(3600.0 / packFoamLapSeconds, 0.0);
+    let band = packFoamWidth
+        * (1.0 + packFoamLap * sin(bloxdTau * lapCycle));
+    let bubbleCycle = pack_hourCycle(240.0 + random.y * 240.0, random.z);
+    let edge = gap + (random.x - 0.5) * packFoamGrain
+        + sin(bloxdTau * bubbleCycle) * packFoamBubble - waveHeight * 0.05;
+    return (1.0 - smoothstep(band * packFoamSolid, band, edge)) * shown;
+}
+
+const packReflectivity = 0.6;
+
+// What the surface hook leaves the light hook.
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    centre: vec3f,    // of the fragment's texel
+    toEye: vec3f,     // from there
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+    sheen: f32,
+}
+var<private> packWater: PackWaterSurface;
+
+const packBlockTexels = 8.0;
+
+// The centre of the texel a point on a face is in, on the face's plane.
+fn pack_texelCentre(position: vec3f, normal: vec3f) -> vec3f {
+    let texel = floor(position * packBlockTexels - normal * 0.5);
+    let centre = (texel + 0.5) / packBlockTexels;
+    return centre - normal * dot(centre - position, normal);
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    #ifdef BLOXD_SCENE_DEPTH
+    // Before any return, as derivatives read neighbouring pixels: helper
+    // invocations must reach this line too (see the W11 caveat).
+    let behind = bloxdOpaqueBehind();
+    let across = cross(dpdx(behind.position), dpdy(behind.position));
+    let behindNormal = across / max(length(across), 1e-12);
+    #endif
+    if (s.flags.emissive) {
+        return out;
+    }
+    let normal = normalize(s.normal);
+    let top = normal.y >= 0.5;
+    let centre = pack_texelCentre(s.position, normal);
+    let world = centre + vec3f(bloxdRenderOffset());
+
+    var layers = PackWaterLayers(vec3f(0.0), 0.0, vec3f(0.0), vec3f(0.0));
+    if (top) {
+        layers = pack_layers(world.xz, bloxdSeconds() % 3600.0);
+    }
+    let eye = bloxdEyePosition();
+    #ifdef BLOXD_SCENE_DEPTH
+    let through = behind.distance - length(eye - s.position);
+    let depth = select(through, s.position.y - behind.position.y, top);
+    let thickness = select(64.0, max(depth, 0.0), behind.hit);
+    var foam = 0.0;
+    if (top && behind.hit) {
+        let inside = floor(s.position * packBlockTexels - normal * 0.5);
+        let texel = vec3i(inside)
+            + bloxdRenderOffset() * i32(packBlockTexels);
+        foam = pack_shoreFoam(centre, behind.position, behindNormal,
+            layers.waves.x, texel);
+    }
+    #else
+    let thickness = 3.0;
+    let foam = 0.0;
+    #endif
+    let toEye = normalize(eye - centre);
+    let rippled = pack_rippleNormal(normal, layers);
+    packWater = PackWaterSurface(layers, centre, toEye, rippled,
+        thickness, foam, 0.0);
+    out.colour = s.colour;
+    #ifdef BLOXD_ALPHA
+    out.alpha = mix(0.45, 0.82, 1.0 - exp(-thickness * 0.6));
+    #ifdef BLOXD_SCENE_DEPTH
+    out.alpha = clamp(max(out.alpha, foam * 0.9), 0.0, 1.0);
+    #endif
+    #endif
+    return out;
+}
+
+const packFoamColour = vec3f(0.93, 0.97, 1.0);
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    if (l.flags.emissive) {
+        // Glowing liquids (lava) light themselves: plain solid lighting.
+        return bloxdDefaultLight(s, l);
+    }
+    var out = bloxdDefaultLight(s, l);
+    // Almost fully fogged: the game's colour will do.
+    if (1.0 - l.fogAlpha < 0.02) {
+        return out;
+    }
+    // Only on faces seen from outside the water.
+    if (dot(normalize(l.normal), packWater.toEye) > 0.0) {
+        let n = packWater.rippled;
+        let mirrored = reflect(-packWater.toEye, n);
+        out.colour = out.colour * 0.9 + mirrored * 0.1 * packReflectivity;
+        #ifdef BLOXD_SCENE_DEPTH
+        out.colour = mix(out.colour, packFoamColour, packWater.foam);
+        #endif
+    }
+    return out;
+}
+```
+
+**受け渡しの規則。**
+- light フックは*同じフラグメントについて* surface フックの後に走ります — フラグメント間や描画間で成り立つと仮定しないでください。
+- `var<private>` はゼロで始まります: surface フックを持たないバリアント (または書き込み前に早期リターンするバリアント) のパックでも、健全なゼロを読みます。
+- 構造体は**早期 return の前に**書いてください。そうしないと、後続フラグメントのヘルパー起動が導関数を汚染し (W11 の注意点)、自分の light フックが古いゼロを読みます。
+- 条件付きフィールド: 追加フィールドは、エンジン自身の構造体とまったく同じように `#ifdef` で囲んでください ([プリプロセッサ](api/preprocessor.md))。
+
+**失敗と対処。** 前のフレームの値が明滅する: すべてのフラグメントで実行されない分岐の中でグローバルを書きました — 呼び出しごとに完全なデフォルトを書いてください。水中から見て水が白い: `dot(normal, toEye) > 0` の外側チェックが、あなたの法線規約に対して逆です。
+
+### 調整表 (リファレンス値であって標準値ではない)
+
+リファレンスパックの水の定数 — どの値もそのパックの*選択*です。動作する範囲とともに掲載するので、盲目的に継承する代わりに、自分の空と風に合わせて再調整してください:
+
+| 定数 | リファレンス | 範囲 | 制御 |
+|---|---|---|---|
+| `WAVE_SPEED` / `FLOW_SPEED` | 0.65 / 1.5 | 0.3–1.2 / 0.5–3 | アニメーション速度 / 風下への流れ (ブロック/秒) |
+| `WAVE_TILT` / `DRIFT_TILT` / `CHOP_TILT` | 0.06 / 0.09 / 0.018 | 0.03–0.15 | レイヤーごとの法線の傾き |
+| `WIND_ANGLE` / `WIND_STRENGTH` | 45° / 0.66 | 0–360° / 0–1 | 風向き / 波紋と泡のスケール |
+| `RING_STRENGTH` | 0.35 | 0–1 | 波紋の振幅 |
+| `REFLECTIVITY` | 0.6 | 0.3–0.9 | 映し込む空の混合割合 |
+| `SUN_GLINT` | 0.5 | 0.2–1.0 | グリントのローブ |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | まばらに光るテクセル / その幅 |
+| `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | W10 参照 | — | 吸収の色と速さ |
+| `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 不透明度、深さと浅い角度 |
+| `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 のレイヤー |
+| `FOAM_WIDTH` / `FOAM_SOLID` / `FOAM_GRAIN` / `FOAM_BUBBLE` / `FOAM_LAP` | W11 参照 | — | 岸の帯 |
+
+### パフォーマンスの注記
+
+- 完全システムのコストは**テクスチャ読み出しゼロ**です: フラグメントあたり、ノイズ勾配 1 回 4 ハッシュ × ~6 回 + 正弦 6 回。計測なしの助言として: まずうねりとグリント 1 つをリリースし、レイヤーを足したら再計測してください ([パフォーマンス](guides/performance.md))。
+- 距離でゲート: リファレンスのスパークル項は 24→70 ブロックでフェードします (`near`)。波紋とテクセルグリントも同様に。
+- light フックの `fogAlpha` 早期リターンは、フォグが既に勝ったときにシェーディングをすべてスキップします — ほぼ無料の地平線の水。
+- `#ifdef` の機能スイッチ (`SPARKLES`, `RINGS`, …) は*あなたのための*作成用スイッチです。どのパックをリリースするかを変えるもので、1 つのパックの実行時コストを変えるものではありません (スイッチの位置ごとに、別のコンパイル済みパックになります)。
+
+### 関連
+
+- [水を自然に見せる方法](guides/water.md) — このページが土台にするフレネル/グリントの基本
+- [液体のレシピ](recipes/liquids.md) — 池全体に効くシンプルな効果
+- [数式小技集](recipes/math.md) — ここで使うハッシュ、ノイズ、サイクル
+- [パックの設計](guides/architecture.md) — 文脈としての surface→light 受け渡し
+- [空・太陽・月のレシピ](recipes/sky.md) — プライベートな鏡が模す空
+
+
+---
+
+## 氷のレシピ
+> 対象API: 5 · 検証状況: Analyzed (『Ultra』リファレンスパック `preset_ultra` から技法を抽出。全コードブロックは WGSL バリデータで 8 バリアントすべてを通過 — 実機検証は未実施)
+
+エンジンは氷を他のブロックと同じように照らします。パックが加えられるのは: ハーフベクトルから来る**方向性のあるシーン (sheen)**、**固定されたテクセルの上で数秒単位で点灯する**グリント (這うようなちらめきではなく)、そして明るい氷を白いプラスチックではなく、淡く密度の高い凍った水として読ませるホワイトニング。リファレンスパックは半透明の `ice` テクスチャを特別扱いし、`ice_brick` (不透明ブロック) は通常の照明のままにします — 両者は[テクスチャカタログ](api/texture-catalog.md)に `bloxdTextureIdIce` / `bloxdTextureIdIceBrick` として収録されています。
+
+ここにあるすべては terrain light フックの仕事です。氷はブロックなので、そのフックは terrain フックで、`textureId` で分岐します。
+
+### I1. 氷テクスチャでの分岐
+
+**効果。** 半透明の氷ブロックだけに氷専用のシェーディングを当て、それ以外はすべてそのまま。
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce) {
+        // ice-specific colour (the sections below fill this in)
+        out.colour *= vec3f(0.808, 1.036, 0.944);
+    }
+    return out;
+}
+```
+
+**制約。** `textureId` は**ほとんどのモデル面で 0 です** (モデル独自のテクスチャ)。モデルフックでこれを分岐に使ってはいけません。terrain フックはアトラス id を見ます。`ice_brick` は*別の*テクスチャで、意図的に特別扱いしません: 不透明で、氷として照られた不透明ブロックは夜に光ってしまいます。比較は常に名前定数で行い、番号では決してしないこと ([テクスチャレジストリの仕組み](internals/texture-registry.md))。
+
+### I2. 氷の面ライティング: スケールではなくカーブ
+
+**効果。** ガラス質で方向依存の見た目を保つ氷: 日向の面は明るく、しかし*線形より速く*減衰します — ゲームの方向光項へのべきカーブと、スケールされたアンビエントです。
+
+**数学的原理。** エンジンの `directional` (合計ランバート) は線形に応答します。1 未満のべきを乗じると (`pow(directional, 0.876)`) 中間域が*持ち上がります* — 「太陽を向く面」と「正対しない面」の間の面が見え続け、正対しない面は暗いままです。リファレンスはまず固定の面光を乗じ (`0.483 · directional^0.876`)、カーブとゲインを独立したつまみにしてから、アンビエントを 1.18 倍して内部の面が灰色にならないようにしています。
+
+```wgsl
+const packIceFaceLight = 0.483;   // directional light on ice: this
+const packIceFaceCurve = 0.876;   // times it, raised to this power
+const packIceAmbient = 1.179;     // ambient light times this
+const packIceTint = vec3f(0.808, 1.036, 0.944);
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        var faces = light;
+        faces.directional = packIceFaceLight
+            * pow(max(light.directional, 1e-6), packIceFaceCurve);
+        faces.ambient = light.ambient * packIceAmbient;
+        // Re-light the albedo with the rebuilt face terms (engine path).
+        out.colour = surface.colour * packIceTint
+            * saturate(faces.ambient + faces.directional * faces.diffuse
+                + faces.emissive);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**調整。** `packIceFaceLight` が全体の明るさ (0.4–0.6)。`packIceFaceCurve` が減衰の形 — 1.0 はゲーム自身の線形応答、低い (0.8–0.9) ほどガラス質、高い (1.1–1.3) ほど石のように硬く読めます。この 3 つの数値は、リファレンスパックが*自身の*グレード ([照明のレシピ](recipes/lighting.md) の L7) 用に較正したものです。自分のグレーディングの後に再調整してください。
+
+**失敗と対処。** 正午に氷が暗い: グレーディングを二重に乗じています — 面ライティング*か*エンジンの既定のどちらか一方だけを適用してください (リファレンスは氷に限り `litColour` を捨て、`surface.colour` から再構築します)。`max(directional, 1e-6)` が重要です: 0 の `pow` の小数べきは未定義に近い領域で、ドライバによって 0 になったり NaN になったりします。
+
+### I3. 幅の広いシーン (sheen)
+
+**効果。** 歩くと氷の上を横切って動く柔らかいハイライト — スペキュラローブの遠い親戚で、すべての氷フラグメントで走れるほど安く安定しています。
+
+**数学的原理。** Blinn のハーフベクトルの向き — `dot(normal, normalize(toEye + sunDir))` — を*低い*べき (4) で乗じ、3 方向でゲートします: 太陽が上がっている (`smoothstep(0, 0.2, sun.y)`)、空が開いている (`smoothstep(0.45, 0.98, skyLight)`)、そして (本物のシャドウがあるとき) フラグメントが影の外にいる。シーンは太陽自身のティントではなく**エンジンの skyLightColour** を使うため、ゲーム (または別のパックの空) が見せるどの空にも追従します。
+
+```wgsl
+const packIceSheen = 0.1377;      // the sun's sheen strength
+const packIceSheenFocus = 4.0;    // higher is narrower
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        let sunDirection = bloxdSunDirection();
+        let eye = bloxdEyePosition();
+        let halfway = normalize(eye - light.position) + sunDirection;
+        let facing = saturate(dot(light.normal, halfway)
+            / max(length(halfway), 1e-4));
+        let shown = smoothstep(0.0, 0.2, sunDirection.y)
+            * smoothstep(0.45, 0.98, light.skyLight);
+        // Sunlit: with real shadows, multiply by bloxdShadow() here (I4).
+        out.colour += light.skyLightColour * shown * packIceSheen
+            * pow(facing, packIceSheenFocus);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**調整。** `packIceSheenFocus` 2–8: 低いとシーン、高いとスポットに読めます。シーンの色: `skyLightColour` は空に追従します。黄金の夕暮れの氷が欲しければ、太陽のティント (`sunColour` 型。[水のレシピ](recipes/water.md) W6 参照) に差し替えてください。
+
+### I4. 安定したワールドテクセルグリント
+
+**効果。** このページの中心: *氷そのもの*に属するスパークル — 各グリントは 1 つの固定テクセル上にあり、5〜10 秒ごとに一瞬だけ全開になり、そして休みます。フィールドは瞬きます。どのピクセルも這いません。
+
+**数学的原理。** 4 つのアイデア。すべて同じ 3D ハッシュから。
+
+1. **ワールド安定なテクセルの同一性** — `floor(position·8 − normal·0.5)` は面のすぐ内側のテクセル。`+ renderOffset·8` でワールド座標に移すと、同じ氷の結晶がどこに立っても同じランダム値を持ち続けます。(`− normal·0.5` のバイアスは、境界ピクセルが 2 つのテクセルのハッシュの間で反転するのを防ぎます — [水のレシピ](recipes/water.md) W8 参照。)
+2. **テクセル単位の評価** — ハイライトはフラグメントの位置ではなく**テクセルの中心**で評価されます。テクセル全体が 1 つとして光を向くか向かないか。それが「グリントするテクセル」とピクセル単位のちらめきの違いです。
+3. **まばらな選抜** — `random.z >= 1 − share·highlight`: *ハイライトの内側の*テクセルの一部だけが候補になるため、太陽の反射の道は密に瞬き、氷の残りは静かなままです。
+4. **デューティサイクルの明滅** — ラップ安全な毎時サイクル (`hourCycle`、[数式小技集](recipes/math.md)) に、*テクセルごとの*ランダムな周期 (5〜10 秒) と位相。グリントはそのサイクルの固定割合の間だけ点灯します。そして白さの量は*4 番目の*ランダム値です — はるか上のテクセル (`texel + (0, 1048576, 0)`) からハッシュされ、別のハッシュ設計なしに最初の 3 つと独立になります。
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    // PCG3D (Jarzynski & Olano, "Hash Functions for GPU Rendering"):
+    // three random values per whole-number cell.
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+// 0-1 through a cycle that runs a whole number of times per hour, so
+// bloxdSeconds()'s 3600 s wrap never jumps.
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packBlockTexels = 8.0;      // texels along a block's texture
+const packIceGlintShare = 0.34;   // share of texels that can glint
+const packIceGlintFocus = 4.0;    // highlight tightness for the picking
+const packIceGlintFloor = 0.4;    // wider floor so edges get candidates
+const packIceGlintOn = 0.15;      // share of its 5-10 s cycle a glint is on
+const packIceGlintColour = vec3f(0.92, 1.0, 1.0);
+
+// How much this texel glints right now (0 or a whitening amount).
+fn pack_iceGlint(light: BloxdLightIn, sunlit: f32) -> f32 {
+    let sunDirection = bloxdSunDirection();
+    let eye = bloxdEyePosition();
+
+    // World-stable texel identity.
+    let texel = floor(light.position * packBlockTexels - light.normal * 0.5);
+    let worldTexel = vec3i(texel) + bloxdRenderOffset() * i32(packBlockTexels);
+    let random = pack_hashCell(worldTexel);
+
+    // The highlight at the texel's centre, so it glints or doesn't as a whole.
+    let centre = (texel + 0.5 + light.normal * 0.5) / packBlockTexels;
+    let centreHalfway = normalize(eye - centre) + sunDirection;
+    let centreFacing = saturate(dot(light.normal, centreHalfway)
+        / max(length(centreHalfway), 1e-4));
+    let highlight = max(pow(centreFacing, packIceGlintFocus),
+        centreFacing * packIceGlintFloor);
+
+    // Sparse candidates inside the highlight, each on its own 5-10 s cycle.
+    let picked = random.z >= 1.0 - packIceGlintShare * highlight;
+    let cycle = pack_hourCycle(360.0 + random.x * 360.0, random.y);
+    let on = picked && cycle < packIceGlintOn;
+    if (!on) {
+        return 0.0;
+    }
+
+    // A fourth random value: the hash of a texel far above.
+    let whiteness = pack_hashCell(worldTexel + vec3i(0, 1048576, 0)).x;
+    let shown = smoothstep(0.0, 0.2, sunDirection.y)
+        * smoothstep(0.45, 0.98, light.skyLight) * sunlit;
+    return shown * whiteness;
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        let glint = pack_iceGlint(light, 1.0);
+        // The glint colour: ice tinted towards its own pale colour.
+        out.colour = mix(surface.colour * vec3f(0.808, 1.036, 0.944),
+            packIceGlintColour * max(surface.colour.r,
+                max(surface.colour.g, surface.colour.b)), glint);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**調整。** `packIceGlintShare` 0.2–0.5 と `packIceGlintOn` 0.1–0.25: 多くのテクセルを長く、あるいは少なく明るく — 後者の方が冷たく読めます。サイクルの広がり `360 + random·360` は 5〜10 秒の周期を与えます。緩やかな氷には広げてください。`1048576` オフセットは任意ですが*大きくなければなりません* — 小さなオフセットは基本ハッシュと相関します。
+
+**失敗と対処。**
+- **グリントがカメラと一緒に這う** — `bloxdRenderOffset()·8` なしでレンダーテクセルをハッシュしました。
+- **1 テクセルの中でグリントがちらつく** — `facing` をテクセル中心ではなくフラグメントで評価しました。
+- **全テクセルが同期して明滅する** — 1 つのサイクルを共有しました。周期と位相は両方ともテクセル自身のハッシュから来なければなりません。
+- **屋根の下・夜にグリント** — `shown` のゲート (太陽の高さ、skyLight、シャドウ) がありません。
+- **スパークルせずハイライト全体が光る** — `picked` が常に真です: share は*ハイライト*に乗じられる (`share·highlight`) ので、候補は主にその内側にだけ存在します。
+
+**パフォーマンス。** 氷フラグメントあたり PCG3D 1 回 (白さ用の 2 回目は、点灯テクセルでのみ) と `pow` 1 回。無料ではありませんが、有界です。視距離の先ではゲートオフし、`textureId == ice` がすでに世界のほとんどを除外していることを思い出してください。
+
+### I5. AO を保つグリントと明るさのホワイトニング
+
+**効果。** 2 つの統合の問題の解決: 環境オクルージョンを保ったまま、隅を明るくするのではなく*暗がりに沈む*グリント、そして明るい氷が白いプラスチックにクリップするのではなく**淡く彩度を落とす**ホワイトニング — 圧縮された雪のように。
+
+**数学的原理。** 環境オクルージョンは `surface.colour` に宿ります (テクスチャ × ティント × AO です)。氷のテクセルは AO の*前*にほぼ白 (ピーク 0.97–1) なので、AO はピークの低下として現れます。つまり: グリントの色をテクセル自身のピークチャンネル (`peak(colour)`) でスケールし、面の方向光項にべきカーブを重ねれば、オクルージョンが保たれます。ホワイトニング: 「昼の屋外ならどれだけ明るいか」を `skyLight = 1` で再シェードして判定し (だから判定は洞窟でも夜でも同じ)、明るさの範囲から `vec3f(peak)` へのミックスを `smoothstep` で行います — *チャンネルが等しい*という意味でのグレーで、白への彩度飽和ではなく、淡く読めます。
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+fn pack_peak(colour: vec3f) -> f32 {
+    return max(colour.r, max(colour.g, colour.b));
+}
+
+const packBlockTexels = 8.0;
+const packTopFaceLight = 0.9;      // the game's directional light on top faces
+const packIceGlintShare = 0.34;
+const packIceGlintFocus = 4.0;
+const packIceGlintFloor = 0.4;
+const packIceGlintOn = 0.15;
+const packIceGlintCurve = 0.735;   // glints dim on dim faces: a power
+const packIceTint = vec3f(0.808, 1.036, 0.944);
+const packIceGlintColour = vec3f(0.92, 1.0, 1.0);
+const packIcePaleFrom = 0.928;     // paler from this brightness
+const packIcePaleTo = 1.031;       // fully by this
+const packIcePale = 0.346;         // this far towards grey
+const packIceSheen = 0.1377;
+const packIceSheenFocus = 4.0;
+const packIceSheenLift = 0.469;    // sheen brightens by it times this
+const packIceSheenPale = 2.583;    // and pales by it times this
+
+fn pack_iceGlintAmount(light: BloxdLightIn) -> f32 {
+    let sunDirection = bloxdSunDirection();
+    let eye = bloxdEyePosition();
+    let texel = floor(light.position * packBlockTexels - light.normal * 0.5);
+    let worldTexel = vec3i(texel) + bloxdRenderOffset() * i32(packBlockTexels);
+    let random = pack_hashCell(worldTexel);
+    let centre = (texel + 0.5 + light.normal * 0.5) / packBlockTexels;
+    let centreHalfway = normalize(eye - centre) + sunDirection;
+    let centreFacing = saturate(dot(light.normal, centreHalfway)
+        / max(length(centreHalfway), 1e-4));
+    let highlight = max(pow(centreFacing, packIceGlintFocus),
+        centreFacing * packIceGlintFloor);
+    let picked = random.z >= 1.0 - packIceGlintShare * highlight;
+    let cycle = pack_hourCycle(360.0 + random.x * 360.0, random.y);
+    if (!(picked && cycle < packIceGlintOn)) {
+        return 0.0;
+    }
+    let whiteness = pack_hashCell(worldTexel + vec3i(0, 1048576, 0)).x;
+    return smoothstep(0.0, 0.2, sunDirection.y)
+        * smoothstep(0.45, 0.98, light.skyLight) * whiteness;
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        // 1. The sheen (I3), and the glint amount (I4).
+        let sunDirection = bloxdSunDirection();
+        let eye = bloxdEyePosition();
+        let halfway = normalize(eye - light.position) + sunDirection;
+        let facing = saturate(dot(light.normal, halfway)
+            / max(length(halfway), 1e-4));
+        let shown = smoothstep(0.0, 0.2, sunDirection.y)
+            * smoothstep(0.45, 0.98, light.skyLight);
+        let sheen = light.skyLightColour * shown * packIceSheen
+            * pow(facing, packIceSheenFocus);
+        let glint = pack_iceGlintAmount(light);
+
+        // 2. AO-preserving glints: dim with the face's own light. Ice texels'
+        // brightest channel is 0.97-1 before AO, so scaling the glint colour
+        // by it keeps the occlusion.
+        let faceLit = pow(saturate(light.directional / packTopFaceLight),
+            packIceGlintCurve);
+        let glinted = mix(surface.colour * packIceTint,
+            packIceGlintColour * pack_peak(surface.colour), glint * faceLit);
+
+        // 3. Paler where brightest, judged outdoors by day (so the judgement
+        // is the same anywhere), and in the sheen.
+        let lift = sheen * packIceSheenLift;
+        var outdoors = light;
+        outdoors.skyLight = 1.0;
+        let outdoorPeak = pack_peak(glinted * saturate(
+            outdoors.ambient * 1.179 + outdoors.directional
+            * outdoors.diffuse) + lift);
+        let edge = smoothstep(packIcePaleFrom, packIcePaleTo, outdoorPeak)
+            * packIcePale;
+
+        // 4. Light, then whiten past the peak.
+        var faces = light;
+        faces.directional = 0.483 * pow(max(light.directional, 1e-6), 0.876);
+        faces.ambient = light.ambient * 1.179;
+        let lit = glinted * saturate(faces.ambient
+            + faces.directional * faces.diffuse + faces.emissive) + lift;
+        let pale = saturate(edge + pack_peak(sheen) * packIceSheenPale);
+        var colour = mix(lit, vec3f(pack_peak(lit)), pale);
+        out.colour = bloxdApplyFog(colour, light);
+    }
+    return out;
+}
+```
+
+(リファレンスはステップ 3 と 4 の間に独自の `faceShade`/`grade` チェーンを適用します — シャドウとグレーディング込みの完全な統合は[照明のレシピ](recipes/lighting.md)です。上のブロックは氷固有のエッセンスで、自己完結しています。)
+
+**調整。** `packIcePaleFrom/To` は「明るいがクリップしていない」範囲を挟みます — 0.9→1.05 はほぼ白のテクセルだけを白くし、0.5→0.8 はブロックの半分を白くします (雪解け)。`packIcePale` がミックス量: 0.3 は控えめ、0.7 は雪原。`packIceGlintCurve` 0.6–0.9: 隅がグリントを飲み込む強さ。
+
+**失敗と対処。**
+- **白いプラスチックのような氷** — RGB を一様にクランプまたはスケールしました。修正*こそが* `vec3f(peak)` への `mix` です: チャンネルは等しくなり、元のピークを超えることはありません。
+- **グリントが暗い隅を照らす** — `faceLit` スケールがない、または `directional` (面依存) ではなく `ambient` (平坦) から計算しています。
+- **昼が変わるとホワイトニングが明滅する** — 明るさの判定は*構成上、昼の屋外*でなければなりません (`skyLight = 1` のトリック)。生の光から読んではいけません。
+
+### パフォーマンスの注記
+
+- フラグメントあたりのコストはすべてハッシュと `pow` です — テクスチャ読み出しはありません。重い部分 (グリントのハッシュ) は `textureId == ice` の面でだけ走ります。
+- 2 番目のハッシュ (`whiteness`) はグリントが点灯しているときだけ走ります — 早期リターンの内側に保ってください。
+- ホワイトニングの再シェード (`outdoors`) は同じ `light` 構造体を再利用します。API 呼び出しではなく算術です。
+
+### 関連
+
+- [照明のレシピ](recipes/lighting.md) — 氷が接続する面シェーディングとグレーディングのチェーン
+- [水のレシピ](recipes/water.md) — 水上のテクセル安定グリント。同じハッシュ族
+- [数式小技集](recipes/math.md) — `pack_hashCell` (PCG3D)、`hourCycle`、`peak`
+- [テクスチャレジストリの仕組み](internals/texture-registry.md) — 名前付きテクスチャ定数
+
+
+---
+
 ## 雲のレシピ
 > 対象API: 5 · 検証状況: Analyzed (v5 ヘッダーに照らして記述。全コードブロックは WGSL バリデータで 8 バリアントすべてを通過し、オフラインの WebGPU 環境で描画検証済み — 実機検証は未実施)
 
@@ -4213,29 +6269,29 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 「雲」と読める最小構成です。周期ノイズ 1 回をテクスチャに焼き、カメラの上の平坦な層に描き、ネイティブの太陽を隠せるだけの不透明度を与えます。
 
 ```wgsl
-// --- 焼き込み: 閾値処理した周期ノイズ ----------------------------------
-// Gradient noise 2D periodic は period ごとに正確にタイルします。
-// p の縮尺を「1 period = 512 テクセル」にすればテクスチャは継ぎ目なし。
+// --- the bake: thresholded periodic noise ------------------------------
+// Gradient noise 2D periodic tiles exactly every period; with p scaled so
+// one period spans 512 texels, the texture is seamless.
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
-    let p = vec2f(texel) * (16.0 / 512.0);          // テクスチャに 16 個のノイズセル
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 noise cells across the texture
     let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
     return select(-1.0, 1.0, n.x > 0.60);
 }
 
-// --- 空: パターンを平坦な層に描く ---------------------------------------
-const packCloudHeight = 192.0;   // 層のワールド Y
-const packCloudScale = 8.0;      // テクセルあたりのブロック数 (パターンは 4096 ブロックで反復)
+// --- the sky: paint the pattern on a flat layer ------------------------
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 8.0;      // blocks per texel (pattern repeats every 4096 blocks)
 
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
-    // 層がカメラより上にあり、かつ視線の先にある場合だけ。
+    // Only where the layer is above the camera and in front of us.
     if (sky.direction.y > 0.02) {
         let cam = bloxdWorldPosition(bloxdEyePosition());
         let t = (packCloudHeight - cam.y) / sky.direction.y;
         let hit = cam.xz + sky.direction.xz * t;
         let texel = vec2i(hit / packCloudScale);
         if (bloxdCloudTexel(texel) > 0.0) {
-            // ネイティブの太陽・月・星を隠せる程度には不透明に。
+            // Opaque enough to hide the native sun, moon and stars behind it.
             bloxdSetCloudCover(0.95);
             out.colour = vec3f(0.97, 0.97, 0.99);
         }
@@ -4254,34 +6310,34 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
 本命のアップグレードです。有機的な塊にはマルチスケールのノイズ、滑らかで段差のない縁にはフィールドの連続再評価、内部の陰影には焼いたテクスチャの符号付き距離、そして縁が光を向くように太陽側のサンプル。盗むならこのレシピから。
 
 ```wgsl
-const packCloudHeight = 192.0;   // 層のワールド Y
-const packCloudScale = 6.0;      // テクセルあたりのブロック数。パターンは 512 * 6 = 3072 ブロック
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 6.0;      // blocks per texel: the pattern spans 512 * 6 = 3072 blocks
 const packCloudThreshold = 0.60;
 
-// 雲のフィールド: packCloudThreshold を超えたら雲。継ぎ目なしでタイルする
-// 3 オクターブの周期ノイズ。p を 2 倍すると特徴サイズは半分。各 period は
-// そのオクターブのテクスチャ上の範囲を割り切るので、3 つとも正確にタイルする。
+// The cloud field: > packCloudThreshold is cloud. Three octaves of tiling
+// periodic noise. Scaling p by 2 halves the feature size; every period
+// divides its octave's range across the texture, so all three tile exactly.
 fn pack_cloudField(p: vec2f) -> f32 {
-    // p はテクスチャを [0, 16) に対応させる。1 p 単位 = 16 テクセル = 96 ブロック。
-    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // 雲域: ~45 テクセル
-    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // 塊: ~22 テクセル
-    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // 粒子: ~11 テクセル
+    // p maps the texture to [0, 16); one p unit = 16 texels = 96 blocks.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // patches: ~45 texels
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // puffs: ~22 texels
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain: ~11 texels
     let patchMask = smoothstep(0.40, 0.62, region.x);
     return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
 }
 
-// ワールド XZ -> 連続ノイズ座標 (1 p 単位 = 512 * scale / 16 ブロック)。
+// World XZ -> continuous noise coordinates (one p unit = 512 * scale / 16 blocks).
 fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// --- 焼き込み: 同じフィールドを閾値でテクスチャに ------------------------
+// --- the bake: the same field, thresholded into the texture ------------
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
     let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 空: 太陽側ライティング付きの柔らかい積雲 ----------------------------
+// --- the sky: soft cumulus with sun-side lighting ----------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
@@ -4292,16 +6348,16 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 1. 連続フィールドによる滑らかな被覆 (テクセルの段差なし)。
+    // 1. Smooth coverage from the continuous field (no texel stair-steps).
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 2. 焼いたテクスチャの符号付き距離による内部の陰影。
+    // 2. Interior shading from the baked texture's signed distance.
     let texel = vec2i(hit / packCloudScale);
-    let d = bloxdCloudSignedDistance(texel);          // 内側 -16..-1、外側 +1..+16
-    let depth = clamp(-d, 0.0, 16.0);                 // 縁で 1、深い所で 16 以上
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 inside, +1..+16 outside
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 at the edge, 16+ deep inside
 
-    // 3. 太陽側ライティング: 太陽側のテクセルは晴れているか?
+    // 3. Sun-side lighting: is the texel toward the sun clear?
     var sunFacing = 0.5;
     if (sunLen > 0.0) {
         let sunDir = bloxdSunDirection() / sunLen;
@@ -4310,7 +6366,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunFacing = select(1.0, 0.0, dLit < 0.0);
     }
 
-    // 4. 色: 光る縁、青灰の雲底、低い太陽では暖色に。
+    // 4. Colour: bright sunlit edges, blue-grey bases, warm when the sun is low.
     let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
     let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
     let lit = mix(0.72, 1.02, sunFacing);
@@ -4318,7 +6374,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
     cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
 
-    // 5. 合成し、ネイティブの太陽・月・星は隙間からだけ見せる。
+    // 5. Compose, and let the native sun, moon and stars show only through gaps.
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, cloudColour, alpha);
     bloxdSetCloudCover(alpha);
@@ -4340,10 +6396,10 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
 
 ```wgsl
 const packCirrusHeight = 320.0;
-const packCirrusScale = 5.0;      // テクセルあたりのブロック数。パターンは 2560 ブロック
+const packCirrusScale = 5.0;      // blocks per texel: the pattern spans 2560 blocks
 
-// ストリーク: p.x を圧縮し p.y を伸張する。period (8, 64) はその縮尺での
-// テクスチャの範囲を割り切るため、正確にタイルする。
+// Streaks: p.x squeezed, p.y stretched. The period (8, 64) divides the
+// texture's span at those scales, so it tiles.
 fn pack_cirrusField(p: vec2f) -> f32 {
     let q = vec2f(p.x * 0.5, p.y * 4.0);
     let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
@@ -4369,19 +6425,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCirrusHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 薄く柔らかい被覆: 完全な不透明にはしない。
+    // Thin, feathered coverage: never fully opaque.
     let v = pack_cirrusField(pack_cirrusCoords(hit));
     let coverage = smoothstep(0.60, 0.78, v) * 0.55;
 
-    // 薄い縁ほど明るく (符号付き距離)。濃い陰影は付けない。
+    // Faint brightness at the thin fringes (signed distance), no heavy shading.
     let texel = vec2i(hit / packCirrusScale);
     let d = bloxdCloudSignedDistance(texel);
-    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // 縁で明るく
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // brighter at the fringes
 
     let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, colour, alpha);
-    // 巻雲は薄い: cover は控えめに (太陽はまだ輝いて見える)。
+    // Cirrus is thin: keep only a little cover (the sun still glows through).
     bloxdSetCloudCover(alpha * 0.5);
     return out;
 }
@@ -4432,9 +6488,9 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 陰影の入力。
-    let d = bloxdCloudSignedDistance(texel);              // 内側 -16..-1
-    let depth = clamp(-d, 0.0, 16.0);                     // 縁で 1
+    // Shading inputs.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 inside
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 at the edge
     var sunAz = vec2f(1.0, 0.0);
     var sunUp = 1.0;
     if (sunLen > 0.0) {
@@ -4443,21 +6499,21 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunUp = sunDir.y;
     }
 
-    // 1. 太陽側ライティング: 太陽側のテクセル。
+    // 1. Sun-side lighting: the texel toward the sun.
     let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
     let dLit = bloxdCloudSignedDistance(texel + step);
     let sunFacing = select(1.0, 0.0, dLit < 0.0);
-    // 2. 銀の縁取り: 光る向きの縁のすぐ内側。
+    // 2. Silver lining: just inside the sun-facing edge.
     let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
-    // 3. 青灰の雲底: 深いほど、太陽が高いほど濃く。
+    // 3. Blue-grey bases: darker the deeper and the higher the sun (thicker look).
     let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
-    // 4. 距離靄: 雲は地平線の帯に溶ける。
+    // 4. Distance haze: clouds melt into the horizon band.
     let haze = horizonFade;
 
     var shade = mix(base, 1.04, sunFacing * 0.5);
     var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
-    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // 暖色のリム光
-    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // 地平線に向かって靄
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warm rim light
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // haze toward the horizon
 
     let alpha = coverage * haze;
     out.colour = mix(out.colour, cloudColour, alpha);
@@ -4492,8 +6548,8 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// 風: +x 方向に毎秒 4 ブロック、+z に毎秒 1 ブロック。
-// すべてのフックが読み通す、ただ 1 つの共有写像。
+// Wind: 4 blocks/s along +x, 1 block/s along +z. The one shared mapping
+// every hook reads through.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -4504,7 +6560,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 空: パターンが風と一緒に流れる --------------------------------------
+// --- the sky: the pattern now drifts with the wind ---------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
@@ -4514,7 +6570,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 連続フィールドも移動後の位置で評価する。
+    // The continuous field also evaluates at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
@@ -4529,19 +6585,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- 地形: 頭上の雲と一致する影 ------------------------------------------
-// ワールド上の 1 点がどれだけ日向か。1 なら直射、雲の下では減る。
+// --- the terrain: shadows that match the clouds above ------------------
+// How lit a world point is: 1 in sunlight, less under cloud.
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
     let sunDir = bloxdSunDirection() / sunLen;
-    if (sunDir.y <= 0.05) { return 1.0; }               // 太陽が低すぎて雲影なし
-    // この点から太陽へ向かう光線が雲の層と交わる場所。
+    if (sunDir.y <= 0.05) { return 1.0; }               // sun too low for cloud shadows
+    // Where the sun's ray through this point crosses the cloud layer.
     let t = (packCloudHeight - worldPos.y) / sunDir.y;
-    if (t < 0.0) { return 1.0; }                        // 層が下にある: 影なし
+    if (t < 0.0) { return 1.0; }                        // layer below: no shadow
     let hit = worldPos.xz + sunDir.xz * t;
     let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
-    // 柔らかい影の縁。空光の下限を残して真っ黒にしない。
+    // Soft shadow edge; keep a sky-scatter floor so it never goes black.
     return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
 }
 
@@ -4577,7 +6633,7 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// 風と、すべてのフックが合意するただ 1 つのテクセル写像。
+// Wind and the one shared texel mapping every hook agrees on.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -4588,13 +6644,14 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 空 --------------------------------------------------------------------
+// --- the sky --------------------------------------------------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
     let cam = bloxdWorldPosition(bloxdEyePosition());
 
-    // 層の下でも上でも動く: フェードは「カメラから見た層への上り」で判定。
+    // Works both below and above the layer: the fade uses the ray's rise
+    // toward the layer from wherever the camera is.
     let toLayer = packCloudHeight - cam.y;
     let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
     let horizonFade = smoothstep(0.02, 0.14, rising);
@@ -4604,11 +6661,11 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let hit = cam.xz + sky.direction.xz * t;
     let texel = pack_cloudTexelAt(hit);
 
-    // 被覆: 連続フィールドを移動後の位置で。
+    // Coverage: the continuous field, at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 陰影: 深さ、太陽側、銀の縁取り。
+    // Shading: depth, sun side, silver lining.
     let d = bloxdCloudSignedDistance(texel);
     let depth = clamp(-d, 0.0, 16.0);
     var sunAz = vec2f(1.0, 0.0);
@@ -4635,7 +6692,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- 地面: 同じ雲に追従する影 ------------------------------------------------
+// --- the ground: shadows that follow the same clouds -----------------------
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
@@ -4664,6 +6721,151 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return out;
 }
 ```
+
+### C7. ブロックで組んだ雲 (テクスチャをマーチする)
+
+C1–C6 は連続フィールドで平面に雲を描きます。『Ultra』リファレンスパック由来のもう一方の流儀は、クラウドテクスチャを**ジオメトリそのもの**として扱います — 明らかに四角いテクセルでできた雲、はっきりした**底と側面**、触れる平面ではなく視線が横切る**厚い層**、そして雲が地平線で無限に細い帯に伸びてしまわないための**ドーム**型の写像。エンジン自身の雲はこの見た目です。パックでも同じにできます。
+
+3 つの技法で成り立ちます:
+
+1. **被覆率を較正した焼き込み。** 生値でノイズを閾値処理しても、空がどれだけ残るかは分かりません。リファレンスは 2 オクターブのフィールドをアフィンに再マップします — `saturate(0.90913·(coarse + 0.5·fine) − 0.18585)` — ので、`CLOUD_THRESHOLD` での閾値処理が空の約 3 分の 1 を覆うように、目測ではなく構成によって決まります。(シンプレックスの特徴は小さいため、フィールドはテクセル格子の 2.68 倍大きく評価されます — 閾値が見るのは、ブロック数ではなくテクセル数で測った特徴サイズです。)
+2. **テクセルを横切るレイマーチ、`bloxdCloudSignedDistanceAhead` で加速。** 視線は `bottom` で層に入り、`top` で出ます (平面ではなく、層の*深さ*です)。この線分をテクセルごとに歩くのは 2D DDA です: x か z、先に来る縁へ次のテクセルへ踏み込みます。前方の符号付き距離が加速器です — `r` を返してきたら次の `r − 1` テクセルは同じ種類なので、マーチはそれを飛ばせます。
+3. **底と側面は別々に扱う。** マーチが*最初から中にいる*テクセルは雲の底です (下に空が見える): `SKY_IN_CLOUDS`。縁を横切って入ったテクセルは側面を見せます (横に空が見える): `SKY_IN_SIDES`。それぞれが返す空の割合が、層の底面を明るく、壁を暗く塗ります — ブロックで組んだ見た目です。
+
+```wgsl
+// --- the bake: two octaves, affine-remapped so the threshold calibrates ----
+const packCloudSize = vec2f(9.0, 13.0);   // texels across a cloud, x and z
+const packCloudThreshold = 0.57;          // ~34% coverage, by construction
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let size = 2.6833 * packCloudSize;
+    let p = (vec2f(texel) + 0.5) / size;
+    let period = f32(bloxdCloudTextureSize) / size;
+    let coarse = bloxdGradientNoise2dPeriodic(p, period, vec2i(187, 209)).x;
+    let fine = bloxdGradientNoise2dPeriodic(
+        2.5 * p, 2.5 * period, vec2i(27, 231)).y;
+    let density = saturate(0.90913 * (coarse + 0.5 * fine) - 0.18585);
+    return density - packCloudThreshold;
+}
+
+// --- the march: how much sky a view crossing the layer keeps ---------------
+// SKY_IN_CLOUDS = sky share at a cloud's bottom, SKY_IN_SIDES at its side,
+// 1.0 for open sky. `bottom`/`top` are the entry/exit points, in texels.
+const packSkyInClouds = 0.5;
+const packSkyInSides = 0.25;
+
+// blockShare's walk, reading every texel's density — the fallback when the
+// engine couldn't work out the distance ahead (it returns 0).
+fn pack_walkShare(bottom: vec2f, top: vec2f) -> f32 {
+    let delta = top - bottom;
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    var texel = floor(bottom);
+    let crossings = abs(floor(top) - texel);
+    let last = i32(crossings.x + crossings.y);
+    var share = packSkyInClouds;
+    for (var i = 0; i <= last; i++) {
+        if (bloxdCloudTexel(vec2i(texel)) > 0.0) {
+            return share;
+        }
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        share = packSkyInSides;
+    }
+    return 1.0;
+}
+
+fn pack_blockShare(bottom: vec2f, top: vec2f) -> f32 {
+    let span = abs(floor(top) - floor(bottom));
+    let delta = top - bottom;
+    var texel = floor(bottom);
+    let ahead = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+    if (ahead > max(span.x, span.y) + 1.0) {
+        return 1.0;   // clear longer than the crossing: open sky
+    }
+    if (ahead == 0.0) {
+        return pack_walkShare(bottom, top);
+    }
+    if (ahead < 0.0) {
+        return packSkyInClouds;   // the march starts inside cloud
+    }
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    let last = i32(span.x + span.y);
+    var readAt = i32(ahead);
+    for (var i = 1; i <= last; i++) {
+        // Step into the next texel across x or z, so we'd see its side.
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        if (i >= readAt) {
+            let r = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+            if (r < 0.0) {
+                return packSkyInSides;
+            }
+            readAt = i + i32(r);   // skip the next r - 1 texels
+        }
+    }
+    return 1.0;
+}
+
+// --- the sky: a thick, drifting, domed layer -------------------------------
+const packCloudHeight = 300.0;   // blocks above the camera
+const packCloudDepth = 16.0;     // blocks from bottom to top
+const packCloudTexel = 16.0;     // blocks across a cloud texel
+const packDome = 0.125;          // curves into a dome. 0 = flat
+const packCloudDrift = vec2f(0.0, 2.5);  // blocks a second, x and z
+const packHorizonFade = 0.2;     // fade out near the horizon
+const packDayCloud = vec3f(1.0, 1.0, 1.0);
+const packNightCloud = vec3f(0.4, 0.3, 0.4);
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.direction.y <= 0.0) {
+        return out;
+    }
+    // World coordinates, so the clouds stay put as the camera moves, and
+    // drift. The dome term curves the flat mapping: slope/(up + DOME).
+    let eye = bloxdWorldPosition(bloxdEyePosition()).xz;
+    let drifted = eye - packCloudDrift * bloxdSeconds();
+    let slope = sky.direction.xz / (sky.direction.y + packDome);
+    let bottom = (drifted + slope * packCloudHeight) / packCloudTexel;
+    let top = (drifted + slope * (packCloudHeight + packCloudDepth))
+        / packCloudTexel;
+    let share = pack_blockShare(bottom, top);
+
+    // Far clouds are small on screen and would flicker: fade them out.
+    let fade = smoothstep(0.0, packHorizonFade, sky.direction.y);
+    let day = smoothstep(-0.1, 0.1, bloxdSunDirection().y);
+    let cloud = mix(packNightCloud, packDayCloud, day);
+    out.colour = mix(out.colour, cloud, (1.0 - share) * fade);
+    bloxdSetCloudCover(select(0.0, fade, share < 1.0));
+    return out;
+}
+```
+
+**DDA のしくみ。** `perTexel = 1/|delta|` は各軸のテクセルあたりの交差*時刻*で、`next` は線分が次のテクセル縁を横切る時刻です。先に来る縁が、次に踏み込むテクセルです。そして踏み込んだ方向が、その側面が見えるかどうかです。最初の `ahead` チェックは*開始点*に対して同じことをします — 横切りの全体より長い前方距離は、線分がこの晴れ区間から出ないことを意味します。
+
+**ドーム。** 平坦な写像は `direction.xz` を `direction.y` で割るため、地平線へ向かって爆発します — 平面の無限の距離が数ピクセルに圧縮され、雲は細い帯に伸びてちらつきます。代わりに `direction.y + packDome` で割ると、写像が使う傾きに上限が付きます: 遠くの空はドームへ射影されたかのように写り、雲は見かけの大きさを保ち、残りは `packHorizonFade` が消し込みます。
+
+**調整。** `packCloudDepth` 8–32: 薄い層は霧の帯に、厚い層は積雲のデッキに読めます。`packSkyInClouds/Sides` 0.4–0.7 / 0.15–0.3: 底面と壁のコントラスト — 強いコントラストが「ブロックで組んだ」見た目で、両方 1.0 にすると平坦な平面に溶けます。`packCloudTexel` がブロックの大きさを決めます (8–24 ブロック)。
+
+**失敗と対処。** 地平線で雲が輪っかのように伸びる: `packDome` が小さすぎるか、`packHorizonFade` が遅すぎます。雲の中なのにマーチが空を返す: 縁が z にあったのに x へ踏み込みました — `next.x < next.y` の比較は、毎回*更新後の* `next` を使わなければなりません。風がテクセルを横切るとき雲がポップする: ドリフトは焼き込みではなく*写像* (`drifted`) に入れてください。
+
+**パフォーマンス。** マーチは上向きの空ピクセルでだけ走り、skip-ahead により、ピクセルあたり典型的には距離読み出し 2–4 回です (フォールバックのウォークが最悪ケースで、横切るテクセルごとに 1 読み出し — `last` が小さく保たれるよう `packCloudDepth/packCloudTexel` に上限をかけてください)。焼き込みは、いつもどおり 1 回だけです。
 
 ### 調整表
 
@@ -5078,29 +7280,174 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 
 ```wgsl
-// 0..1 を滑らかに段階化 (n 段)
+// Smooth quantization of 0..1 (n steps)
 fn pack_bands(x: f32, n: f32) -> f32 { return floor(x * n) / n; }
 
-// 2 段階のしきい値 (トゥーン影)
-let shadow = smoothstep(0.35, 0.37, level);   // しきい値±0.02 で階段を作る
+// 2-level threshold (toon shadow): ±0.02 around the threshold makes steps
+// let shadow = smoothstep(0.35, 0.37, level);
 
-// 3 段階トゥーン
-let b1 = smoothstep(0.20, 0.24, level);
-let b2 = smoothstep(0.55, 0.59, level);
-let toon = 0.45 + 0.05 * b1 + 0.5 * b2;
+// 3-level toon
+// let b1 = smoothstep(0.20, 0.24, level);
+// let b2 = smoothstep(0.55, 0.59, level);
+// let toon = 0.45 + 0.05 * b1 + 0.5 * b2;
 
-// ルーマ (BT.601)
+// Luma (BT.601)
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
 
-// 円滑なパルス
-let glow = pow(clamp(1.0 - d / radius, 0.0, 1.0), 2.0);
+// Smooth pulse
+fn pack_pulse(d: f32, radius: f32) -> f32 {
+    return pow(clamp(1.0 - d / radius, 0.0, 1.0), 2.0);
+}
 
-// 三角波 (0..1..0)
+// Triangle wave (0..1..0)
 fn pack_triangle(x: f32) -> f32 { return abs(fract(x) * 2.0 - 1.0); }
 
-// 秒 → 「ゆっくりな位相」に変換
-let phase = t * 0.15;
+// Seconds → "slow phase" (for effects that ignore the 3600 s wrap)
+// let phase = t * 0.15;
 ```
+
+### 安定したランダムとノイズ
+
+エンジンは 8 つのノイズ関数 ([関数](api/functions.md)) を、ノイズテクスチャを読む形で提供します。それでも**パック側の**ハッシュとノイズが必要になる状況が 2 つあります。テクスチャの 256 周期がきれいにカバーしないスケールが欲しいとき、そして — こちらが普通の理由ですが — 複数の効果に*同じ*ランダム値を供給する必要があるとき (グリントするテクセルは、泡が出るのと同じテクセルです)。以下はリファレンスパックの構成部品で、すべてパック側で検証済みの数学です。
+
+#### Hash without Sine (2D、1 値)
+
+Dave Hoskins のハッシュ ([shadertoy.com/view/4djSRW](https://www.shadertoy.com/view/4djSRW))。三角関数を使わないため、大きな座標でも性質を保ちます — 古典的な `fract(sin(dot(...)))` ハッシュは失われます。
+
+```wgsl
+// One random value in 0-1 per 2D point.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+```
+
+#### PCG3D (3D、3 値)
+
+Jarzynski and Olano の *Hash Functions for GPU Rendering* (JCGT 2020) より。整数**セル**ごとに 3 つのランダム値 — 「このテクセルが自分の振る舞いを選ぶ」ための主役: グリントの割合、サイクルの位相、泡の粒。*整数*セル (`vec3i`) を与えてください。bitcast が肝です。
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+```
+
+同じセルから**4 番目の**独立な値が必要ですか? 遠くのセルをハッシュしてください: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`。オフセットは任意ですが、大きくなければなりません — 小さなオフセットは基本ハッシュと相関します。
+
+#### 値ノイズとその解析的勾配
+
+値ノイズはセルの 4 隅のハッシュを補間します。**5 次**のイージングを使うと補間は 2 回微分可能になり導関数は正確なので、ノイズの傾きは同じ 4 つのハッシュから出ます — 有限差分も、追加のテクスチャ読み出しもありません。`(value, d/dx, d/dy)` の三つ組が水面を傾け ([水のレシピ](recipes/water.md))、波のドメインをワープします。
+
+```wgsl
+// One random value in 0-1 per 2D point.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// Value noise in 0-1, cubic ease (smooth enough for looks).
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+
+// Value noise with quintic easing plus its exact slope: (value, d/dx, d/dy).
+// Bilinear form: a + (b-a)wx + (c-a)wy + k·wx·wy, k = a-b-c+d, so
+// d/dx = w'x·(b - a + k·wy) and d/dy = w'y·(c - a + k·wx).
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+```
+
+エンジンの `bloxdValueNoise2dSlope` は、ノイズテクスチャから同じ `(value, slope)` 形を返します — その 256 周期と量子化が用途に合うならこちらを優先してください。複数の効果が 1 つのハッシュを共有しなければならないときや、任意のスケールが必要なときは、自前で (上のように) 用意します。**ドメインワーピング** — 評価の前にサンプル点を別のノイズの傾きでずらす — は、まっすぐな帯をさまよう帯に変えます。実例は[水のレシピ](recipes/water.md) W2 にあります。
+
+### 毎時タイマー上のラップ安全なサイクル
+
+`bloxdSeconds()` は 3600 秒ごとにラップします。これを直接アニメーションに使うと、効果は 1 時間に 1 回ジャンプします。修正: **1 時間あたりちょうど整数回**サイクルを回すことで、ラップはサイクルの間に落ちます:
+
+```wgsl
+// 0-1 through a cycle that repeats floor(cyclesPerHour) times an hour.
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+// 7-second lapping: pack_hourCycle(3600.0 / 7.0, 0.0)
+// Per-texel 5-10 s glint cycle: pack_hourCycle(360.0 + random.x * 360.0, random.y)
+```
+
+`floor` が重要です: 非整数のサイクル数は、時間境界に端数のサイクルを残します — 小さなジャンプですが、やはりジャンプです。オフセット (たとえばテクセルごとのランダム値) は位相をずらし、何も一斉に明滅しないようにします。([時間とアニメーションのレシピ](recipes/animation.md)がラップ自体を扱います。*非整数でなければならない*サイクルは、`bloxdSeconds()` を読んで継ぎ目を受け入れるか、意味が「時刻」なら `bloxdSunDirection()` から駆動してください。)
+
+### ルーマ: 2 つの標準、1 つの決断
+
+```wgsl
+// BT.601 — the older video standard (what most shader examples use)
+fn pack_luma601(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+// BT.709 — relative luminance, the perceptually-current one (the reference pack's)
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+```
+
+彩度と露出の作業には 709 を優先してください (色彩科学で「ルミナンス」が意味するのはこちらです)。ほんの「だいたいどれくらい明るいか」が必要なだけなら、601 で十分です。差は小さいながらも系統的です — パックごとに 1 つ選び、グレード同士が矛盾しないようにしてください。
+
+### ピークチャンネル
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+```
+
+最も明るいチャンネルです。問いが*「これはクリップせずに明るくなれるか?」*である場所では (ルーマではなく) こちらを使ってください — 不透明度の下限、ホワイトニング (`mix(colour, vec3f(pack_peak(colour)), amount)` は自身のピークへ向かってデサチュレートし、白ではなく淡く読めます)、そして下のソフトクリップ。
+
+### ソフトクリップ: 色相を保ったまま 1 を越える
+
+硬い `clamp` は、明るすぎるグリントを平坦な色の斑に変えます。ソフトクリップは、ピークがニーを越えると**色全体**をスケールダウンし、双曲線に沿って 1 へと寄せます — チャンネルは比率を保ち、色相は生き残ります:
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+fn pack_softClip(colour: vec3f, knee: f32) -> vec3f {
+    let top = pack_peak(colour);
+    if (top <= knee) {
+        return colour;
+    }
+    let room = 1.0 - knee;
+    let squeezed = knee + room * (1.0 - 1.0 / (1.0 + (top - knee) / room));
+    return colour * (squeezed / top);
+}
+```
+
+`knee` 0.85–0.95: イージングの開始位置。1 を大きく超えた値 (グリントの 8) は ~1 まで下がり、純白の長方形に平坦化されることはありません。これがグレードの「トーンマップ」半分です。彩度/中間トーンの半分は[照明のレシピ](recipes/lighting.md)にあります。
+
+### 関連
+
+- [関数](api/functions.md) — エンジンの 8 つのノイズ関数
+- [水のレシピ](recipes/water.md) — 実働するノイズ勾配、ワーピング、ハッシュ
+- [氷のレシピ](recipes/ice.md) — テクセル単位のハッシュとデューティサイクル
+- [時間とアニメーションのレシピ](recipes/animation.md) — 3600 秒ラップほか、時間の事実
 
 
 ---

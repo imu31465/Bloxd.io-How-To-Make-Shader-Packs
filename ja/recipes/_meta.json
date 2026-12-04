@@ -12,6 +12,8 @@
   "coordinates": "座標",
   "animation": "時間とアニメーション",
   "liquids": "液体",
+  "water": "水のレシピ",
+  "ice": "氷のレシピ",
   "clouds": "雲",
   "sky": "空・太陽・月",
   "vertices": "頂点 (allow 限定)",

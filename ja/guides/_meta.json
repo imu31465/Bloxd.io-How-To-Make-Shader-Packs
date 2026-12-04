@@ -6,6 +6,7 @@
       "typesetting": "article"
     }
   },
+  "architecture": "パックの設計",
   "lighting": "ライティングの仕組み",
   "shadows": "影の表現",
   "water": "水を自然に見せる方法",
