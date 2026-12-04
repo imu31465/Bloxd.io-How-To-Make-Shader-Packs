@@ -659,12 +659,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **हुक नहीं होते**: स्काईबॉक्स (`gloomy` / `interstellar` / `space_*`, …) और सूर्य, चंद्रमा व तारे। ये हुक के बाद बनाए जाते हैं और केवल `bloxdSetCloudCover` से ख़ाली छोड़े गए हिस्से से ही दिखते हैं
 - **ओवरले**: कोहरा, फिर दिन/रात चक्र के तारे, फिर उसके सूर्य और चंद्रमा — यह सब इस हुक के बाद आकाश पर चढ़ाया जाता है (उनकी ओपैसिटी `BloxdSkyIn` में होती है)
 - **रिफ़्लेक्शन के लिए स्काई**: surface / light हुक किसी भी दिशा में आकाश का रंग [`bloxdSky(direction)`](api/functions.md#bloxdsky) से पढ़ सकते हैं
+- **रेसिपी**: [आकाश, सूर्य और चंद्र](recipes/sky.md) — इंजन के पिंडों को `bloxdSetCloudCover` के पीछे छिपाकर विकल्प रंगना
 
 ### क्लाउड टेक्सचर हुक (`bloxdCloudTexture`)
 
 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` के उपयोग के लिए आवश्यक। क्लाउड टेक्सचर 512×512 (`bloxdCloudTextureSize`) है, हर टेक्सेल के लिए एक बार, किसी भी ड्रॉ से बाहर बेक होता है (पैटर्न हिलाने के लिए जो टेक्सेल आप पढ़ते हैं उनमें ऑफ़सेट डालें; सीम न बने इसके लिए हुक को हर `bloxdCloudTextureSize` पर दोहराते बनाएँ)।
 
 इस हुक के भीतर आप **नॉइज़ फ़ंक्शन पढ़ सकते हैं**, पर एक्सेसर (`bloxdTexel`, …), डेरिवेटिव, `discard`, पूरे फ़्रेम के लिए एक ही मान लौटाने वाले फ़ंक्शन (`bloxdEyePosition`, …) और `bloxdWorldPosition` नहीं।
+
+इसे बेक करने और पढ़ने वाली रेसिपियाँ — क्यूमुलस, सिरस, बहाव, ज़मीन की छायाएँ — [बादल रेसिपियाँ](recipes/clouds.md) में हैं।
 
 ### स्पेशल-फ़ंक्शन कॉल प्रतिबंध
 
@@ -1282,6 +1285,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **अर्थ**: इस स्काई पिक्सेल का कितना हिस्सा ढका हुआ है, यह सेट करता है — 0 (साफ़, डिफ़ॉल्ट) से 1 तक; अंतिम कॉल मान्य है। तारे, सूर्य और चंद्रमा केवल बचे हुए साफ़ हिस्से से ही दिखते हैं
 - **कहाँ से कॉल किया जा सकता है**: केवल स्काई हुक (`bloxdSky` के ज़रिए कुछ नहीं करता)
+- **रेसिपी**: [इंजन के सूर्य को विकल्प के पीछे छिपाना](recipes/sky.md), [सूर्य पर क़ब्ज़ा जमाने वाले बादल](recipes/clouds.md)
 
 #### नॉइज़ फ़ंक्शन (8)
 
@@ -1307,6 +1311,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | उस टेक्सेल पर क्लाउड टेक्सचर का मान (wrapping) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | दूसरे प्रकार के निकटतम टेक्सेल तक, टेक्सेल में, साइन्ड दूरी (±16 पर सीमित) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` केवल आगे के टेक्सेल गिनते हुए — उस ओर कूच करता कोड अपने अगले `|r| - 1` चरण छोड़ सकता है |
+
+इन सबकी काम करती हुई रेसिपियाँ — बेक, स्काई पेंट, ज़मीन की छायाएँ — [बादल रेसिपियाँ](recipes/clouds.md) में हैं।
 
 ### विशेष फ़ंक्शन
 
@@ -3457,6 +3463,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **साझा फ़ंक्शन पूरे की रक्षा करें**: `BloxdLightIn` लेने वाले साझा फ़ंक्शनों को पूरे फ़ंक्शन की तरह `#ifdef BLOXD_LIGHTING` में लपेटें (केवल कॉल-स्थलों की रक्षा पर्याप्त नहीं है)
 4. **जब सूर्य दिशा न हो**: यदि `bloxdSunDirection()` शून्य है, तो दिशात्मक स्पेक्युलर की गणना न करें। `l.directional` प्रकाश-मात्रा का अदिश है, दिशा सदिश नहीं, इसलिए वह हाइलाइट की दिशा वापस नहीं ला सकता। आवश्यकतानुसार कमज़ोर दिशाहीन परिवेश पर जाएँ। चंद्र दिशा `-bloxdSunDirection()` से उपलब्ध है (केवल दिन-रात-चक्र वाली दुनियाओं में चलती है — [सूर्य और चंद्र](internals/sun-and-moon.md))
 
+### स्कूल S: आकाश
+
+आकाश अपना अलग स्कूल है क्योंकि उसका कैनवास अलग है: `bloxdSkyLight` हर पिक्सेल पर एक रंग चढ़ाता है, और इंजन उसके ऊपर फ़ॉग, तारे और सूर्य/चंद्रमा के billboard संयोजित करता है। वहाँ यथार्थवाद का मतलब तीन प्रतिबद्धताएँ हैं — क्षितिज को वायुमंडलीय तर्क से दोबारा रंगना, वर्गाकार billboard पिंडों को `bloxdSetCloudCover` के पीछे बदलना या छिपाना, और एक बेक किए क्लाउड टेक्सचर से बादल रंगना जिसे लाइट हुक भी पढ़ें, ताकि terrain की छायाएँ आकाश से मेल खाएँ। काम करते हुए कोड वाले पूरे playbook [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) और [बादल रेसिपियाँ](recipes/clouds.md) में हैं; इंजन-पक्ष के तथ्य (आकार, बनाने का क्रम, cover पाइपलाइन) [सूर्य और चंद्र](internals/sun-and-moon.md) में।
+
 
 ---
 
@@ -3659,6 +3669,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [निर्देशांक रेसिपियाँ](recipes/coordinates.md) | विश्व/ब्लॉक निर्देशांक, शतरंजी पैटर्न, हैश, दृष्टि सदिश |
 | [एनिमेशन रेसिपियाँ](recipes/animation.md) | दिन-रात चक्र, डोलन, अरोरा |
 | [तरल रेसिपियाँ](recipes/liquids.md) | लहरें, अल्फा, जलमग्न धुंधलापन |
+| [बादल रेसिपियाँ](recipes/clouds.md) | क्लाउड टेक्सचर, क्यूमुलस/सिरस, शेडिंग, बहाव, ज़मीन की छायाएँ |
+| [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) | इंजन के पिंडों को छिपाकर बदलना, शेप, दीप्ति, तारे, सूर्यास्त |
 | [शीर्ष रेसिपियाँ (केवल allow)](recipes/vertices.md) | घास का दोलन, तरंगें, स्पंदित टेरेन |
 | [गणित टूलबॉक्स](recipes/math.md) | smoothstep, त्रिभुज तरंगें, लूमा |
 | [यथार्थवाद रेसिपियाँ](recipes/realism.md) | उष्ण×शीत, स्पेक्युलर, ACES, प्रक्षेपित छायाएँ |
@@ -4068,6 +4080,826 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## बादल रेसिपियाँ
+> लक्ष्य API: 5 · स्थिति: Analyzed (v5 हेडर के विरुद्ध लिखा गया; हर कोड ब्लॉक सभी 8 वेरिएंट में एक WGSL वैलिडेटर पास करता है और एक ऑफ़लाइन WebGPU हार्नेस में रेंडर किया गया — अभी तक डिवाइस पर सत्यापित नहीं)
+
+इंजन बादल नहीं बनाता। वह आपको एक **512×512 क्लाउड टेक्सचर** देता है जिसे आपका पैक एक बार बेक करता है, उसे वापस पढ़ने के लिए तीन फ़ंक्शन, और जो कुछ भी आप रंगें उसके पीछे इंजन के सूर्य, चंद्रमा और तारों को छिपाने के लिए `bloxdSetCloudCover`। वास्तविक दिखने वाले बादल तब पूरी तरह आपके sky hook का काम हैं — यह पृष्ठ वही playbook है: पहले साफ़ पहचान में आने वाले बादल से लेकर पूरे बहते हुए, शेडेड, छाया-डालते आकाश तक।
+
+### हिस्से कैसे जुड़ते हैं
+
+| हिस्सा | क्या करता है | नियम |
+|---|---|---|
+| `bloxdCloudTexture` hook | टेक्सचर बेक करता है, हर टेक्सेल पर एक `f32`, `> 0` = "बादल" | किसी भी ड्रॉ से बाहर हर टेक्सेल पर एक बार चलता है: नॉइज़ हाँ; एक्सेसर, डेरिवेटिव, `discard`, फ़्रेम फ़ंक्शन (`bloxdSeconds`, …) और `bloxdWorldPosition` नहीं |
+| `bloxdCloudTexel(texel)` | बेक किया हुआ मान पढ़ता है (हर 512 पर wrap) | बेक hook आवश्यक; जहाँ पैक चलता है वहाँ से बुलाया जा सकता है |
+| `bloxdCloudSignedDistance(texel)` | निकटतम विपरीत प्रकार तक, टेक्सेल में, साइन्ड Chebyshev दूरी: बादल के भीतर −1…−16, बाहर +1…+16, किनारा पार करने पर ±1 | एक रीड; "0 का मतलब इंजन यह पता नहीं लगा सका" |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | वही, केवल आगे के टेक्सेल गिनते हुए — उस ओर कूच करता हुआ कोड अपने अगले `abs(r) − 1` चरण छोड़ सकता है | टेक्सचर के आर-पार कूच के लिए |
+| `bloxdSetCloudCover(cover)` | हर स्काई पिक्सेल पर: उसका कितना हिस्सा "ढका हुआ" है (0 साफ़, 1 ढका हुआ); तारे, सूर्य और चंद्रमा केवल बचे हुए साफ़ हिस्से से ही दिखते हैं | केवल Sky hook; अंतिम कॉल मान्य है |
+
+जो पैटर्न सबको आपस में जोड़कर रखता है: **एक फ़ील्ड, तीन जगहें।**
+
+1. **बेक** फ़ील्ड को थ्रेशोल्ड से काटकर टेक्सचर में डालता है — उसकी साइन्ड दूरी वही है जो इंजन आपके लिए पहले से गणना करके रखता है।
+2. **Sky hook** बादल रंगता है, टेक्सचर पढ़कर (और नरम किनारों के लिए वही नॉइज़ लगातार दोबारा आँककर — वह deterministic है)।
+3. **लाइट हुक** वही टेक्सचर उसी world→texel मैपिंग से पढ़ते हैं, इसलिए terrain की छायाएँ ठीक बादलों के नीचे बैठती हैं।
+
+चूँकि बेक एक बार होता है (पैक लोड होने पर या उसका कोड बदलने पर), सारी गति — हवा, रूप-बदलाव — *वहाँ से आती है जहाँ से आप पढ़ते हैं*, दोबारा बेक से कभी नहीं।
+
+> सूर्य/चंद्रमा/तारों की रेसिपियाँ और cover की क्रियाविधि [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) में समझाई गई हैं; यह पृष्ठ `bloxdSetCloudCover` से इंजन के पिंडों को बादलों के पीछे छिपाता है।
+
+### C1. बुनियादी बादल
+
+जो न्यूनतम अब भी "बादल" पढ़ा जाता है: टेक्सचर में बेक हुआ एक periodic-noise कॉल, कैमरे के ऊपर एक समतल परत पर रंगा हुआ, इतना अपारदर्शी कि इंजन का सूर्य उसके पीछे छिप जाए।
+
+```wgsl
+// --- बेक: थ्रेशोल्ड लगाया गया periodic नॉइज़ ------------------------------
+// Gradient noise 2D periodic हर period पर ठीक-ठीक tile होता है; p को ऐसे scale
+// किया गया है कि एक period 512 टेक्सेल में समा जाए, तो टेक्सचर सीमलेस है.
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // टेक्सचर के आर-पार 16 नॉइज़ कोशिकाएँ
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- स्काई: पैटर्न को समतल परत पर रंगें ------------------------
+const packCloudHeight = 192.0;   // परत का world Y
+const packCloudScale = 8.0;      // प्रति टेक्सेल ब्लॉक (पैटर्न हर 4096 ब्लॉक पर दोहराता है)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // केवल जहाँ परत कैमरे के ऊपर और हमारे सामने हो.
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // इंजन के सूर्य, चंद्रमा और तारों को पीछे छिपाने के लिए काफ़ी अपारदर्शी.
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+दो चीज़ें इसे सही दिखाती हैं, और वे वही दो हैं जिनकी हर बादल-परत को ज़रूरत है:
+
+- **एक समतल प्लेन, गुंबद नहीं।** `packCloudHeight` ऊँचाई पर रखी समतल परत से view ray का प्रतिच्छेदन perspective मुफ़्त में देता है: बादल क्षितिज की ओर सिकुड़ते हैं, और कैमरा हिलाने पर वे सही parallax के साथ हिलते हैं।
+- **दुनिया से बंधी मैपिंग।** `hit` world ब्लॉकों में है, इसलिए बादल-पैटर्न दुनिया से जुड़ा रहता है (`bloxdWorldPosition(bloxdEyePosition())` कैमरे की world स्थिति है; Sky hook में फ़्रेम फ़ंक्शन चल सकते हैं — "फ़्रेम फ़ंक्शन नहीं" का नियम बेक का है)।
+
+### C2. यथार्थवादी क्यूमुलस
+
+अपग्रेड: जैविक फुलकों के लिए multi-scale नॉइज़, नरम (non-blocky) किनारों के लिए लगातार दोबारा आँका जाता फ़ील्ड, भीतरी शेडिंग के लिए बेक किए टेक्सचर की साइन्ड दूरी, और एक सूर्य-पक्ष सैंपल ताकि बादलों के किनारे रोशनी की ओर रहें। यही वह रेसिपी है जिसे उठाकर अपनाना चाहिए।
+
+```wgsl
+const packCloudHeight = 192.0;   // परत का world Y
+const packCloudScale = 6.0;      // प्रति टेक्सेल ब्लॉक: पैटर्न 512 * 6 = 3072 ब्लॉक में फैला है
+const packCloudThreshold = 0.60;
+
+// क्लाउड फ़ील्ड: > packCloudThreshold बादल है. टाइल होने वाले periodic नॉइज़ की
+// तीन ऑक्टेव. p को 2 से गुणा करने पर feature का आकार आधा हो जाता है; हर period
+// अपनी ऑक्टेव की रेंज टेक्सचर पर बाँटता है, इसलिए तीनों ठीक-ठीक tile होती हैं.
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p टेक्सचर को [0, 16) पर मैप करता है; एक p इकाई = 16 टेक्सेल = 96 ब्लॉक.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // क्षेत्र: ~45 टेक्सेल
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // फुलके: ~22 टेक्सेल
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // दाना: ~11 टेक्सेल
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// World XZ -> सतत नॉइज़ निर्देशांक (एक p इकाई = 512 * scale / 16 ब्लॉक).
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- बेक: वही फ़ील्ड, थ्रेशोल्ड के साथ टेक्सचर में ------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- स्काई: सूर्य-पक्ष रोशनी वाले नरम क्यूमुलस ----------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. सतत फ़ील्ड से नरम कवरेज (कोई टेक्सेल-सीढ़ी नहीं).
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. बेक किए टेक्सचर की साइन्ड दूरी से भीतरी शेडिंग.
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // भीतर -16..-1, बाहर +1..+16
+    let depth = clamp(-d, 0.0, 16.0);                 // किनारे पर 1, गहरे भीतर 16+
+
+    // 3. सूर्य-पक्ष रोशनी: क्या सूर्य की ओर का टेक्सेल साफ़ है?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. रंग: धूप से रोशन किनारे, नीले-धूसर आधार, सूर्य नीचे होने पर उष्ण.
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. जोड़ें, और इंजन के सूर्य, चंद्रमा व तारों को केवल झिरियों से दिखने दें.
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+यह क्यों काम करता है, हिस्सा-दर-हिस्सा:
+
+- **सीमलेस टाइलिंग।** टेक्सचर को हर 512 टेक्सेल पर दोहराना ज़रूरी है, वरना हर `512 × scale` ब्लॉक पर एक सीम दिखेगी। दो नियम: टेक्सचर को `p ∈ [0, 16)` पर मैप करने पर हर `bloxdGradientNoise2dPeriodic` period अपनी ऑक्टेव की रेंज को विभाजित करना चाहिए (8 आठ को विभाजित करता है, 16 सोलह को, 32 बत्तीस को — जहाँ ऑक्टेव `p * 2` पढ़ती है, उसकी रेंज 32 है); और `bloxdValueNoise2d`/`Lattice` केवल आधे-टेक्सेल पैमाने पर tile होते हैं (1–2 टेक्सेल के feature), इसलिए उससे मोटी हर चीज़ को periodic gradient नॉइज़ से ही लेना होगा।
+- **Feature का आकार p-पैमाना तय करता है, period नहीं।** एक p इकाई `512 × scale / 16` ब्लॉक है; gradient-नॉइज़ का feature ~0.7 p इकाई का होता है। Period बस यह तय करता है कि टेक्सचर में कितने दोहराव समा जाएँ। एक ऑक्टेव बारीक जाने के लिए `p` (और period) को 2 से गुणा करें — केवल period बढ़ाकर नहीं।
+- **सीड आपस में असंबद्ध होने चाहिए।** 64 तक के period के लिए, बड़े period से कम-से-कम दोगुना दूर (mod 256) रखे सीड असंबद्ध नॉइज़ देते हैं; पास के सीड खिसकी हुई प्रतियाँ दे सकते हैं। ऊपर के `(0,0)`, `(40,40)`, `(120,120)` आपस में सुरक्षित हैं।
+- **थ्रेशोल्ड कवरेज का डायल है।** Gradient नॉइज़ 0.5 पर केंद्रित होता है और ज़्यादातर 0.2–0.8 के भीतर रहता है, इसलिए 0.55–0.66 के थ्रेशोल्ड कवरेज को ~40% से घटाकर बिखरे हुए फुलकों तक ले जाते हैं। `packCloudThreshold + 0.07` किनारे की feather है।
+- **Cover, alpha का अनुसरण करता है।** पेंट का alpha `bloxdSetCloudCover` को देने से इंजन का सूर्य पतले बादल के पीछे फ़ीका पड़ता है और गाढ़े के पीछे ग़ायब हो जाता है — पूरे आकाश की सबसे बड़ी यथार्थवादी जीत।
+
+### C3. पतली सिरस (cirrus) लकीरें
+
+Anisotropic नॉइज़ — एक अक्ष पर निचोड़ा हुआ, दूसरे पर खींचा हुआ — साथ में थोड़ी ऊँची परत और कम alpha। फ़ील्ड बदलें और रंगें; बाकी सब C2 ही है।
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // प्रति टेक्सेल ब्लॉक: पैटर्न 2560 ब्लॉक में फैला है
+
+// लकीरें: p.x निचोड़ा हुआ, p.y खींचा हुआ. Period (8, 64) इन पैमानों पर टेक्सचर की
+// रेंज को विभाजित करता है, इसलिए tile होता है.
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // पतली, नरम की गई कवरेज: कभी पूरी तरह अपारदर्शी नहीं.
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // पतले किनारों पर मंद चमक (साइन्ड दूरी), कोई भारी शेडिंग नहीं.
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // किनारों पर ज़्यादा चमक
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // सिरस पतली होती है: थोड़ा ही cover रखें (सूर्य फिर भी रोशनी देता रहे).
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. शेडिंग: सूर्य-पक्ष रोशनी, चाँदी किनारे, नीले-धूसर आधार
+
+C2 की शेडिंग को और आगे, एक पूरे drop-in Sky hook के रूप में (फ़ील्ड और बेक C2 जैसा ही — बस hook बदलें और अंतर देखें)। तीनों सामग्री `bloxdCloudSignedDistance` पर एक-से-एक मैप होती हैं:
+
+- **गहराई** (`-d`, किनारे पर 1, गहरे भीतर 16+) — मोटाई बढ़ने पर आधार नीले-धूसर होते जाते हैं;
+- **सूर्य-पक्ष सैंपल** (सूर्य के azimuth की ओर `texel + step` पर `d`) — जिन किनारों का सूर्य-पक्ष साफ़ है वे रोशन होते हैं;
+- **चाँदी किनारा (silver lining)** — सूर्य की ओर मुँह किए किनारे *पर* शून्य के पास गहराई: धार की चमक।
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // शेडिंग के इनपुट.
+    let d = bloxdCloudSignedDistance(texel);              // भीतर -16..-1
+    let depth = clamp(-d, 0.0, 16.0);                     // किनारे पर 1
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. सूर्य-पक्ष रोशनी: सूर्य की ओर का टेक्सेल.
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. चाँदी किनारा: सूर्य की ओर मुँह किए किनारे के ठीक भीतर.
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. नीले-धूसर आधार: जितनी गहराई और सूर्य जितना ऊँचा, उतना गहरा (मोटा लुक).
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. दूरी की धुंध: बादल क्षितिज-पट्टी में घुल जाते हैं.
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // उष्ण धार-रोशनी
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // क्षितिज की ओर धुंध
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> `6.0 / packCloudScale` का कदम यानी "सूर्य की ओर ~6 ब्लॉक देखो" — डिफ़ॉल्ट पैमाने पर एक टेक्सेल। बड़ा कदम मोटी परतों को रोशन करता है; ±step पर दो सैंपल नरम, दो-टोन शेडिंग देते हैं।
+
+### C5. चलते बादल और उनकी छायाएँ
+
+टेक्सचर एक बार बेक होता है, इसलिए गति *वहाँ है जहाँ से आप उसे पढ़ते हैं*। दो नियम आकाश और ज़मीन को सिंक रखते हैं:
+
+- **एक ही साझा मैपिंग फ़ंक्शन।** `pack_cloudTexelAt(worldXZ)` हवा का ऑफ़सेट लगाता है; sky hook और हर लाइट हुक उसे बुलाते हैं, इसलिए छाया हमेशा उसी बादल के नीचे रहती है जिसने उसे डाला है।
+- **हवा के विरुद्ध ऑफ़सेट।** `worldXZ - wind × t` पर पढ़ने से पैटर्न *हवा के साथ* यात्रा करता है।
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// हवा: +x के साथ 4 ब्लॉक/s, +z के साथ 1 ब्लॉक/s. वही एक साझा मैपिंग
+// जिससे हर hook पढ़ता है.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- स्काई: पैटर्न अब हवा के साथ बहता है ---------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // सतत फ़ील्ड खिसकी हुई स्थिति पर भी आँका जाता है.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- terrain: ऊपर के बादलों से मेल खाती छायाएँ ------------------
+// एक world बिंदु कितना रोशन है: धूप में 1, बादल के नीचे कम.
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // बादल-छाया के लिए सूर्य बहुत नीचे
+    // इस बिंदु से गुज़रती सूर्य-किरण जहाँ क्लाउड परत को काटती है.
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // परत नीचे है: कोई छाया नहीं
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // नरम छाया-किनारा; एक sky-scatter फ़्लोर रखें ताकि कभी काला न हो.
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+छाया का गणित एक समतल-प्रतिच्छेदन है: world बिंदु से *सूर्य की ओर* चलें जब तक परत की ऊँचाई न आ जाए; वहाँ का टेक्सेल धूप या छाया तय करता है। चूँकि दोनों hook `pack_cloudTexelAt` साझा करते हैं, छाया ज़मीन पर ठीक उतनी ही खिसकती है जितना उसका बादल ऊपर खिसकता है — वही हवा, वही सेकंड।
+
+### C6. पूरा आकाश
+
+सब कुछ मिलाकर — multi-scale फ़ील्ड, बहाव, सूर्य-पक्ष शेडिंग, चाँदी किनारे, terrain *और* मॉडलों पर ज़मीन की छायाएँ, और एक ऐसा आकाश जो परत से ऊपर उड़ने पर भी सही दिखे। यही भेजें, फिर छेड़छाड़ करें।
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// हवा और वही एक साझा टेक्सेल-मैपिंग जिस पर हर hook सहमत है.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- स्काई --------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // परत के नीचे और ऊपर दोनों जगह काम करता है: fade कैमरे जहाँ भी हो, रे की परत
+    // की ओर चढ़ाव से लेता है.
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // कवरेज: सतत फ़ील्ड, खिसकी हुई स्थिति पर.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // शेडिंग: गहराई, सूर्य-पक्ष, चाँदी किनारा.
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- ज़मीन: उन्हीं बादलों का अनुसरण करती छायाएँ -----------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### समायोजन तालिका
+
+| नॉब | प्रभाव | सीमा जो बादल जैसी दिखे |
+|---|---|---|
+| `packCloudThreshold` | कवरेज | 0.55 (टूटा हुआ, ~40%) → 0.66 (बिखरे फुलके) |
+| `packCloudScale` | पैटर्न का world आकार | 4–10 ब्लॉक/टेक्सेल; दोहराव `512 × scale` ब्लॉक है |
+| `packCloudHeight` | परत की ऊँचाई | 150–250; दुनिया की निर्माण-ऊँचाई के साथ बढ़ाएँ |
+| ऑक्टेव period | feature के आकार | क्षेत्र ≈ 3 × फुलके प्राकृतिक पढ़ा जाता है |
+| हवा वेक्टर | गति और दिशा | 2–8 ब्लॉक/s; फ़ील्ड और मैपिंग में वही वेक्टर रखें |
+| cover गुणक | इंजन के पिंड कितनी रोशनी खोते हैं | बादल के पीछे 1.0; सिरस के लिए ×0.5 |
+
+### सीमाएँ और बारीक बातें
+
+- **बेक जमा हुआ है।** `bloxdCloudTexture` पैक लोड होने पर (या उसका कोड बदलने पर) हर टेक्सेल पर एक बार चलता है। हर तरह की गति या रूप-बदलाव — हवा, बढ़वार, घुलना — *पढ़ने की जगह* में ऑफ़सेट डालकर ही आना चाहिए। बेक `bloxdSeconds()` या किसी भी फ़्रेम फ़ंक्शन को बिल्कुल नहीं पढ़ सकता।
+- **टेक्सचर हर 512 टेक्सेल पर दोहराता है।** दुनिया `512 × scale` ब्लॉक की टाइल देखती है। डिफ़ॉल्ट 6 ब्लॉक/टेक्सेल पर वह 3,072 ब्लॉक है — ज़्यादातर render दूरियों से आगे; पैमाना घटाएँ तो क्षितिज का ध्यान रखें।
+- **वैल्यू नॉइज़ tile नहीं होता (1–2 टेक्सेल के feature को छोड़कर)।** `bloxdValueNoise2d` और `Lattice` हर 256 इकाई पर दोहराते हैं; 512-टेक्सेल टेक्सचर पर केवल आधे-टेक्सेल पैमाने समान रूप से विभाजित होते हैं। उससे मोटी सीमें `bloxdGradientNoise2dPeriodic` से ही आनी चाहिए।
+- **`bloxdCloudSignedDistance` टेक्सेलों पर क्वांटाइज़्द है** और ±16 पर सीमित। किनारे ~2 टेक्सेल में नरम होते हैं; चौड़ी penumbra के लिए सतत फ़ील्ड चाहिए, दूरी नहीं।
+- **Cover हर पिक्सेल का है, हर पिंड का नहीं।** यह तारों, सूर्य और चंद्रमा को एक साथ मँदा करता है — बादल के पीछे यही चाहिए, पर सूर्य छिपाने वाले बादल-छेद से तारे दिखाए नहीं रख सकते।
+- **परत एक समतल है।** असली बादलों की ऊँचाई और आयतन होता है; एक अकेला समतल अपने ऊपर दोबारा नहीं बन सकता। अलग-अलग ऊँचाई पर दो परतें (C5 का पैटर्न दो बार, अलग-अलग फ़ील्ड के साथ) मुख्य प्रभाव नकली रूप में दे देती हैं — दोनों परतों के बीच parallax, और उड़ने पर कैमरे के ऊपर एक परत।
+- **लाइट हुक टेक्सचर पढ़ते हैं; स्काई दोनों पढ़ता है।** यदि लाइट हुक हवा का ऑफ़सेट छोड़ दें (या कोई और लगाएँ), तो छायाएँ बादलों से असिंक हो जाती हैं — हमेशा एक ही साझा मैपिंग फ़ंक्शन से जाएँ।
+- **Liquid वेरिएंट लाइट हुकों को दो बार संकलित करते हैं** (`BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` के साथ और बिना); `pack_sunlight` किसी को नहीं छूता, इसलिए बिना गार्ड के हर जगह संकलित होता है।
+
+### प्रदर्शन टिप्पणियाँ
+
+- बेक रनटाइम पर मुफ़्त है: 262,144 टेक्सेल, एक बार, फ़्रेम-पथ से बाहर। वहाँ खुलकर ख़र्च करें — हर टेक्सेल पर तीन नॉइज़ कॉल बाद में कुछ नहीं बिगाड़ते।
+- स्काई-पथ ही गर्म हिस्सा है: C2/C6 हर स्काई पिक्सेल पर 3 gradient-नॉइज़ मूल्यांकन (हर एक ~1 टेक्सचर रीड + ALU) और 2 साइन्ड-दूरी रीड का ख़र्च उठाते हैं। 1080p आकाश पर वह ठीक है; और सस्ता चाहिए तो सतत फ़ील्ड हटाकर कवरेज टेक्सचर + साइन्ड दूरी से निकालें (टेक्सेल-क्वांटाइज़्द किनारे स्वीकारते हुए)।
+- लाइट हुक हर रोशन fragment पर चलते हैं: `pack_sunlight` 1–2 टेक्सचर रीड और मुट्ठी भर ALU है। `bloxdLit()` गार्ड उसे वहाँ छोड़ देता है जहाँ लाइटिंग बंद है।
+- `bloxdCloudSignedDistanceAhead` कूच को सस्ता करने के लिए है: जिस टेक्सेल पर वह `r` लौटाए, उस दिशा में कूच अपने अगले `abs(r) − 1` चरण छोड़ सकती है — इंजन के सुझाए उपयोगों में सूर्य की ओर बादल-छाया की कूच और हवा की दिशा में निकटतम साफ़ झिरी कितनी दूर है यह पता लगाना शामिल है।
+
+### संबंधित
+
+- [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) — छिपाकर-पुनर्रंगण, शेप, तारे, cover की क्रियाविधि
+- [सूर्य और चंद्र](internals/sun-and-moon.md) — इंजन स्वयं क्या बनाता है
+- [क्लाउड टेक्सचर हुक](api/hooks.md) · [क्लाउड रीड और `bloxdSetCloudCover`](api/functions.md) · [नॉइज़ फ़ंक्शन](api/functions.md)
+- [यथार्थवाद: दो स्कूल](guides/realism.md) · [प्रदर्शन](guides/performance.md)
+
+
+---
+
+## आकाश, सूर्य और चंद्र की रेसिपियाँ
+> लक्ष्य API: 5 · स्थिति: Analyzed (v5 हेडर के विरुद्ध लिखा गया; हर कोड ब्लॉक सभी 8 वेरिएंट में एक WGSL वैलिडेटर पास करता है और एक ऑफ़लाइन WebGPU हार्नेस में रेंडर किया गया — अभी तक डिवाइस पर सत्यापित नहीं)
+
+Sky hook अर्थ स्काई का रंग चढ़ाता है — और आकाश आपको बस यही एक कैनवास देता है। इंजन के अपने सूर्य, चंद्रमा और तारे **हुक नहीं होते**: वे textured billboard हैं जिन्हें इंजन आपके स्काई रंग के *बाद*, फ़ॉग के ऊपर बनाता है। एक पैक जो *कर* सकता है उसके दो पहलू हैं, और ये दोनों लीवर मिलकर पूरे आकाश का ढाल बदलने के लिए काफ़ी हैं:
+
+1. **आकाश पर रंग करना** — `bloxdSkyLight` हर पिक्सेल के लिए एक रंग आउटपुट करता है; इनपुट के रूप में `sky.direction`, गेम की स्काई सेटिंग्स और सूर्य/चंद्रमा/तारों की ओपैसिटी मिलती हैं ([Sky hook](api/hooks.md))।
+2. **क्लाउड cover सेट करना** — `bloxdSetCloudCover(cover)` प्रति पिक्सेल (केवल Sky hook)। इंजन तारों, सूर्य और चंद्रमा को *"बचे हुए साफ़ हिस्से से"* बनाता है, इसलिए cover 1 उन्हें वहाँ छिपा देता है: आपके बादलों के पीछे, रंगी हुई skyline के पीछे, या उस सूर्य-विकल्प के पीछे जिसे आप अभी बनाने जा रहे हैं।
+
+इंजन क्या बनाता है और किस क्रम में, इसके लिए पहले [सूर्य और चंद्र](internals/sun-and-moon.md) पढ़ें। बादलों की रेसिपियाँ अपने अलग पृष्ठ पर हैं: [बादल](recipes/clouds.md)।
+
+### इंजन के सूर्य को छिपाना (मुख्य तरकीब)
+
+```wgsl
+// सूर्य दिशा के लंबवत एक स्थिर "right" वेक्टर.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// इंजन के सूर्य की कोणीय अर्ध-चौड़ाई: 1x1 billboard प्लेन, अपनी दूरी के 12%
+// चौड़ा. atan(0.12 / 2) = 0.0599.
+const packSunHalfWidth = 0.0599;
+
+// इंजन के सूर्य को छिपाने वाला cover: billboard packSunHalfWidth अर्ध-चौड़ाई का
+// वर्ग है, इसलिए उसके कोने sqrt(2) x उतनी दूरी पर बैठते हैं। उस त्रिज्या के ~1.05 x
+// वाला डिस्क, नरम किनारों के साथ, वर्ग के हर अभिविन्यास को ढक लेता है.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+नीचे की हर शेप रेसिपी का साझा पैटर्न: इस पिक्सेल का सूर्य से कोणीय ऑफ़सेट `(u, v)` निकालें, इंजन के billboard को एक cover डिस्क के पीछे छिपाएँ, फिर उसी जगह स्काई रंग में अपनी शेप रंगें। सब कुछ `sky.sunOpacity` से गुणा करें ताकि आपका सूर्य गेम की अपनी दिन/रात दृश्यता का अनुसरण करे, और `bloxdSunDirection()` के शून्य न होने की जाँच से गार्ड करें।
+
+### S1. उष्ण रंगत (एक-पंक्ति का पुनर्रंगण)
+
+आधार: `bloxdDefaultSkyLight` से शुरू करें और रंगत चढ़ाएँ। नीचे की हर चीज़ इसी का रूपांतर है।
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // क्षितिज के पास ज़्यादा प्रबल
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> डिफ़ॉल्ट स्काई `luminance` / `turbidity` / `rayleigh` / `tint` पढ़ने वाला Preetham-शैली का प्रकीर्णन मॉडल है। `colour` ओवरराइट करने पर वह पूरा बदल जाता है; डिफ़ॉल्ट की अपनी छोटी सूर्य-डिस्क (करीब आधा डिग्री, स्काई रंग का हिस्सा — billboard नहीं) भी उसके साथ हट जाती है, जब तक कि आप `bloxdDefaultSkyLight` से शुरू न करें।
+
+### S2. हीरे जैसा सूर्य
+
+वह क्लासिक "किसी पैक में यह देखा है" प्रभाव: इंजन का वर्गाकार सूर्य एक हीरे से बदला जाता है। पहले छिपाएँ, फिर रंगें।
+
+```wgsl
+// सूर्य दिशा के लंबवत एक स्थिर "right" वेक्टर.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// इंजन के सूर्य की कोणीय अर्ध-चौड़ाई (atan(0.12 / 2)).
+const packSunHalfWidth = 0.0599;
+
+// इंजन के सूर्य को उसके कोनों को ढकने वाले अपारदर्शी डिस्क के पीछे छिपाने वाला cover.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // सूर्य के केंद्र से कोणीय ऑफ़सेट, रेडियन में.
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. इंजन के billboard सूर्य को हमारी बनाई शेप के पीछे छिपाएँ.
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. विकल्प रंगें: एक हीरा |u| + |v| < 1 (अर्ध-चौड़ाई इकाइयों में).
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // किनारे के ठीक भीतर एक उष्ण धार.
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+यही संरचना `packMoonHalfWidth = 0.0500` और `-bloxdSunDirection()` के साथ चंद्रमा की जगह ले लेती है (S5 देखें)।
+
+### S3. शेप लाइब्रेरी
+
+मास्क बदल दें — S2 का बाकी सब वैसा ही रहता है। दूरियाँ इंजन की अर्ध-चौड़ाई इकाइयों में हैं (1.0 = इंजन के सूर्य की अर्ध-चौड़ाई); हर मास्क भीतर 1 और बाहर 0 लौटाता है, किनारों पर नरम (feathered)।
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// चार-नोक वाला तारा: एक हीरा जिसकी नोकें उसकी कमर से आगे तक जाती हैं.
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. दीप्ति और रंग
+
+प्रभामंडल की क़ीमत बस सूर्य तक के कोण पर एक smoothstep है, और रंग को सूर्य की ऊँचाई से जोड़कर नीचे बैठा नारंगी सूर्य बनाया जा सकता है।
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // चौड़ा, नरम
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // सघन क्रोड
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // सूर्य क्षितिज के जितना पास, उतना अधिक नारंगी.
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. अपना ख़ुद का चंद्रमा
+
+इंजन का चंद्रमा एक मलिन वर्गाकार billboard है (अपनी दूरी के 10% चौड़ा, `atan(0.10 / 2) = 0.05` अर्ध-चौड़ाई), हमेशा सूर्य के ठीक विपरीत। उसे उसी तरह छिपाएँ और एक अर्धचंद्र रंगें — या hashed "maria" और मंद प्रभामंडल वाला पूर्ण चाँद।
+
+```wgsl
+// एक दिशा के लंबवत एक स्थिर "right" वेक्टर.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // इंजन के चंद्रमा की अर्ध-चौड़ाई (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // चंद्रमा सूर्य के विपरीत होता है
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // अर्ध-चौड़ाई इकाइयों में
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // पूरा डिस्क...
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ...ऊपर-बाएँ खिसके एक डिस्क माइनस: अर्धचंद्र.
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // सतह का विवरण: नॉइज़ लैटिस से सस्ते hashed maria.
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> जब गेम भोर या गोधूलि पर दोनों पिंड दिखाता है, सूर्य और चंद्रमा आकाश के विपरीत पक्षों पर बैठते हैं, इसलिए दोनों cover डिस्क कभी आपस में नहीं टकराते। Cover तारे, सूर्य **और** चंद्रमा को एक साथ छिपाता है — चंद्रमा-आकार के डिस्क के पीछे यही वह चीज़ है जो आप चाहते हैं।
+
+### S6. अपना ख़ुद का तारा-क्षेत्र
+
+इंजन के तारा-घन को पूरे cover से छिपाएँ और वैल्यू-नॉइज़ लैटिस से अपने तारे बिखेरें — हेडर का स्वयं सुझाया उपयोग ("तारे बिखेरने वाली ग्रिड की प्रति कोशिका")। एक ऑक्टाहेड्रल मैप हर दिशा को एक वर्गाकार कोशिका-पते में बदल देता है, ताकि तारे पूरे आकाश पर मोटे तौर पर गोल और समान बने रहें।
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // एक ऑक्टाहेड्रॉन फलक-किनारे पर तारा-कोशिकाएँ
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // इंजन के तारा-घन को "cover" के पीछे पूरी तरह छिपाएँ.
+        bloxdSetCloudCover(1.0);
+
+        // ऑक्टाहेड्रल ग्रिड की हर कोशिका पर एक उम्मीदवार तारा.
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 यादृच्छिक चैनल
+        let present = select(0.0, 1.0, hash.x > 0.82);             // ~18% कोशिकाएँ
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // कोशिका के भीतर स्थिति
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // टिमटिमाहट, और कुछ चमकीले.
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+इसे [रात के रूप](guides/night.md) (सूर्य क्षितिज के नीचे होने पर terrain मँदा करना) और S5 के चंद्रमा के साथ जोड़ें। स्थिर-सूर्य दुनियाओं में `starOpacity` 0 रहता है और यह hook कुछ नहीं करता — जो सही, सुरक्षित व्यवहार है।
+
+### S7. सूर्योदय और सूर्यास्त की पट्टी
+
+किसी cover की ज़रूरत नहीं — सूर्य के azimuth और ऊँचाई से जुड़ा एक क्षितिज प्रवणता। यह अपने आप में भी अच्छा दिखता है और किसी भी सूर्य-शेप के नीचे परत बनाकर बैठ जाता है।
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // सूर्य क्षितिज को छू रहा है
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // यह पिक्सेल सूर्य की ओर है
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // क्षितिज से चिपका रहे
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### सीमाएँ और बारीक बातें
+
+- **इंजन के पिंडों का आकार स्वयं नहीं बदला जा सकता।** उनके लिए कोई hook नहीं है; सूर्य को "बदलने" का एकमात्र तरीका छिपाकर दोबारा रंगना है। पैक आकाश में जो कुछ भी दिखाए, वह स्काई रंग का हिस्सा होता है और नीचे की सारी बातें उस पर लागू होती हैं।
+- **फ़ॉग आपकी पेंट के ऊपर बैठता है।** इंजन hook के *बाद* आकाश पर फ़ॉग चढ़ाता है, फिर तारे, फिर सूर्य और चंद्रमा। रंगा हुआ सूर्य क्षितिज की धुंध में घुल जाता है; इंजन का billboard सूर्य नहीं घुलता था (वह फ़ॉग के ऊपर बनता था)। आप फ़ॉग के बाद नहीं बना सकते — hook का आउटपुट हमेशा फ़ॉग-पूर्व होता है।
+- **Cover हर पिक्सेल पर सब-या-कुछ-नहीं है।** यह तारों, सूर्य और चंद्रमा को एक ही अनुपात से मँदा करता है। आप सूर्य छिपाकर उसी पिक्सेल में तारे नहीं रख सकते; छिपाकर-पुनर्रंगण में जो छिपाया, सब दोबारा रंगना होगा।
+- **रिफ़्लेक्शन आपकी पेंट दिखाते हैं, billboard नहीं।** `bloxdSky(direction)` वही लौटाता है जो `bloxdSkyLight` लौटाता है — इसलिए आपका रंगा सूर्य पानी के दर्पण-रिफ़्लेक्शन में *दिखता* है, जबकि इंजन के billboard सूर्य और चंद्रमा कभी नहीं दिखते थे। आमतौर पर यह सुधार है; बस इसका ध्यान रखें।
+- **`sunOpacity` / `moonOpacity` / `starOpacity` इनपुट हैं, नियंत्रण नहीं।** ये गेम की दिन/रात सेटिंग्स हैं; इन्हें पढ़ें ताकि आपकी पेंट गेम के चक्र का अनुसरण करे।
+- **स्थिर-सूर्य दुनियाएँ:** डिफ़ॉल्ट दुनिया में `bloxdSunDirection()` एक स्थिर वेक्टर है; रेसिपियाँ फिर भी काम करती हैं (सूर्य बस कभी नहीं हिलता)। अर्थ स्काईबॉक्स न होने वाली दुनियाओं में Sky hook बिल्कुल नहीं चलता।
+- **UI प्रीव्यू** (पैक ब्राउज़र) स्काई नहीं चलाते; वहाँ `bloxdSky` एक दिन का रंग लौटाता है। आकाश गेम के भीतर परखें।
+- **Strict मोड यहाँ अप्रासंगिक है** — Sky hook को `#ifndef BLOXD_STRICT` गार्ड की ज़रूरत नहीं (कोई vertex एनिमेशन नहीं, कोई `discard` नहीं)।
+
+### प्रदर्शन टिप्पणियाँ
+
+- स्काई हर फ़्रेम में हर स्काई पिक्सेल पर एक fragment चलाता है: प्रति-पिक्सेल काम कुछ दर्जन ALU ऑपरेशनों और 0–2 टेक्सचर रीड तक रखें। ऊपर की हर रेसिपी इसी बजट में है।
+- `bloxdSetCloudCover` एक निजी वेरिएबल में लिखावट है (हर पिक्सेल पर अंतिम कॉल मान्य है) — अपने आप में इसकी कोई क़ीमत नहीं, पर इंजन cover मोड में स्काई तभी दोबारा चलाता है जब कोई आकाश-पिंड वास्तव में स्क्रीन पर हो, इसलिए छिपाने वाला कोड वहीं चलता है जहाँ ज़रूरी है।
+- तारों की टिमटिमाहट और बादलों का बहाव हर पिक्सेल पर फिर से गणना होते हैं; जो भी फ़्रेम-स्थिर हो (जैसे हवा का ऑफ़सेट) उसे `let` में निकालें, और कई हैशों की जगह एक `bloxdValueNoise2dLattice` रीड को तरजीह दें।
+
+### संबंधित
+
+- [सूर्य और चंद्र](internals/sun-and-moon.md) — इंजन क्या बनाता है, आकार, ओपैसिटी, cover पाइपलाइन
+- [बादल](recipes/clouds.md) — क्लाउड टेक्सचर, cover-चालित बादल, ज़मीन की छायाएँ
+- [Sky hook](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [रात के रूप](guides/night.md) · [यथार्थवाद](guides/realism.md)
+
+
+---
+
 ## शीर्ष (केवल allow)
 > लक्ष्य API: 5 · स्थिति: Verified (वर्तमान API पर पोर्ट किया गया — डिवाइस पर पुनः जाँच की सिफ़ारिश)
 > सब कुछ `#ifndef BLOXD_STRICT` में लपेटें।
@@ -4401,6 +5233,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 प्रक्षेपित छायाएँ
 
+> **वर्तमान बिल्डों पर आप देहली कट छोड़ सकते हैं**: `bloxdShadow()` इंजन का असली, सूर्य का अनुसरण करने वाला shadow factor (0–1, entity छायाएँ सहित) सीधे देता है — देखें [छायाएँ](guides/shadows.md)। नीचे की रेसिपी सभी बिल्डों के लिए एक ही रास्ते वाली क्लासिक और stylized अर्ध-टोन रूप के तौर पर बनी रहती है।
+
 > **प्राकल्पना पुनः जाँच (अध्याय 10)**: `l.skyLight` कच्चा वॉक्सेल मान (n/15) नहीं, बल्कि इंजन के "लिफ्ट वक्र"  
 > `y = 1-(1-x/(3-2x))³` (अंधेरे क्षेत्रों को उठाने वाला S-वक्र) के बाद का मान है।
 > | स्थान | कच्चा वॉक्सेल | लिफ्ट किया (= l.skyLight) | pow( · , 5.0) |  
@@ -4459,7 +5293,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > किनारे की कठोरता `shSoft` (0.02 = कठोर / 0.08 = नरम) है। छाया-क्रोड का अंधेरा `0.09` (न्यूनतम परिवेश) और `0.16` (आकाश प्रकीर्णन) के दो-बिंदु स्थानांतरण से तय होता है।  
 > सूर्यास्त के समय लंबी होती छायाओं का अनुमान दिखाने के लिए threshold में `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` जोड़ें।
 > `sunDir` का मान `bloxdSunDirection() / length(bloxdSunDirection())` है। छायाओं को और नीला करने के लिए `vec3f(0.72, 0.82, 1.05)` का B चैनल बढ़ाएँ।
-> `sunDir` यानी `bloxdSunDirection() / length(bloxdSunDirection())`)। ज़्यादा नीली छायाओं के लिए `vec3f(0.72, 0.82, 1.05)` का B बढ़ाएँ।
 
 
 ---
@@ -6550,6 +7383,33 @@ Pack वितरित करने से पहले उसे लक्ष�
 
 Terrain को रोशन करने वाले केवल दो दिशात्मक प्रकाश-स्रोत हैं, जिन्हें scene शुरू होते समय बनाया जाता है। **उनकी दिशा और तीव्रता दिन-रात एक जैसी रहती है।** यानी terrain की चमक समय के साथ नहीं बदलती; दिन और रात का दृश्य केवल स्काईबॉक्स और `bloxdSunDirection()` से तय होता है। इसलिए रात में terrain को गहरा करने वाले पैकों को `bloxdSunDirection()` के आधार पर समय का अनुमान स्वयं लगाना होगा, जैसे [रात का रूप डिज़ाइन करना](guides/night.md) में दी गई `sunPresent` तकनीक।
 
+### इंजन इन्हें कैसे बनाता है (और इसीलिए पैक पुनः रंगते हैं)
+
+सूर्य, चंद्रमा और तारों के **लिए कोई हुक नहीं हैं** — "स्काईबॉक्स और सूर्य, चंद्रमा व तारे हुक का उपयोग नहीं करते" — यह हेडर का अपना कथन है। रेंडरर की स्काई पाइपलाइन से देखने पर इंजन जो बनाता है:
+
+| पिंड | क्या है | कोणीय आकार |
+|---|---|---|
+| सूर्य | कैमरे की ओर अभिविन्यस्त 1×1 billboard प्लेन, अपनी दूरी के 12% तक scaled, `dayNight/sun.png` टेक्सचर के साथ (8×8: पीले किनारे वाला सफ़ेद वर्ग) | `2 × atan(0.06)` ≈ **6.9°** चौड़ा |
+| चंद्रमा | वही निर्माण 10% पर, `dayNight/moon.png` के साथ (8×8: मलिन दो-टोन वर्ग) | `2 × atan(0.05)` ≈ **5.7°** चौड़ा |
+| तारे | एक बड़े घन पर luminance cubemap (`dayNight/stars_*.png`), additive blend के साथ | पूरा आकाश |
+
+स्थिति-निर्धारण सूर्य के लिए ठीक `bloxdSunDirection()` और चंद्रमा के लिए उसका निषेध है (उसी स्काईबॉक्स के `inclination`/`azimuth`/`up` से गणना, या जब दुनिया ने कोई सेट किया हो तो स्पष्ट `sunPosition`), जिसे कैमरे के far plane के 80% पर रखा जाता है और जो फ़ॉग की अवहेलना करता है। इनकी ओपैसिटी गेम की दिन-रात सेटिंग्स से आती है — वही मान जो आपका Sky hook `sky.sunOpacity` / `moonOpacity` / `starOpacity` के रूप में पाता है (छिपे होने पर 0, वरना 0–1 पर clamp)।
+
+आपके स्काई रंग पर बनाने का क्रम, `BloxdSkyIn` की टिप्पणी के अनुसार: **फ़ॉग, फिर दिन-रात चक्र के तारे, फिर उसके सूर्य और चंद्रमा**। इसलिए `bloxdSkyLight` की पेंट हमेशा गेम के फ़ॉग के *नीचे* बैठती है, जबकि billboard उसके *ऊपर* — ईमानदार विकल्प को क्षितिज के पास फ़ॉग-युक्त सूर्य के साथ जीना होगा।
+
+#### Cover पाइपलाइन
+
+`bloxdSetCloudCover(cover)` — केवल Sky hook से बुलाया जा सकता है — आपकी पेंट और इंजन के पिंडों के बीच का पुल है। हर स्काई पिक्सेल पर यह 0 (साफ़, डिफ़ॉल्ट) से 1 (पूरी तरह ढका) तक का cover दर्ज करता है; अंतिम कॉल मान्य है। इंजन फिर तारों, सूर्य और चंद्रमा को *"बचे हुए साफ़ हिस्से से"* (`1 − cover`) बनाता है: cover 1 तीनों को आपके बनाए किसी भी चीज़ के पीछे छिपा देता है — बादल, skyline, कोई ग्रह, या [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) का विकल्प सूर्य। `bloxdSky` के ज़रिए यह कॉल कुछ नहीं करती, और केवल Sky hook ही इस तक पहुँच सकता है।
+
+जानने लायक दो परिणाम:
+
+- **Cover हर पिक्सेल का है, हर पिंड का नहीं।** आप सूर्य छिपाकर उसी पिक्सेल में तारे नहीं रख सकते; तीनों एक साथ मँदे होते हैं।
+- **Billboard फ़ॉग से नहीं गुज़रते** (`applyFog` बंद, फ़ॉग-पास के बाद बनाए जाते हैं), जबकि आपका विकल्प गुज़रता है। रंगा हुआ सूर्य क्षितिज की धुंध में घुल जाता है, जहाँ इंजन का सूर्य चमकदार बना रहता।
+
+#### अर्थ स्काई की अपनी सूर्य-डिस्क
+
+Billboard से अलग, `bloxdDefaultSkyLight` के Preetham-शैली प्रकीर्णन में स्काई रंग में बेक हुई एक छोटी सूर्य-डिस्क होती है (करीब 0.53° — यथार्थवादी सूर्य के आकार की, billboard-आकार की नहीं), साथ ही सूर्य दिशा के चारों ओर rayleigh/mie दीप्ति। रंग का हिस्सा होने से `bloxdSky(direction)` उसे **शामिल करता है** (आपके hook की पेंट के साथ), जबकि billboard सूर्य, चंद्रमा, तारे और फ़ॉग उसमें नहीं आते। `bloxdDefaultSkyLight(sky)` से शुरू करके `colour` ओवरराइट करने पर यह बनी रहती है; शून्य से पेंट करने पर खो जाती है।
+
 ### R-A. चाँदनी
 
 चंद्रमा क्षितिज के ऊपर होने पर ही नीली-सफ़ेद Lambert रोशनी और हल्का specular प्रतिबिंब जोड़ा जाता है। स्थिर सूर्य वाली डिफ़ॉल्ट दुनियाओं में `moonUp` का मान 0 रहता है, इसलिए वहाँ कोई प्रभाव नहीं दिखता। **चाँदनी का यह प्रभाव केवल उन्हीं दुनियाओं में सक्रिय होता है जिनमें दिन-रात का चक्र लागू किया गया है।**
@@ -6569,10 +7429,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### संबंधित
+
+- [आकाश, सूर्य और चंद्र की रेसिपियाँ](recipes/sky.md) — इंजन के पिंडों को छिपाकर दोबारा रंगना, शेप, तारे, सूर्यास्त
+- [बादल रेसिपियाँ](recipes/clouds.md) — क्लाउड टेक्सचर और cover-चालित बादल
+- [Sky hook](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---
