@@ -670,12 +670,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **対象外**: スカイボックス (`gloomy` / `interstellar` / `space_*` 等)、太陽・月・星。これらはフックの後に描画され、`bloxdSetCloudCover` で空けた部分にだけ重ねて表示されます
 - **フォグ・星・太陽・月の重なり**: フォグ → 星 → 太陽と月の順でフックの後に描画されます (`BloxdSkyIn` の各 opacity で確認できます)
 - **反射としての空**: surface / light フックからは [`bloxdSky(direction)`](api/functions.md#bloxdsky) で任意の方向の空の色を読めます
+- **レシピ**: [空・太陽・月](recipes/sky.md) — `bloxdSetCloudCover` の裏にネイティブの天体を隠して代替を描く方法
 
 ### 雲テクスチャフック (`bloxdCloudTexture`)
 
 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` を使うには、雲テクスチャを定義するこのフックが**必須**です。雲テクスチャは 512×512 (`bloxdCloudTextureSize`) で、1テクセルにつき1回、描画の外で一度だけ焼き込まれます (パターンを動かすには読み出すテクセルをオフセットします。継ぎ目を消すには、このフックが `bloxdCloudTextureSize` の周期で繰り返すように書きます)。
 
 このフックの内部では**ノイズ関数は読めますが**、アクセサ (`bloxdTexel` 等)・導関数・`discard`・「フレーム全体で同じ値を返す関数」(`bloxdEyePosition` 等)・`bloxdWorldPosition` は使えません。
+
+焼き込んで読み出すレシピ (積雲・巻雲・移動・地上の影) は[雲のレシピ](recipes/clouds.md)にあります。
 
 ### 特殊関数の呼び出し制限
 
@@ -1306,6 +1309,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **意味**: この空ピクセルが雲で覆われる割合を 0 (晴れ・既定) 〜 1 で設定。**最後の呼び出しが有効**。星・太陽・月は残された晴れ部分にだけ表示されます
 - **呼び出し可能**: Sky フックのみ (`bloxdSky` 経由では何もしません)
+- **レシピ**: [代替太陽の裏に隠す方法](recipes/sky.md)、[太陽を従わせる雲](recipes/clouds.md)
 
 #### ノイズ関数 (8種)
 
@@ -1331,6 +1335,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | そのテクセルの雲テクスチャの値 (ラップあり) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | テクセルから最も近い「別種」テクセルまでの符号付き距離 (テクセル単位、±16 で頭打ち) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` の前方のみを数える版 — その方向へのマーチで次の `|r| - 1` ステップを省略できる |
+
+これらすべての実践レシピ (焼き込み、空の描画、地上の影) は[雲のレシピ](recipes/clouds.md)にあります。
 
 ### 特殊関数
 
@@ -3527,6 +3533,9 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **共用関数は関数全体をガードする**: `BloxdLightIn` を取る共用関数は、関数全体として `#ifdef BLOXD_LIGHTING` で囲む (呼び出し箇所だけのガードでは不十分)
 4. **太陽方向がないとき**: `bloxdSunDirection()` がゼロなら方向性スペキュラを計算しません。`l.directional` は光量のスカラーであって方向ベクトルではないため、ハイライトの方向を復元できません。必要に応じて方向性のない弱い環境光へ切り替えます。月の方向は `-bloxdSunDirection()` で取得できます (昼夜サイクルのあるワールドでのみ動く — [太陽と月](internals/sun-and-moon.md))
 
+### 流派 S: 空
+
+空はキャンバスが違うため、独立した流派になります。`bloxdSkyLight` はピクセルごとに 1 色を描き、その上にエンジンがフォグ、星、太陽と月のビルボードを重ねます。ここでのリアル化は 3 つの約束から成り立ちます。地平線を大気の理屈で描き直すこと、四角いビルボードの天体を `bloxdSetCloudCover` の裏に隠すか置き換えること、そして Light フックも読む焼き込み済みクラウドテクスチャから雲を描いて地形の影と空を一致させること。動作するコード付きの完全な手引きは[空・太陽・月のレシピ](recipes/sky.md)と[雲のレシピ](recipes/clouds.md)に、エンジン側の事実 (サイズ、描画順序、cover パイプライン) は[太陽と月](internals/sun-and-moon.md)にあります。
 
 ---
 
@@ -3743,6 +3752,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [座標のレシピ](recipes/coordinates.md) | ワールド/ブロック座標・市松・ハッシュ・視線 |
 | [時間とアニメーションのレシピ](recipes/animation.md) | 昼夜サイクル・ゆらぎ・オーロラ |
 | [液体のレシピ](recipes/liquids.md) | さざ波・透明度・水中霧 |
+| [雲のレシピ](recipes/clouds.md) | クラウドテクスチャ、積雲・巻雲、陰影、移動、地上の影 |
+| [空・太陽・月のレシピ](recipes/sky.md) | ネイティブの天体を隠して描き直す、形状、グロー、星、日の出入り |
 | [頂点のレシピ (allow 限定)](recipes/vertices.md) | 草の揺れ・液面の波・脈動する地形 |
 | [数式小技集](recipes/math.md) | smoothstep・三角波・ルーマ |
 | [リアル系レシピ](recipes/realism.md) | 暖色×冷色・スペキュラ・ACES・投影風シャドウ (R9.12) |
@@ -4172,6 +4183,825 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## 雲のレシピ
+> 対象API: 5 · 検証状況: Analyzed (v5 ヘッダーに照らして記述。全コードブロックは WGSL バリデータで 8 バリアントすべてを通過し、オフラインの WebGPU 環境で描画検証済み — 実機検証は未実施)
+
+エンジンは雲を描きません。用意されているのは、パックが 1 回だけ焼き込む **512×512 のクラウドテクスチャ**、それを読み戻す 3 つの関数、そしてネイティブの太陽・月・星を描いたものの裏に隠すための `bloxdSetCloudCover` です。リアルに見える雲は、それを全部Sky フックが描く仕事になります。このページはその手引きです。最初の「雲と認識できる」形から、流れて陰影が付いて地上に影を落とす空まで。
+
+### 各部品の役割
+
+| 部品 | 役割 | 制約 |
+|---|---|---|
+| `bloxdCloudTexture` フック | テクスチャを 1 テクセルにつき 1 個の `f32` で焼く。`> 0` が「雲」 | 描画の外でテクセルごとに 1 回だけ実行。ノイズは OK。アクセサ、導関数、`discard`、フレーム全体で同じ値を返す関数 (`bloxdSeconds` など)、`bloxdWorldPosition` は不可 |
+| `bloxdCloudTexel(texel)` | 焼いた値を読む (512 でラップ) | 焼き込みフックが必要。パックが動く場所ならどこでも呼べる |
+| `bloxdCloudSignedDistance(texel)` | 逆の種類のテクセルまでの符号付き Chebyshev 距離 (テクセル単位)。雲の内側は −1…−16、外側は +1…+16、縁をまたぐと ±1 | 読み出し 1 回。「0 はエンジンが求められなかったことを意味する」 |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | 同じ値を「進行方向のテクセルのみ」で数える。その方向へのマーチは次の `abs(r) − 1` 歩を飛ばせる | テクスチャ上のマーチ用 |
+| `bloxdSetCloudCover(cover)` | 空のピクセルごとに「覆われている割合」(0 で晴れ、1 で完全に覆う)。星・太陽・月は残った晴れ分だけ描かれる | Sky フック専用。最後の呼び出しが有効 |
+
+すべてを筋の通ったものにするパターンは **1 つのフィールド、3 つの場所** です。
+
+1. **焼き込み** はそのフィールドを閾値でテクスチャに刻みます。符号付き距離はエンジンが代わりに計算してくれる部分です。
+2. **Sky フック** は雲を描きます。テクスチャを読み、さらに (縁を滑らかにするため) 同じノイズを連続的に再評価します。ノイズは決定的なので再現できます。
+3. **Light フック** は同じテクスチャを同じ world→texel 写像で読むため、地形の影はちょうど雲の下に落ちます。
+
+焼き込みは (パケットのロード時かコード変更時に) 1 回だけなので、風による移動も形の変化も、すべて「**どこを読むか**」で作ります。再焼き込みはしません。
+
+> 太陽・月・星のレシピと cover の仕組みは[空・太陽・月のレシピ](recipes/sky.md)で解説しています。このページでも `bloxdSetCloudCover` を使い、ネイティブの天体を雲の裏に隠します。
+
+### C1. 基本的な雲
+
+「雲」と読める最小構成です。周期ノイズ 1 回をテクスチャに焼き、カメラの上の平坦な層に描き、ネイティブの太陽を隠せるだけの不透明度を与えます。
+
+```wgsl
+// --- 焼き込み: 閾値処理した周期ノイズ ----------------------------------
+// Gradient noise 2D periodic は period ごとに正確にタイルします。
+// p の縮尺を「1 period = 512 テクセル」にすればテクスチャは継ぎ目なし。
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // テクスチャに 16 個のノイズセル
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- 空: パターンを平坦な層に描く ---------------------------------------
+const packCloudHeight = 192.0;   // 層のワールド Y
+const packCloudScale = 8.0;      // テクセルあたりのブロック数 (パターンは 4096 ブロックで反復)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // 層がカメラより上にあり、かつ視線の先にある場合だけ。
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // ネイティブの太陽・月・星を隠せる程度には不透明に。
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+これが正しく見える理由は 2 つで、すべての雲レイヤーが満たすべき同じ 2 つです。
+
+- **ドームではなく平面。** 高さ `packCloudHeight` の平坦な層と視線の交点を取ると、遠近感はただで付いてきます。雲は地平線に向かって圧縮され、カメラを動かせば正しい視差で動きます。
+- **ワールドに固定された写像。** `hit` はワールドのブロック座標なので、雲のパターンはワールドに貼り付きます (`bloxdWorldPosition(bloxdEyePosition())` がカメラのワールド位置。フレーム関数は Sky フックで使えます。「フレーム関数禁止」は焼き込みフックの規則です)。
+
+### C2. リアルな積雲
+
+本命のアップグレードです。有機的な塊にはマルチスケールのノイズ、滑らかで段差のない縁にはフィールドの連続再評価、内部の陰影には焼いたテクスチャの符号付き距離、そして縁が光を向くように太陽側のサンプル。盗むならこのレシピから。
+
+```wgsl
+const packCloudHeight = 192.0;   // 層のワールド Y
+const packCloudScale = 6.0;      // テクセルあたりのブロック数。パターンは 512 * 6 = 3072 ブロック
+const packCloudThreshold = 0.60;
+
+// 雲のフィールド: packCloudThreshold を超えたら雲。継ぎ目なしでタイルする
+// 3 オクターブの周期ノイズ。p を 2 倍すると特徴サイズは半分。各 period は
+// そのオクターブのテクスチャ上の範囲を割り切るので、3 つとも正確にタイルする。
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p はテクスチャを [0, 16) に対応させる。1 p 単位 = 16 テクセル = 96 ブロック。
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // 雲域: ~45 テクセル
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // 塊: ~22 テクセル
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // 粒子: ~11 テクセル
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// ワールド XZ -> 連続ノイズ座標 (1 p 単位 = 512 * scale / 16 ブロック)。
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- 焼き込み: 同じフィールドを閾値でテクスチャに ------------------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 空: 太陽側ライティング付きの柔らかい積雲 ----------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. 連続フィールドによる滑らかな被覆 (テクセルの段差なし)。
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. 焼いたテクスチャの符号付き距離による内部の陰影。
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // 内側 -16..-1、外側 +1..+16
+    let depth = clamp(-d, 0.0, 16.0);                 // 縁で 1、深い所で 16 以上
+
+    // 3. 太陽側ライティング: 太陽側のテクセルは晴れているか?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. 色: 光る縁、青灰の雲底、低い太陽では暖色に。
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. 合成し、ネイティブの太陽・月・星は隙間からだけ見せる。
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+各部品が効いている理由:
+
+- **継ぎ目のないタイル。** テクスチャは 512 テクセルごとに反復しないと、`512 × scale` ブロックごとに継ぎ目が出ます。規則は 2 つ。テクスチャを `p ∈ [0, 16)` に対応させた上で、`bloxdGradientNoise2dPeriodic` の period は各オクターブの範囲を割り切ること (8 は 8 を、16 は 16 を、32 は 32 を割り切る。`p * 2` を読むオクターブの範囲は 32)。そして `bloxdValueNoise2d` / `Lattice` は半テクセル縮尺 (特徴 1〜2 テクセル) でしかタイルしないので、それより粗い部分は周期グラジエントノイズで作ること。
+- **特徴サイズは period ではなく p の縮尺で決まる。** 1 p 単位は `512 × scale / 16` ブロック、グラジエントノイズの特徴は ~0.7 p 単位。period はテクスチャに何個の反復が収まるかしか決めません。1 オクターブ細かくするには period だけでなく `p` も 2 倍にしてください。
+- **シードは無関係な組み合わせを。** period 64 までは「大きい方の period の 2 倍以上離れたシード (mod 256)」なら無関係なノイズになります。近いシードはずれた複製を出すことがあります。上の `(0,0)`、`(40,40)`、`(120,120)` は互いに安全です。
+- **閾値が雲量のつまみ。** グラジエントノイズは 0.5 中心で主に 0.2〜0.8 に収まるため、0.55〜0.66 の閾値で約 40% から散在する塊まで掃けます。`packCloudThreshold + 0.07` が縁のぼかし幅です。
+- **cover は alpha に追従。** 描いた絵の alpha をそのまま `bloxdSetCloudCover` に渡すと、ネイティブの太陽は薄い雲の向こうで減光し、厚い雲の向こうで消えます。空のリアルさで一番効くのがこの 1 行です。
+
+### C3. 薄い巻雲
+
+異方性ノイズ — 一方の軸で押しつぶし、もう一方で引き伸ばす — に、より高い層と低い alpha を組み合わせます。フィールドを差し替えて描くだけで、残りは C2 と同じです。
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // テクセルあたりのブロック数。パターンは 2560 ブロック
+
+// ストリーク: p.x を圧縮し p.y を伸張する。period (8, 64) はその縮尺での
+// テクスチャの範囲を割り切るため、正確にタイルする。
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 薄く柔らかい被覆: 完全な不透明にはしない。
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // 薄い縁ほど明るく (符号付き距離)。濃い陰影は付けない。
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // 縁で明るく
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // 巻雲は薄い: cover は控えめに (太陽はまだ輝いて見える)。
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. 陰影: 太陽側ライティング、銀の縁取り、青灰の雲底
+
+C2 の陰影をさらに推し進め、どの雲の描き込みにも差し込める形に切り出しました (フィールドと焼き込みは C2 と同じ。フックだけ差し替えると違いが分かります)。3 つの材料が `bloxdCloudSignedDistance` に一対一で対応します。
+
+- **深さ** (`-d`。縁で 1、内部で 16 以上) — 厚みが増すほど雲底が青灰に;
+- **太陽側サンプル** (太陽方位へ `texel + step` 進んだ点の `d`) — 太陽側が晴れている縁が光る;
+- **銀の縁取り** (sun-facing の縁で深さがゼロに近い) — リム光。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 陰影の入力。
+    let d = bloxdCloudSignedDistance(texel);              // 内側 -16..-1
+    let depth = clamp(-d, 0.0, 16.0);                     // 縁で 1
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. 太陽側ライティング: 太陽側のテクセル。
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. 銀の縁取り: 光る向きの縁のすぐ内側。
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. 青灰の雲底: 深いほど、太陽が高いほど濃く。
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. 距離靄: 雲は地平線の帯に溶ける。
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // 暖色のリム光
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // 地平線に向かって靄
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> `6.0 / packCloudScale` の step は「太陽方向に約 6 ブロック先を見る」ことで、既定の縮尺ではテクセル 1 個です。step を大きくすると厚い板に光が当たり、±step の 2 サンプルで柔らかい 2 色の陰影になります。
+
+### C5. 動く雲とその影
+
+テクスチャは 1 回しか焼かれないため、動きはすべて「**どこを読むか**」で作ります。空と地面を同期させ続ける規則は 2 つです。
+
+- **写像関数は 1 つだけ共有する。** `pack_cloudTexelAt(worldXZ)` が風のオフセットを適用し、Sky フックとすべての Light フックがそれを呼ぶ。影は常に、落としている雲の真下に付きます。
+- **風に対して逆向きにオフセットする。** `worldXZ - wind × t` を読むとパターンは風の方向に流れます。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// 風: +x 方向に毎秒 4 ブロック、+z に毎秒 1 ブロック。
+// すべてのフックが読み通す、ただ 1 つの共有写像。
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 空: パターンが風と一緒に流れる --------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 連続フィールドも移動後の位置で評価する。
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- 地形: 頭上の雲と一致する影 ------------------------------------------
+// ワールド上の 1 点がどれだけ日向か。1 なら直射、雲の下では減る。
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // 太陽が低すぎて雲影なし
+    // この点から太陽へ向かう光線が雲の層と交わる場所。
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // 層が下にある: 影なし
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // 柔らかい影の縁。空光の下限を残して真っ黒にしない。
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+影の計算は平面交差 1 回です。ワールド上の点から**太陽に向かって**歩き、層の高さに達した地点のテクセルが日向か日陰かを決めます。両方のフックが `pack_cloudTexelAt` を共有しているため、影は雲とまったく同じ風速で地上を滑ります。
+
+### C6. 完成した空
+
+全部盛りです。マルチスケールのフィールド、移動、太陽側の陰影、銀の縁取り、地形とモデルの地上影、そして層の上に飛んでも破綻しない空。これを出発点に調整してください。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// 風と、すべてのフックが合意するただ 1 つのテクセル写像。
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 空 --------------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // 層の下でも上でも動く: フェードは「カメラから見た層への上り」で判定。
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // 被覆: 連続フィールドを移動後の位置で。
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 陰影: 深さ、太陽側、銀の縁取り。
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- 地面: 同じ雲に追従する影 ------------------------------------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### 調整表
+
+| つまみ | 効果 | 雲として読める範囲 |
+|---|---|---|
+| `packCloudThreshold` | 雲量 | 0.55 (切れ込んだ ~40%) → 0.66 (散在する塊) |
+| `packCloudScale` | パターンのワールドサイズ | 4〜10 ブロック/テクセル。反復は `512 × scale` ブロック |
+| `packCloudHeight` | 層の高度 | 150〜250。ワールドの建築高度に合わせて上げる |
+| オクターブの period | 特徴サイズ | 雲域 ≈ 塊の 3 倍が自然に読める |
+| 風ベクトル | 速さと向き | 毎秒 2〜8 ブロック。フィールドと写像で同じ値を |
+| cover 係数 | ネイティブ天体の減光 | 雲の裏では 1.0、巻雲では ×0.5 |
+
+### 制限と細則
+
+- **焼き込みは固定。** `bloxdCloudTexture` はパックのロード時 (またはコード変更時) にテクセルごとに 1 回だけ実行されます。風による移動も成長も蒸発も、すべて「読む位置のオフセット」で表現します。焼き込みでは `bloxdSeconds()` をはじめフレーム関数は一切読めません。
+- **テクスチャは 512 テクセルで反復。** ワールドには `512 × scale` ブロックのタイルが見えます。既定の 6 ブロック/テクセルなら 3,072 ブロックで、たいていの描画距離より遠いですが、scale を下げるときは地平線に注意。
+- **値ノイズは (特徴 1〜2 テクセル以外は) タイルしない。** `bloxdValueNoise2d` と `Lattice` は 256 単位で反復します。512 テクセルのテクスチャでは半テクセル縮尺だけが割り切れます。それより粗い継ぎ目は `bloxdGradientNoise2dPeriodic` で。
+- **`bloxdCloudSignedDistance` はテクセル量子化で ±16 打ち切り。** 縁は ~2 テクセルで柔らかくなり、それより広い半影には連続フィールドの方が向いています。
+- **cover はピクセル単位で、天体個別ではない。** 星・太陽・月をまとめて減光します。雲の裏ではそれが望みですが、太陽を隠す穴に星を残すことはできません。
+- **層は 1 枚の平面。** 本物の雲には高さと体积があります。1 枚の平面は自分と重ならないので、2 枚の層 (C5 のパターンを別フィールドで 2 回) で主要な効果 — 層間の視差と、飛んだとき頭上に残る層 — を擬似再現できます。
+- **Light フックはテクスチャを読み、Sky は両方を読む。** Light フックが風のオフセットをスキップする (または別の値を使う) と影が雲からずれます。必ず 1 つの共有写像関数を通してください。
+- **Liquid バリアントは Light フックを 2 回コンパイルします** (`BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` のありなし)。`pack_sunlight` はどちらにも触れないため、ガードなしで全バリアントで通ります。
+
+### パフォーマンスの注記
+
+- 焼き込みは実行時コストゼロ。262,144 テクセルを 1 回、フレーム経路の外で処理します。ここは出し惜しみしないこと。テクセルあたりノイズ 3 回でも後のコストは変わりません。
+- 空がホットスポットです。C2 / C6 は空ピクセルあたりグラジエントノイズ 3 評価 (各テクスチャ読み出し ~1 回 + ALU) と符号付き距離 2 読み出しです。1080p の空なら問題ありません。さらに軽くするには連続フィールドをやめ、テクスチャと符号付き距離から被覆を導出します (テクセル段差の縁を受け入れる)。
+- Light フックは照明のあるフラグメント全部で走ります。`pack_sunlight` はテクスチャ読み出し 1〜2 回とわずかな ALU です。`bloxdLit()` ガードで照明オフの場所をスキップできます。
+- `bloxdCloudSignedDistanceAhead` はマーチを安くするためのものです。`r` を返したテクセルからその方向へのマーチは次の `abs(r) − 1` 歩を飛ばせます。太陽方向への雲影マーチや、風上側で最も近い晴れ間までの距離などが想定用途です。
+
+### 関連
+
+- [空・太陽・月のレシピ](recipes/sky.md) — 隠して描き直す手法、形状、星、cover の仕組み
+- [太陽と月](internals/sun-and-moon.md) — エンジン自身が何を描くか
+- [クラウドテクスチャフック](api/hooks.md) · [クラウド読み出しと `bloxdSetCloudCover`](api/functions.md) · [ノイズ関数](api/functions.md)
+- [リアル化: 2つの流儀](guides/realism.md) · [パフォーマンス](guides/performance.md)
+
+
+---
+
+## 空・太陽・月のレシピ
+> 対象API: 5 · 検証状況: Analyzed (v5 ヘッダーに照らして記述。全コードブロックは WGSL バリデータで 8 バリアントすべてを通過し、オフラインの WebGPU 環境で描画検証済み — 実機検証は未実施)
+
+Sky フックが描き替えられるのは地球空 (Earth sky) の色だけ。それが空に関して与えられる唯一のキャンバスです。エンジン自身の太陽・月・星には**フックが存在しません**。それらはテクスチャを貼ったビルボードとして、Sky フックの**後に**、フォグよりも手前にエンジンが描きます。その代わりパックには 2 つのレバーがあり、この 2 つを組み合わせれば空全体を作り変えられます。
+
+1. **空を描き替える** — `bloxdSkyLight` はピクセルごとに色を出力します。入力は `sky.direction`、ゲームの空設定、そして太陽・月・星の不透明度です ([Sky フック](api/hooks.md))。
+2. **雲量 (cloud cover) を設定する** — ピクセルごとに `bloxdSetCloudCover(cover)` を呼べます (Sky フック専用)。エンジンは星・太陽・月を「**残された晴れ分だけ**」描くため、cover 1 にすればその場所では隠せます。自作の雲、描いた街のスカイライン、あるいはこの後描く代替の太陽の裏に。
+
+エンジンが何をどの順で描くかは、まず[太陽と月](internals/sun-and-moon.md)を読んでください。雲のレシピは独立したページにあります: [雲のレシピ](recipes/clouds.md)。
+
+### ネイティブの太陽を隠す (最重要テクニック)
+
+```wgsl
+// 太陽方向に垂直な、安定した「右」ベクトル。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// ネイティブ太陽の角半径。1x1 のビルボード平面で、距離の 12% の幅。
+// atan(0.12 / 2) = 0.0599。
+const packSunHalfWidth = 0.0599;
+
+// ネイティブ太陽を隠す cover。ビルボードは packSunHalfWidth の一辺を持つ
+// 正方形なので、四隅はその sqrt(2) 倍の距離にある。半径 ~1.05 倍の円盤を
+// ぼかせば、正方形のどの向きでも完全に覆える。
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+以下のすべての形状レシピが共有するパターンはこうです。このピクセルの太陽からの角オフセット `(u, v)` を求め、cover 円盤でネイティブのビルボードを隠し、同じ場所に自作の形状を空色として描く。すべてに `sky.sunOpacity` を掛ければ自作の太陽がゲーム自身の昼夜の可視状態に追随し、`bloxdSunDirection()` が非ゼロかどうかでガードします。
+
+### S1. 暖色ティント (最小の描き替え)
+
+基本形は `bloxdDefaultSkyLight` から始めて色を乗せること。以下はすべてそのバリエーションです。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // 地平線近くで強く
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> 既定の空は `luminance` / `turbidity` / `rayleigh` / `tint` を読む Preetham 系の散乱モデルです。`colour` を上書きするとその全部が置き換わります。既定の空自身の小さな太陽円盤 (約 0.5 度。空色の一部であってビルボードではない) も、`bloxdDefaultSkyLight` から始めなければ失われます。
+
+### S2. ひし形の太陽
+
+「あのパックで見た」という効果の正体です。エンジンの四角い太陽をひし形に置き換えます。隠して、描く。
+
+```wgsl
+// 太陽方向に垂直な、安定した「右」ベクトル。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// ネイティブ太陽の角半径 (atan(0.12 / 2))。
+const packSunHalfWidth = 0.0599;
+
+// ネイティブ太陽を隠す cover。ビルボードの四隅まで覆う不透明円盤。
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // 太陽中心からの角オフセット (ラジアン)。
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. 描く形状の裏にネイティブのビルボード太陽を隠す。
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. 代替を描く: ひし形 |u| + |v| < 1 (半幅単位)。
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // 縁の内側に暖色のリム。
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+`packMoonHalfWidth = 0.0500` と `-bloxdSunDirection()` に置き換えれば、同じ構造で月を置き換えられます (S5 参照)。
+
+### S3. 形状ライブラリ
+
+マスクだけ差し替えます。残りは S2 のまま。距離はネイティブの半幅単位 (1.0 = ネイティブ太陽の半幅) で、どのマスクも内側 1、外側 0、縁はぼかし入りです。
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// 四芒星: 先端ほど遠く、腰ほど狭いひし形。
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. グローと色
+
+ハローは太陽との角度の smoothstep だけで書け、色は太陽の高さに連動させて低い太陽をオレンジに傾けられます。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // 広く柔らかく
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // 狭いコア
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // 太陽が地平線に近いほどオレンジに。
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. 自作の月
+
+ネイティブの月は淡い色の四角いビルボード (距離の 10% 幅、`atan(0.10 / 2) = 0.05` が半幅) で、常に太陽の反対にあります。同じ方法で隠して、三日月 — あるいはハッシュで「海」を描いた満月と淡いハロー — を描きます。
+
+```wgsl
+// ある方向に垂直な、安定した「右」ベクトル。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // ネイティブ月の半幅 (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // 月は太陽の反対
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // 半幅単位
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // 満月の円盤から……
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ……左上にずらした円盤を引き算: 三日月。
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // 表面のディテール: ノイズ格子による安価な「海」。
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> 明け方や夕暮れに両方が見えるゲームでは、太陽と月は空の反対側にいるので、2 つの cover 円盤が衝突することはありません。cover は星・太陽・月を**まとめて**隠します。月サイズの円盤の裏に隠れるのはまさに星で、これが望みの動作です。
+
+### S6. 自作の星空
+
+エンジンの星のキューブを全画面 cover で隠し、値ノイズ格子で自分の星を散らします (ヘッダー自身が示唆する使い方「格子のセルごとに星を散らす」です)。正八面体マップで方向をセルアドレスに変換すると、星が空全体でほぼ均等に丸く保たれます。
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // 正八面体の 1 面の縁に並ぶ星セル数
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // エンジンの星キューブを cover で完全に隠す。
+        bloxdSetCloudCover(1.0);
+
+        // 正八面体格子のセルごとに 1 個の星候補。
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 チャンネルの乱数
+        let present = select(0.0, 1.0, hash.x > 0.82);             // セルの約 18%
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // セル内の位置
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // またたきと、まばらな明るい星。
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+[ナイトルックの設計](guides/night.md) (太陽が地平線下の間は地形を暗くする) と S5 の月と組み合わせてください。太陽が静止するワールドでは `starOpacity` は 0 のままで、このフックは何もしません。それが正しい安全な挙動です。
+
+### S7. 日の出・日の入りバンド
+
+cover は不要です。太陽の方位と高さで駆動する地平線グラデーションだけで成立し、単体でも読めますし、どんな太陽形状の下に重ねても機能します。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // 太陽が地平線すれすれ
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // 太陽側を向くピクセル
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // 地平線に寄せる
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### 制限と細則
+
+- **ネイティブの天体そのものは変形できません。** それらのフックは存在せず、太陽を「変える」唯一の方法は隠して描き直すことです。パックが空に表示するものはすべて空色の一部であり、以下のすべてを継承します。
+- **フォグは描画の上に載る。** エンジンはフックの後で空にフォグを描き、それから星、太陽、月の順です。描いた太陽は地平線の靄に溶けますが、ネイティブのビルボード太陽はそうなりませんでした (フォグの上に描かれていたため)。フックの出力は常にフォグ前で、フォグの後に描く手段はありません。
+- **cover はピクセル単位でオールオアナッシング。** 星・太陽・月を同じ割合で減光します。同じピクセルで「太陽だけ隠して星は残す」ことはできず、隠したものはすべて描き直す必要があります。
+- **反射にはビルボードではなく描いたものが映る。** `bloxdSky(direction)` は `bloxdSkyLight` が返すものを返すため、**描いた太陽は**水面の鏡面反射に映ります。エンジンのビルボード太陽や月は元々映らなかったので、これは通常は改善です。頭に置いてください。
+- **`sunOpacity` / `moonOpacity` / `starOpacity` は入力であって制御つまみではない。** ゲームの昼夜設定の値です。読み取って、自分の描画をゲームのサイクルに追従させるために使います。
+- **太陽静止ワールド:** 既定のワールドでは `bloxdSunDirection()` は固定ベクトルで、レシピはそのまま動きます (太陽が動かないだけ)。地球スカイボックスのないワールドでは Sky フックはまったく実行されません。
+- **UI プレビュー** (パック一覧) では空は実行されず、`bloxdSky` は昼の単色を返します。空はゲーム内で確認してください。
+- **strict モードはここには無関係** — Sky フックに `#ifndef BLOXD_STRICT` ガードは不要です (頂点アニメーションも `discard` もありません)。
+
+### パフォーマンスの注記
+
+- 空は空ピクセルごとに 1 フラグメント、毎フレーム実行されます。1 ピクセルあたり数 十 ALU 演算とテクスチャ読み出し 0〜2 回に収めること。上のレシピはすべてその予算内です。
+- `bloxdSetCloudCover` はプライベート変数への書き込みです (最後の呼び出しが有効) ので単体のコストはありません。ただしエンジンは天体が実際に画面にあるときだけ cover 用に空を再実行するため、隠すコードは意味のある場所でだけ走ります。
+- 星のまたたきと雲の移動はピクセルごとに再計算されます。フレームで不変の値 (風のオフセットなど) は `let` に括り出し、複数のハッシュより 1 回の `bloxdValueNoise2dLattice` 読み出しを優先してください。
+
+### 関連
+
+- [太陽と月](internals/sun-and-moon.md) — エンジンの描画、サイズ、不透明度、cover の仕組み
+- [雲のレシピ](recipes/clouds.md) — クラウドテクスチャ、cover で駆動する雲、地上の影
+- [Sky フック](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [ナイトルックの設計](guides/night.md) · [リアル化: 2つの流儀](guides/realism.md)
+
+
+---
+
 ## 頂点 (allow 限定)
 > 対象API: 5 · 検証状況: Verified (v5 移植済み — 動作は同一ビルドで実機確認を推奨)
 
@@ -4518,6 +5348,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 投影シャドウ
 
+> **現在のビルドではしきい値カットを省略できます**: `bloxdShadow()` が、太陽に追従するエンジン本来の影係数 (0–1、エンティティの影を含む) を直接返します — [シャドウ](guides/shadows.md) を参照。以下のレシピは全環境で使える定番のまま残るものであり、スタイル化されたハーフトーンの見た目としても有効です。
+
 > **前提の再確認 (10章)**: `l.skyLight` は生のボクセル値 (n/15) ではなく、エンジンが「リフト曲線」  
 > `y = 1-(1-x/(3-2x))³` (暗部を持ち上げる S 字カーブ) を適用した後の値である。
 > | 場所 | ボクセル生値 | リフト後 (= l.skyLight) | pow ( · , 5.0) |  
@@ -4577,7 +5409,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > の 2 点シフトで決まる。夕方に影を広げたければ  
 > 日没前後に影が長くなる様子を近似するには、しきい値に `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` を加えます。
 > `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())` です。影の青みを強くするには、`vec3f(0.72, 0.82, 1.05)` の B 成分を上げます。
-> `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())`)。影の青味は `vec3f(0.72, 0.82, 1.05)` の B を上げる。
 
 
 ---
@@ -6761,6 +7592,33 @@ strict 側で特に誤解しやすい点は以下の通りである。
 
 地形を照らす方向光はシーン開始時に作られる2灯だけで、**方向も強度も昼夜を通して変わらない**。つまり、地形の明るさは時間帯に左右されない。昼夜の見た目を決めるのはスカイボックスと `bloxdSunDirection()` だけなので、夜に地形を暗くしたいパックは `bloxdSunDirection()` から時間帯を推定する必要がある ([夜間表現の設計](guides/night.md) の `sunPresent` 手法)。
 
+### エンジンの描き方 (だからパックは描き直す)
+
+太陽・月・星に**フックは存在しません**。「スカイボックスと太陽・月・星はフックを持たない」はヘッダー自身の記述です。レンダラーの空パイプラインから見た実態は次の通りです。
+
+| 天体 | 実体 | 見かけの大きさ |
+|---|---|---|
+| 太陽 | カメラ向きの 1×1 ビルボード平面。距離の 12% に拡大され、`dayNight/sun.png` (8×8。黄の縁を持つ白い正方形) を貼る | `2 × atan(0.06)` ≈ **6.9°** 角 |
+| 月 | 同じ構造で 10%。`dayNight/moon.png` (8×8。淡い 2 色の正方形) を貼る | `2 × atan(0.05)` ≈ **5.7°** 角 |
+| 星 | ライトキューブマップ (`dayNight/stars_*.png`) を大きな箱に加算合成 | 天球全体 |
+
+配置は太陽がちょうど `bloxdSunDirection()`、月がその符号反転 (スカイボックスの `inclination` / `azimuth` / `up` から、または `sunPosition` が設定されたワールドでは明示的な値から計算)。カメラの far 面の 80% の距離に置かれ、フォグは無視します。不透明度はゲームの昼夜設定由来で、Sky フックが `sky.sunOpacity` / `moonOpacity` / `starOpacity` として受け取る値と同じです (非表示のとき 0、それ以外は 0〜1 にクランプ)。
+
+`BloxdSkyIn` のコメントにある描画順序はこうです。あなたの空色の上に**フォグ、次に昼夜サイクルの星、次にその太陽と月**。つまり `bloxdSkyLight` の描画は常にゲームのフォグの**下**にあり、ビルボードはその**上**にあるため、忠実な置き換えでも地平線付近ではフォグのかかった太陽になります。
+
+#### cover パイプライン
+
+`bloxdSetCloudCover(cover)` (Sky フックからのみ呼び出し可) が、あなたの描画とネイティブの天体の橋渡しです。空のピクセルごとに 0 (晴れ、既定) から 1 (完全に覆う) の cover を記録し、最後の呼び出しが有効になります。エンジンはその後、星・太陽・月を「**残った晴れ分だけ**」(`1 − cover`) 描きます。cover 1 にすれば 3 つとも、あなたが描いたもの — 雲、スカイライン、惑星、あるいは[空・太陽・月のレシピ](recipes/sky.md)の代替太陽 — の裏に隠れます。`bloxdSky` 経由では何も起きず、Sky フックからしか到達できません。
+
+知っておくべき帰結が 2 つあります。
+
+- **cover はピクセル単位で、天体個別ではない。** 同じピクセルで太陽だけ隠して星を残すことはできず、3 つ一緒に減光します。
+- **ビルボードはフォグを受けない** (`applyFog` オフ、フォグの後で描画) が、代替の方は受ける。描いた太陽は地平線の靄に溶け、ネイティブならくっきり見えていた場所でもそうなります。
+
+#### 地球空自身の太陽円盤
+
+ビルボードとは別に、`bloxdDefaultSkyLight` の Preetham 系散乱には空色に焼き込まれた小さな太陽円盤 (約 0.53°。ビルボードではなく現実の太陽並みのサイズ) と、太陽方向まわりのレイリー/ミー散乱のグローがあります。空色の一部なので、`bloxdSky(direction)` には (あなたのフックが描いたものと一緒に)**含まれ**、ビルボードの太陽・月・星とフォグは含まれません。`bloxdDefaultSkyLight(sky)` から始めて `colour` を上書きすれば残り、ゼロから描けば失われます。
+
 ### R-A. 月光を加える
 
 月が地平線上にある間だけ、青白いランバート反射と弱いスペキュラ反射を加える。`moonUp` は太陽が固定された既定ワールドでは 0 になるため、そこでは何も変化しない。**昼夜サイクルを実装したワールドでのみ有効になる月光効果**である。
@@ -6780,10 +7638,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### 関連
+
+- [空・太陽・月のレシピ](recipes/sky.md) — ネイティブの天体を隠して描き直す、形状、星、日の出入り
+- [雲のレシピ](recipes/clouds.md) — クラウドテクスチャと cover で駆動する雲
+- [Sky フック](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---

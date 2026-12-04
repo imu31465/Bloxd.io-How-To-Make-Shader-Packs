@@ -220,6 +220,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **意味**: この空ピクセルが雲で覆われる割合を 0 (晴れ・既定) 〜 1 で設定。**最後の呼び出しが有効**。星・太陽・月は残された晴れ部分にだけ表示されます
 - **呼び出し可能**: Sky フックのみ (`bloxdSky` 経由では何もしません)
+- **レシピ**: [代替太陽の裏に隠す方法](../recipes/sky.md)、[太陽を従わせる雲](../recipes/clouds.md)
 
 ### ノイズ関数 (8種)
 
@@ -245,6 +246,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | そのテクセルの雲テクスチャの値 (ラップあり) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | テクセルから最も近い「別種」テクセルまでの符号付き距離 (テクセル単位、±16 で頭打ち) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` の前方のみを数える版 — その方向へのマーチで次の `|r| - 1` ステップを省略できる |
+
+これらすべての実践レシピ (焼き込み、空の描画、地上の影) は[雲のレシピ](../recipes/clouds.md)にあります。
 
 ## 特殊関数
 

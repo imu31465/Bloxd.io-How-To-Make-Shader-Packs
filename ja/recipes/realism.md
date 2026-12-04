@@ -242,6 +242,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 投影シャドウ
 
+> **現在のビルドではしきい値カットを省略できます**: `bloxdShadow()` が、太陽に追従するエンジン本来の影係数 (0–1、エンティティの影を含む) を直接返します — [シャドウ](../guides/shadows.md) を参照。以下のレシピは全環境で使える定番のまま残るものであり、スタイル化されたハーフトーンの見た目としても有効です。
+
 > **前提の再確認 (10章)**: `l.skyLight` は生のボクセル値 (n/15) ではなく、エンジンが「リフト曲線」  
 > `y = 1-(1-x/(3-2x))³` (暗部を持ち上げる S 字カーブ) を適用した後の値である。
 >
@@ -303,5 +305,4 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > の 2 点シフトで決まる。夕方に影を広げたければ  
 > 日没前後に影が長くなる様子を近似するには、しきい値に `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` を加えます。
 > `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())` です。影の青みを強くするには、`vec3f(0.72, 0.82, 1.05)` の B 成分を上げます。
-> `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())`)。影の青味は `vec3f(0.72, 0.82, 1.05)` の B を上げる。
 

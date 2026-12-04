@@ -73,12 +73,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **対象外**: スカイボックス (`gloomy` / `interstellar` / `space_*` 等)、太陽・月・星。これらはフックの後に描画され、`bloxdSetCloudCover` で空けた部分にだけ重ねて表示されます
 - **フォグ・星・太陽・月の重なり**: フォグ → 星 → 太陽と月の順でフックの後に描画されます (`BloxdSkyIn` の各 opacity で確認できます)
 - **反射としての空**: surface / light フックからは [`bloxdSky(direction)`](functions.md#bloxdsky) で任意の方向の空の色を読めます
+- **レシピ**: [空・太陽・月](../recipes/sky.md) — `bloxdSetCloudCover` の裏にネイティブの天体を隠して代替を描く方法
 
 ## 雲テクスチャフック (`bloxdCloudTexture`)
 
 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead` を使うには、雲テクスチャを定義するこのフックが**必須**です。雲テクスチャは 512×512 (`bloxdCloudTextureSize`) で、1テクセルにつき1回、描画の外で一度だけ焼き込まれます (パターンを動かすには読み出すテクセルをオフセットします。継ぎ目を消すには、このフックが `bloxdCloudTextureSize` の周期で繰り返すように書きます)。
 
 このフックの内部では**ノイズ関数は読めますが**、アクセサ (`bloxdTexel` 等)・導関数・`discard`・「フレーム全体で同じ値を返す関数」(`bloxdEyePosition` 等)・`bloxdWorldPosition` は使えません。
+
+焼き込んで読み出すレシピ (積雲・巻雲・移動・地上の影) は[雲のレシピ](../recipes/clouds.md)にあります。
 
 ## 特殊関数の呼び出し制限
 
