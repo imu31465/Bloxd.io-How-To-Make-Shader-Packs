@@ -238,6 +238,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 Ombres projetées
 
+> **Sur les builds actuels, vous pouvez sauter la coupe par seuil** : `bloxdShadow()` donne directement le vrai facteur d'ombre du moteur, suivant le soleil (0–1, ombres des entités incluses) — voir [Ombres](../guides/shadows.md). La recette ci-dessous reste la classique qui fonctionne sur toutes les versions et le look esthétisé en demi-teintes.
+
 > **Rappel de prémisse (section 10)** : `l.skyLight` n'est pas la valeur voxel brute (n/15) mais la valeur après la « courbe de lift » du moteur
 > `y = 1-(1-x/(3-2x))³` (courbe en S qui relève les zones sombres).
 >
@@ -298,5 +300,4 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > La dureté du bord, c'est `shSoft` (0.02 = dur / 0.08 = doux). L'obscurité du cœur d'ombre est le réglage à deux points de `0.09` (ambiant minimum) et `0.16` (diffusion du ciel).
 > Pour approximer l’allongement des ombres au coucher du soleil, ajoutez `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` au seuil.
 > `sunDir` correspond à `bloxdSunDirection() / length(bloxdSunDirection())`. Pour bleuir davantage les ombres, augmentez le canal B de `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` vaut `bloxdSunDirection() / length(bloxdSunDirection())`). Pour des ombres plus bleues, montez le B de `vec3f(0.72, 0.82, 1.05)`.
 >

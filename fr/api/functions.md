@@ -216,6 +216,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Signification** : définit la proportion de ce pixel de ciel qui est couverte, de 0 (dégagé, le défaut) à 1 ; c’est le dernier appel qui compte. Les étoiles, le soleil et la lune ne se montrent que par la part laissée dégagée
 - **Appelable depuis** : le hook sky uniquement (via `bloxdSky`, il ne fait rien)
+- **Recettes** : [cacher le soleil natif derrière un remplacement](../recipes/sky.md), [des nuages qui s’approprient le soleil](../recipes/clouds.md)
 
 ### Fonctions de bruit (8)
 
@@ -241,6 +242,8 @@ Elles lisent la texture de nuages définie par le hook `bloxdCloudTexture` (inut
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | la valeur de la texture de nuages à ce texel (avec enroulement) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | distance signée, en texels, jusqu’au texel le plus proche de l’autre sorte (bornée à ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` en ne comptant que les texels devant — une marche dans cette direction peut sauter ses `|r| - 1` prochains pas |
+
+Les recettes fonctionnelles pour tout cela — précalcul, peinture du ciel, ombres au sol — vivent dans [Recettes de nuages](../recipes/clouds.md).
 
 ## Fonctions spéciales
 

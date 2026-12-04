@@ -73,12 +73,15 @@ S'exécute quand le ciel « terre » (le ciel que la plupart des jeux affichent)
 - **Sans hook** : les skyboxes (`gloomy` / `interstellar` / `space_*`, …) et le soleil, la lune et les étoiles. Ils sont dessinés après le hook et ne se montrent que par la part que `bloxdSetCloudCover` laisse dégagée
 - **Superpositions** : le brouillard, puis les étoiles du cycle jour/nuit, puis son soleil et sa lune sont dessinés sur le ciel après ce hook (leurs opacités sont dans `BloxdSkyIn`)
 - **Le ciel pour les reflets** : les hooks surface / light peuvent lire la couleur du ciel dans n'importe quelle direction avec [`bloxdSky(direction)`](functions.md#bloxdsky)
+- **Recettes** : [Ciel, soleil et lune](../recipes/sky.md) — cacher les corps natifs derrière `bloxdSetCloudCover` et peindre des remplacements
 
 ## Le hook de texture de nuages (`bloxdCloudTexture`)
 
 Requis pour utiliser `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. La texture de nuages fait 512×512 (`bloxdCloudTextureSize`) et est précalculée une fois par texel en dehors de tout dessin (pour déplacer un motif, décalez les texels que vous lisez ; pour éviter une couture, faites répéter le hook tous les `bloxdCloudTextureSize`).
 
 À l'intérieur de ce hook, vous **pouvez lire les fonctions de bruit**, mais pas les accesseurs (`bloxdTexel`, …), ni les dérivées, ni `discard`, ni les fonctions qui renvoient la même valeur pour toute l'image (`bloxdEyePosition`, …), ni `bloxdWorldPosition`.
+
+Les recettes qui la précalculent et la lisent — cumulus, cirrus, dérive, ombres au sol — vivent dans [Recettes de nuages](../recipes/clouds.md).
 
 ## Restrictions d'appel des fonctions spéciales
 

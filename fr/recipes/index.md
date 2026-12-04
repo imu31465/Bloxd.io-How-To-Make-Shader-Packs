@@ -12,6 +12,8 @@ Exemples de code orientés vers un objectif. Le versant « comment ça marche »
 | [Recettes de coordonnées](coordinates.md) | coordonnées monde/bloc, damiers, hachages, vecteurs de vue |
 | [Recettes d'animation](animation.md) | cycles jour, oscillation, aurore |
 | [Recettes de liquides](liquids.md) | ondulations, alpha, trouble sous-marin |
+| [Recettes de nuages](clouds.md) | la texture de nuages, cumulus/cirrus, ombrage, dérive, ombres au sol |
+| [Recettes de ciel, soleil et lune](sky.md) | cacher-puis-repeindre les corps natifs, formes, halo, étoiles, couchants |
 | [Recettes de sommets (allow seul)](vertices.md) | balancement de l'herbe, vagues, terrain pulsant |
 | [Boîte à outils mathématiques](math.md) | smoothstep, ondes triangulaires, luma |
 | [Recettes de réalisme](realism.md) | chaud×froid, specular, ACES, ombres projetées |
