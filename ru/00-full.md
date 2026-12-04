@@ -659,12 +659,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **Не перехватывается**: скайбоксы (`gloomy` / `interstellar` / `space_*`, …) и солнце, луна, звёзды. Они рисуются после хука и видны только через долю, оставленную чистой функцией `bloxdSetCloudCover`
 - **Оверлеи**: туман, затем звёзды цикла дня/ночи, затем его солнце и луна рисуются поверх неба после этого хука (их непрозрачности — в `BloxdSkyIn`)
 - **Небо для отражений**: хуки surface / light могут читать цвет неба в любом направлении через [`bloxdSky(direction)`](api/functions.md#bloxdsky)
+- **Рецепты**: [Небо, солнце и луна](recipes/sky.md) — скрыть нативные тела за `bloxdSetCloudCover` и нарисовать замены
 
 ### Хук текстуры облаков (bloxdCloudTexture)
 
 Нужен, чтобы использовать `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. Текстура облаков имеет размер 512×512 (`bloxdCloudTextureSize`) и запекается по одному текселю за раз вне отрисовки (чтобы сдвинуть узор, смещайте читаемые тексели; чтобы не было шва, сделайте хук повторяющимся с периодом `bloxdCloudTextureSize`).
 
 Внутри этого хука **можно читать функции шума**, но нельзя — аксессоры (`bloxdTexel`, …), производные, `discard`, функции, возвращающие одно и то же значение весь кадр (`bloxdEyePosition`, …), и `bloxdWorldPosition`.
+
+Рецепты, которые её запекают и читают, — кучевые, перистые, дрейф, тени на земле — живут в [Рецептах облаков](recipes/clouds.md).
 
 ### Ограничения вызовов специальных функций
 
@@ -1282,6 +1285,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Смысл**: задаёт, насколько этот пиксель неба покрыт, от 0 (ясно, дефолт) до 1; засчитывается последний вызов. Звёзды, солнце и луна видны только через оставшуюся чистой долю
 - **Вызов возможен из**: только хука неба (через `bloxdSky` ничего не делает)
+- **Рецепты**: [скрытие нативного солнца за заменой](recipes/sky.md), [облака, забирающие себе солнце](recipes/clouds.md)
 
 #### Функции шума (8)
 
@@ -1307,6 +1311,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | значение текстуры облаков в этом текселе (с заворотом) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | знаковое расстояние, в текселях, до ближайшего текселя другого рода (не более ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, считающий только тексели впереди — марш в эту сторону может пропустить свои следующие `|r| - 1` шагов |
+
+Рабочие рецепты всего этого — запекание, покраска неба, тени на земле — живут в [Рецептах облаков](recipes/clouds.md).
 
 ### Специальные функции
 
@@ -3457,6 +3463,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **Оборачивайте общие функции целиком**: общие функции, принимающие `BloxdLightIn`, заворачивайте в `#ifdef BLOXD_LIGHTING` как целые функции (защитить только места вызова недостаточно)
 4. **Когда направления солнца нет**: если `bloxdSunDirection()` нулевой, не считайте направленный спекуляр. `l.directional` — скаляр количества света, а не вектор направления, поэтому он не восстановит направление блика. При нужде переключайтесь на слабый ненаправленный ambient. Направление луны доступно через `-bloxdSunDirection()` (сдвигается только в мирах с циклом день/ночь — [Солнце и луна](internals/sun-and-moon.md))
 
+### Школа S: небо
+
+Небо — отдельная школа, потому что его холст другой: `bloxdSkyLight` красит цвет на пиксель, а движок компонует поверх туман, звёзды и биллборды солнца и луны. Реализм здесь означает три обязательства — перерисовать горизонт с атмосферной логикой, заменить или скрыть квадратные биллбордные тела за `bloxdSetCloudCover` и рисовать облака из запечённой текстуры облаков, которую читают и light-хуки, чтобы тени ландшафта согласовывались с небом. Полные руководства с рабочим кодом живут в [Рецептах неба, солнца и луны](recipes/sky.md) и [Рецептах облаков](recipes/clouds.md); факты со стороны движка (размеры, порядок отрисовки, пайплайн покрытия) — в [Солнце и луна](internals/sun-and-moon.md).
+
 
 ---
 
@@ -3661,6 +3671,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [Рецепты координат](recipes/coordinates.md) | координаты мира/блока, шахматка, хеши, векторы взгляда |
 | [Рецепты анимации](recipes/animation.md) | циклы дня, покачивание, аврора |
 | [Рецепты жидкостей](recipes/liquids.md) | рябь, альфа, подводная муть |
+| [Рецепты облаков](recipes/clouds.md) | текстура облаков, кучевые/перистые, затенение, дрейф, тени на земле |
+| [Рецепты неба, солнца и луны](recipes/sky.md) | скрыть-и-перерисовать нативные тела, формы, свечение, звёзды, закаты |
 | [Рецепты вершин (только allow)](recipes/vertices.md) | покачивание травы, волны, пульсирующий террейн |
 | [Математический инструментарий](recipes/math.md) | smoothstep, треугольные волны, luma |
 | [Реалистичные рецепты](recipes/realism.md) | тёплое×холодное, спекуляр, ACES, проекционные тени |
@@ -4073,6 +4085,828 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## Рецепты облаков
+> Целевой API: 5 · Статус: Analyzed (написано по заголовку v5; каждый блок кода проходит WGSL-валидатор во всех 8 вариантах и был отрендерен в офлайн-стенде WebGPU — на устройстве пока не проверено)
+
+Движок не рисует облака. Он даёт вам **текстуру облаков 512×512**, которую пак запекает один раз, три функции для её чтения и `bloxdSetCloudCover`, чтобы прятать нативные солнце, луну и звёзды за чем угодно нарисованным. Облака реалистичного вида — тогда целиком работа вашего хука неба; эта страница — план действий: от первого читаемого облака до полноценного неба с дрейфом, затенением и тенями на земле.
+
+### Как всё стыкуется
+
+| Часть | Что делает | Правила |
+|---|---|---|
+| хук `bloxdCloudTexture` | запекает текстуру, один `f32` на тексель, `> 0` = «облако» | выполняется один раз на тексель вне любой отрисовки: шум — да; аксессоры, производные, `discard`, функции, возвращающие одно и то же значение весь кадр (`bloxdSeconds`, …), и `bloxdWorldPosition` — нет |
+| `bloxdCloudTexel(texel)` | читает запечённое значение (с заворотом каждые 512) | нужен хук запекания; вызов возможен везде, где работает пак |
+| `bloxdCloudSignedDistance(texel)` | знаковое расстояние Чебышёва, в текселях, до ближайшего текселя противоположного рода: −1…−16 внутри облака, +1…+16 снаружи, ±1 через край | одно чтение; «0 значит, что движок не смог вычислить» |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | то же, но считает только тексели впереди — марш в эту сторону может пропустить свои следующие `abs(r) − 1` шагов | для маршей по текстуре |
+| `bloxdSetCloudCover(cover)` | на пиксель неба: насколько он «покрыт» (0 чисто, 1 покрыто); звёзды, солнце и луна видны только через оставшуюся чистой долю | только хук неба; засчитывается последний вызов |
+
+Паттерн, который всё связывает: **одно поле, три места.**
+
+1. **Запекание** режет поле порогом в текстуру — знаковое расстояние до него движок предвычисляет для вас.
+2. **Хук неба** рисует облака, читая текстуру (а для гладких краёв — непрерывно перевычисляя тот же шум; он детерминирован).
+3. **Light-хуки** читают ту же текстуру с тем же соответствием мир→тексель, поэтому тени ландшафта лежат ровно под облаками.
+
+Поскольку запекание происходит один раз (при загрузке пака или смене его кода), всё движение — ветер, морфинг — берётся из *того, где вы читаете*, и никогда из перепекания.
+
+> Рецепты солнца/луны/звёзд и механизм покрытия разобраны в [Рецептах неба, солнца и луны](recipes/sky.md); эта страница использует `bloxdSetCloudCover`, чтобы нативные тела прятались за облаками.
+
+### C1. Базовые облака
+
+Минимум, который всё ещё читается как «облака»: один вызов периодического шума, запечённый в текстуру, нарисованный на плоском слое над камерой, достаточно непрозрачный, чтобы спрятать за ним нативное солнце.
+
+```wgsl
+// --- запекание: периодический шум с порогом ------------------------------
+// Периодический 2D-градиентный шум замощает точно с периодом; если p
+// отмасштабирован так, что период охватывает 512 текселей, текстура без шва.
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 ячеек шума поперёк текстуры
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- небо: рисуем узор на плоском слое ------------------------------------
+const packCloudHeight = 192.0;   // мировая Y слоя
+const packCloudScale = 8.0;      // блоков на тексель (узор повторяется каждые 4096 блоков)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // Только там, где слой выше камеры и перед нами.
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // Достаточно непрозрачно, чтобы спрятать за ним нативные солнце, луну и звёзды.
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+Две вещи делают это правильным, и это те же две вещи, что нужны каждому слою облаков:
+
+- **Плоскость, а не купол.** Пересечение луча взгляда с плоским слоем на высоте `packCloudHeight` даёт перспективу бесплатно: облака сжимаются к горизонту, а перемещение камеры двигает их с корректным параллаксом.
+- **Привязка к миру.** `hit` — в мировых блоках, поэтому узор облаков закреплён за миром (`bloxdWorldPosition(bloxdEyePosition())` — мировая позиция камеры; функции кадра в хуке неба разрешены — правило «без функций кадра» — это про запекание).
+
+### C2. Реалистичные кучевые облака
+
+Апгрейд: шум нескольких масштабов для органических клубов, поле, непрерывно перевычисляемое для гладких (не блочных) краёв, знаковое расстояние запечённой текстуры для внутреннего затенения и сэмпл в сторону солнца, чтобы края облаков смотрели на свет. Это тот рецепт, который стоит украсть.
+
+```wgsl
+const packCloudHeight = 192.0;   // мировая Y слоя
+const packCloudScale = 6.0;      // блоков на тексель: узор охватывает 512 * 6 = 3072 блоков
+const packCloudThreshold = 0.60;
+
+// Поле облаков: > packCloudThreshold — облако. Три октавы периодического
+// шума с замощением. Масштабирование p на 2 уполовинивает размер деталей;
+// каждый период делит диапазон своей октавы на текстуре, поэтому все три
+// замощают точно.
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p отображает текстуру в [0, 16); одна единица p = 16 текселей = 96 блоков.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // пятна: ~45 текселей
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // клубы: ~22 текселя
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // зерно: ~11 текселей
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// Мировые XZ -> непрерывные координаты шума (единица p = 512 * scale / 16 блоков).
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- запекание: то же поле, порогом в текстуру ----------------------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- небо: мягкие кучевые облака с подсветкой со стороны солнца -----------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. Гладкое покрытие из непрерывного поля (без тексельных ступенек).
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. Внутреннее затенение из знакового расстояния запечённой текстуры.
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 внутри, +1..+16 снаружи
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 на краю, 16+ в глубине
+
+    // 3. Подсветка со стороны солнца: свободен ли тексель в сторону солнца?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. Цвет: яркие освещённые края, сине-серые основания, тепло при низком солнце.
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. Компонуем и даём нативным солнцу, луне и звёздам виднеться только сквозь просветы.
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+Почему это работает, деталь за деталью:
+
+- **Бесшовное замощение.** Текстура обязана повторяться каждые 512 текселей, иначе шов будет каждые `512 × scale` блоков. Два правила: при отображении текстуры в `p ∈ [0, 16)` каждый период `bloxdGradientNoise2dPeriodic` обязан делить диапазон своей октавы (8 делит 8, 16 делит 16, 32 делит 32 — где октава читает `p * 2`, её диапазон равен 32); и `bloxdValueNoise2d`/`Lattice` замощают только в масштабе полутекселя (детали в 1–2 текселя), поэтому всё крупнее обязано использовать периодический градиентный шум.
+- **Размер детали задаёт масштаб p, а не период.** Одна единица p — `512 × scale / 16` блоков; деталь градиентного шума — ~0.7 единицы p. Период лишь определяет, сколько повторов влезает в текстуру. Чтобы сделать октаву мельче, умножьте `p` (и период) на 2 — а не просто поднимайте период.
+- **Сиды должны быть несвязанными.** Для периодов до 64 сиды, отстоящие минимум на удвоенный больший период (mod 256), дают несвязанный шум; более близкие сиды могут дать сдвинутые копии. `(0,0)`, `(40,40)`, `(120,120)` выше взаимно безопасны.
+- **Порог крутит покрытие.** Градиентный шум центрирован на 0.5 и по большей части лежит в 0.2–0.8, поэтому пороги в 0.55–0.66 проводят покрытие от ~40% до рассеянных клубов. `packCloudThreshold + 0.07` — растушёвка края.
+- **Покрытие следует за альфой.** Передача альфы краски в `bloxdSetCloudCover` заставляет нативное солнце гаснуть за тонким облаком и исчезать за плотным — самый большой вклад в реализм во всём небе.
+
+### C3. Тонкие перистые полосы
+
+Анизотропный шум — сжатый вдоль одной оси, растянутый вдоль другой — плюс слой выше и альфа ниже. Поменяйте поле и краску; всё остальное — из C2.
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // блоков на тексель: узор охватывает 2560 блоков
+
+// Полосы: p.x сжат, p.y растянут. Период (8, 64) делит размах
+// текстуры в этих масштабах, поэтому замощает.
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // Тонкое, растушёванное покрытие: никогда полностью непрозрачное.
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // Слабая яркость на тонких краях (знаковое расстояние), без плотного затенения.
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // ярче на краях
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // Перистые тонкие: оставляем лишь немного покрытия (солнце всё ещё светит сквозь).
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. Затенение: подсветка со стороны солнца, серебристые кромки, сине-серые основания
+
+Затенение из C2, доведённое дальше, в виде полного drop-in хука неба (то же поле и то же запекание, что в C2 — замените только хук, чтобы увидеть разницу). Три ингредиента отображаются один к одному на `bloxdCloudSignedDistance`:
+
+- **глубина** (`-d`, 1 на краю, 16+ в глубине) — основания становятся сине-серыми с ростом толщины;
+- **сэмпл в сторону солнца** (`d` в `texel + step` к азимуту солнца) — освещаются края, чья солнечная сторона свободна;
+- **серебристая кромка** — глубина около нуля *на* краю, обращённом к солнцу: свечение кромки.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Входы затенения.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 внутри
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 на краю
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. Подсветка со стороны солнца: тексель в сторону солнца.
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. Серебристая кромка: сразу внутри края, обращённого к солнцу.
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. Сине-серые основания: чем глубже и чем выше солнце, тем темнее (вид плотнее).
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. Дымка расстояния: облака тают в полосе горизонта.
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // тёплый свет кромки
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // дымка к горизонту
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> Шаг `6.0 / packCloudScale` — это «взглянуть ~6 блоков в сторону солнца» — один тексель при дефолтном масштабе. Больший шаг освещает более толстые плиты; два сэмпла на ±step дают более мягкое двухтоновое затенение.
+
+### C5. Движущиеся облака и их тени
+
+Текстура запекается один раз, поэтому движение — это *то, где вы её читаете*. Два правила держат небо и землю в синхроне:
+
+- **Одна общая функция отображения.** `pack_cloudTexelAt(worldXZ)` применяет смещение ветра; хук неба и каждый light-хук зовут её, поэтому тень всегда лежит под облаком, которое её отбрасывает.
+- **Смещение против ветра.** Чтение в `worldXZ - wind × t` заставляет узор двигаться *по* ветру.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Ветер: 4 блока/с вдоль +x, 1 блок/с вдоль +z. Единственное общее
+// отображение, через которое читает каждый хук.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- небо: узор теперь дрейфует по ветру ----------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // Непрерывное поле тоже вычисляется в сдвинутой позиции.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- ландшафт: тени, совпадающие с облаками наверху -----------------------
+// Насколько освещена точка мира: 1 на солнце, меньше под облаком.
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // солнце слишком низко для теней облаков
+    // Где луч солнца через эту точку пересекает слой облаков.
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // слой ниже: без тени
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // Мягкий край тени; держим пол рассеяния неба, чтобы не уходило в чёрный.
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+Математика тени — одно пересечение с плоскостью: от точки мира идите *к солнцу*, пока не достигнете высоты слоя; тексель там решает — солнце или тень. Поскольку оба хука делят `pack_cloudTexelAt`, тень скользит по земле ровно так же, как её облако скользит над головой — тот же ветер, те же секунды.
+
+### C6. Полное небо
+
+Всё вместе — поле нескольких масштабов, дрейф, подсветка со стороны солнца, серебристые кромки, тени на земле для ландшафта *и* моделей и небо, которое всё ещё выглядит правильно, когда вы летите над слоем. Выпускайте это, а затем подстраивайте.
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// Ветер и единственное общее отображение текселей, с которым согласны все хуки.
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- небо ------------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // Работает и под слоем, и над ним: затухание использует подъём луча
+    // к слою оттуда, где стоит камера.
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // Покрытие: непрерывное поле, в сдвинутой позиции.
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // Затенение: глубина, солнечная сторона, серебристая кромка.
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- земля: тени, следующие за теми же облаками ----------------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### Таблица настройки
+
+| Ручка | Эффект | Диапазон, который читается как облака |
+|---|---|---|
+| `packCloudThreshold` | покрытие | 0.55 (значительная облачность, ~40%) → 0.66 (рассеянные клубы) |
+| `packCloudScale` | размер узора в мире | 4–10 блоков/тексель; повтор — `512 × scale` блоков |
+| `packCloudHeight` | высота слоя | 150–250; поднимайте вместе с высотой застройки мира |
+| периоды октав | размеры деталей | пятна ≈ 3 × клубы читаются естественно |
+| вектор ветра | скорость и направление | 2–8 блоков/с; держите один и тот же вектор в поле и в отображении |
+| множитель покрытия | сколько света теряют нативные тела | 1.0 за облаком; ×0.5 для перистых |
+
+### Ограничения и мелкий шрифт
+
+- **Запекание заморожено.** `bloxdCloudTexture` выполняется один раз на тексель при загрузке пака (или смене его кода). Любое движение или морфинг — ветер, рост, растворение — обязано исходить из смещения *того, где вы читаете*. Запекание вообще не может читать `bloxdSeconds()` или какую-либо функцию кадра.
+- **Текстура повторяется каждые 512 текселей.** Мир видит плитку в `512 × scale` блоков. При дефолтных 6 блоках/тексель это 3072 блока — дальше большинства дистанций прорисовки; если снижаете масштаб, следите за горизонтом.
+- **Value-шум не замощает (кроме деталей в 1–2 текселя).** `bloxdValueNoise2d` и `Lattice` повторяются каждые 256 единиц; на текстуре в 512 текселей равномерно делятся только масштабы полутекселя. Более крупные замощения обязаны идти от `bloxdGradientNoise2dPeriodic`.
+- **`bloxdCloudSignedDistance` квантован по текселям** и ограничен ±16. Края смягчаются на ~2 текселя; более широкие полутени требуют непрерывного поля, а не расстояния.
+- **Покрытие — на пиксель, а не на тело.** Оно гасит звёзды, солнце и луну вместе — ровно то, что нужно за облаком, но нельзя сохранить звёзды видимыми сквозь дыру в облаке, скрывающую солнце.
+- **Слой — плоскость.** У настоящих облаков есть высота и объём; одна плоскость не может перекрывать саму себя. Два слоя на разных высотах (узор C5 дважды с разными полями) имитируют главные эффекты — параллакс между ярусами и ярус над камерой при полёте.
+- **Light-хуки читают текстуру; небо читает и то и другое.** Если light-хуки пропускают смещение ветра (или применяют другое), тени рассинхронизируются с облаками — всегда ходите через одну общую функцию отображения.
+- **Жидкостные варианты компилируют light-хуки дважды** (с `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH` и без них); `pack_sunlight` не касается ни того ни другого, поэтому компилируется везде без guard'ов.
+
+### Заметки о производительности
+
+- Запекание бесплатно во время выполнения: 262 144 текселя, один раз, вне кадрового пути. Тратьте там щедро — три вызова шума на тексель потом ничего не стоят.
+- Небо — горячая часть: C2/C6 стоят 3 вычисления градиентного шума (каждое ~1 чтение текстуры + ALU) плюс 2 чтения знакового расстояния на пиксель неба. Для неба в 1080p это нормально; если нужно дешевле, выбросьте непрерывное поле и выводите покрытие из текстуры + знакового расстояния (приняв края, квантованные по текселям).
+- Light-хуки выполняются на каждом освещённом фрагменте: `pack_sunlight` — это 1–2 чтения текстуры и горсть ALU. Guard `bloxdLit()` пропускает его там, где освещение выключено.
+- `bloxdCloudSignedDistanceAhead` существует, чтобы удешевить марши: из текселя, где он возвращает `r`, марш вдоль этого направления может пропустить следующие `abs(r) − 1` шагов — предлагаемые движком применения включают марши облачных теней к солнцу и поиск того, как далеко до ближайшего чистого просвета вдоль ветра.
+
+### См. также
+
+- [Рецепты неба, солнца и луны](recipes/sky.md) — скрыть-и-перерисовать, формы, звёзды, механизм покрытия
+- [Солнце и луна](internals/sun-and-moon.md) — что рисует сам движок
+- [Хук текстуры облаков](api/hooks.md) · [Чтение облаков и `bloxdSetCloudCover`](api/functions.md) · [Функции шума](api/functions.md)
+- [Реализм: две школы](guides/realism.md) · [Производительность](guides/performance.md)
+
+
+---
+
+## Рецепты неба, солнца и луны
+> Целевой API: 5 · Статус: Analyzed (написано по заголовку v5; каждый блок кода проходит WGSL-валидатор во всех 8 вариантах и был отрендерен в офлайн-стенде WebGPU — на устройстве пока не проверено)
+
+Хук неба красит цвет земного неба — и это единственный холст, который небо вам даёт. Собственные солнце, луна и звёзды движка **не перехватываются хуками**: это текстурированные биллборды, которые движок рисует *после* вашего цвета неба, поверх тумана. Что пак *может*, сводится к двум вещам, и вместе этих двух рычагов достаточно, чтобы перекроить всё небо:
+
+1. **Красить поверх неба** — `bloxdSkyLight` выдаёт цвет на пиксель, принимая на вход `sky.direction`, настройки неба игры и непрозрачности солнца/луны/звёзд ([хук неба](api/hooks.md)).
+2. **Задавать покрытие облаков** — `bloxdSetCloudCover(cover)` на пиксель (только хук неба). Движок рисует звёзды, солнце и луну *"по оставшейся чистой доле"*, поэтому покрытие 1 прячет их там: за вашими облаками, нарисованным горизонтом или солнцем-заменой, которое вы сейчас нарисуете.
+
+О том, что и в каком порядке рисует движок, сначала прочтите [Солнце и луна](internals/sun-and-moon.md). Рецепты облаков живут на отдельной странице: [Облака](recipes/clouds.md).
+
+### Скрытие нативного солнца (ключевой приём)
+
+```wgsl
+// Стабильный вектор «вправо», перпендикулярный направлению солнца.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// Угловая полуширина нативного солнца: плоскость-биллборд 1x1 шириной
+// 12% своей дистанции. atan(0.12 / 2) = 0.0599.
+const packSunHalfWidth = 0.0599;
+
+// Покрытие, скрывающее нативное солнце: биллборд — квадрат с полушириной
+// packSunHalfWidth, значит его углы лежат на расстоянии sqrt(2) x от неё.
+// Диск радиусом ~1.05 x от неё, с растушёвкой, перекрывает любую
+// ориентацию квадрата.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+Паттерн, общий для всех рецептов форм ниже: вычислить угловое смещение `(u, v)` этого пикселя от солнца, спрятать нативный биллборд за диском покрытия, затем нарисовать собственную форму в цвет неба в том же месте. Умножайте всё на `sky.sunOpacity`, чтобы ваше солнце следовало игровой видимости день/ночь, и проверяйте, что `bloxdSunDirection()` не ноль.
+
+### S1. Тёплый тинт (перекраска одной строкой)
+
+Базовый уровень: стартуйте от `bloxdDefaultSkyLight` и тонируйте. Всё, что ниже, — вариации этого.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // сильнее у горизонта
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> Небо по умолчанию — модель рассеяния в стиле Preetham, читающая `luminance` / `turbidity` / `rayleigh` / `tint`. Перезапись `colour` заменяет всё это; собственный маленький солнечный диск дефолта (около полуградуса, часть цвета неба — не биллборд) уходит вместе с ней, если только не стартовать от `bloxdDefaultSkyLight`.
+
+### S2. Солнце-ромб
+
+Классический эффект «видел пак, который так делал»: квадратное солнце движка, заменённое ромбом. Скрыть, затем нарисовать.
+
+```wgsl
+// Стабильный вектор «вправо», перпендикулярный направлению солнца.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// Угловая полуширина нативного солнца (atan(0.12 / 2)).
+const packSunHalfWidth = 0.0599;
+
+// Покрытие, скрывающее нативное солнце за непрозрачным диском по его углам.
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // Угловые смещения от центра солнца, в радианах.
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. Прячем нативный биллборд солнца за формой, которую рисуем.
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. Рисуем замену: ромб |u| + |v| < 1 (в полуширинах).
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // Тёплая кромка сразу внутри края.
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+Та же структура с `packMoonHalfWidth = 0.0500` и `-bloxdSunDirection()` заменяет луну (см. S5).
+
+### S3. Библиотека форм
+
+Поменяйте маску — остальное из S2 остаётся. Расстояния — в нативных полуширинах (1.0 = полуширина нативного солнца), каждая маска возвращает 1 внутри и 0 снаружи, с растушёвкой.
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// Четырёхлучевая звезда: ромб, чьи лучи уходят дальше, чем его «талия».
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. Свечение и цвет
+
+Ореол стоит не больше, чем smoothstep по углу до солнца, а цвет может опираться на высоту солнца — для низкого, оранжевого солнца.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // широкий, мягкий
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // плотное ядро
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // Чем ближе солнце к горизонту, тем больше оранжевого.
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. Собственная луна
+
+Нативная луна — бледный квадратный биллборд (шириной 10% своей дистанции, `atan(0.10 / 2) = 0.05` полуширины), всегда напротив солнца. Скройте её тем же способом и нарисуйте серп — или полную луну с хэшированными «морями» и слабым ореолом.
+
+```wgsl
+// Стабильный вектор «вправо», перпендикулярный направлению.
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // полуширина нативной луны (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // луна напротив солнца
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // в полуширинах
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // Полный диск...
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ...минус диск, сдвинутый влево-вверх: серп.
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // Детали поверхности: дешёвые хэшированные «моря» из решётки шума.
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> Когда игра показывает оба тела на рассвете или в сумерках, солнце и луна стоят на противоположных сторонах неба, поэтому два диска покрытия никогда не конфликтуют. Покрытие скрывает звёзды, солнце **и** луну вместе — за диском размером с луну это ровно то, что нужно.
+
+### S6. Собственное звёздное небо
+
+Скройте звёздный куб движка полным покрытием и разбросайте собственные звёзды решёткой value-шума — то самое применение, которое предлагает сам заголовок («по ячейке сетки, разбрасывающей звёзды»). Октадрическая развёртка превращает каждое направление в адрес квадратной ячейки, поэтому звёзды остаются примерно круглыми и равномерными по всему небу.
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // звёздных ячеек вдоль ребра грани октаэдра
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // Полностью прячем звёздный куб движка за «покрытием».
+        bloxdSetCloudCover(1.0);
+
+        // Одна звезда-кандидат на ячейку октадрической сетки.
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 случайных канала
+        let present = select(0.0, 1.0, hash.x > 0.82);             // ~18% ячеек
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // позиция внутри ячейки
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // Мерцание и несколько ярких.
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+Комбинируйте с [ночным оформлением](guides/night.md) (гасите ландшафт, когда солнце за горизонтом) и луной из S5. В мирах со статичным солнцем `starOpacity` остаётся 0, и этот хук не делает ничего — что и есть корректное, безопасное поведение.
+
+### S7. Полоса рассвета и заката
+
+Покрытие не нужно — градиент у горизонта, управляемый азимутом и высотой солнца. Сам по себе читается хорошо и ложится под любую форму солнца.
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // солнце скользит по горизонту
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // этот пиксель смотрит на солнце
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // прижаться к горизонту
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### Ограничения и мелкий шрифт
+
+- **Сами нативные тела изменить нельзя.** Для них нет хука; единственный способ «изменить» солнце — скрыть-и-перерисовать. Всё, что пак показывает в небе, — часть цвета неба и наследует всё, написанное ниже.
+- **Туман лежит поверх вашей краски.** Движок рисует туман по небу *после* хука, затем звёзды, затем солнце и луну. Нарисованное солнце тает в дымке горизонта; нативный биллборд не таял (он рисовался поверх тумана). Нарисовать после тумана нельзя — выход хука всегда до тумана.
+- **Покрытие — всё или ничего на пиксель.** Оно гасит звёзды, солнце и луну на одну и ту же долю. Нельзя скрыть солнце, сохранив звёзды в том же пикселе; скрыть-и-перерисовать обязано перерисовать всё, что вы скрыли.
+- **Отражения показывают вашу краску, а не биллборды.** `bloxdSky(direction)` возвращает то же, что и `bloxdSkyLight`, — поэтому ваше нарисованное солнце *действительно* появляется в зеркальных отражениях воды, тогда как биллбордные солнце и луна движка там никогда не появлялись. Обычно это улучшение; просто имейте в виду.
+- **`sunOpacity` / `moonOpacity` / `starOpacity` — входы, а не управление.** Это настройки день/ночь игры; читайте их, чтобы ваша краска следовала игровому циклу.
+- **Миры со статичным солнцем:** `bloxdSunDirection()` — фиксированный вектор в мире по умолчанию; рецепты продолжают работать (солнце просто никогда не движется). В мирах без земного скайбокса хук неба вообще не запускается.
+- **Превью в UI** (браузер паков) не запускают небо; там `bloxdSky` возвращает один дневной цвет. Проверяйте небо в игре.
+- **Strict-режим здесь не при чём** — хуку неба не нужны guard'ы `#ifndef BLOXD_STRICT` (ни вершинной анимации, ни `discard`).
+
+### Заметки о производительности
+
+- Небо выполняет один фрагмент на пиксель неба за кадр: держите работу на пиксель в пределах пары десятков ALU-операций и 0–2 чтений текстуры. Каждый рецепт выше укладывается в этот бюджет.
+- `bloxdSetCloudCover` — запись в приватную переменную (засчитывается последний вызов на пиксель) — сама по себе ничего не стоит, но движок повторно выполняет небо в режиме покрытия, только когда небесное тело действительно на экране, так что код сокрытия работает там, где это важно.
+- Мерцание звёзд и дрейф облаков пересчитываются на каждый пиксель; выносите всё постоянное в рамках кадра (например, смещение ветра) в `let` и предпочитайте одно чтение `bloxdValueNoise2dLattice` нескольким хэшам.
+
+### См. также
+
+- [Солнце и луна](internals/sun-and-moon.md) — что рисует движок, размеры, непрозрачности, пайплайн покрытия
+- [Облака](recipes/clouds.md) — текстура облаков, облака на покрытии, тени на земле
+- [Хук неба](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [Ночные виды](guides/night.md) · [Реализм](guides/realism.md)
+
+
+---
+
 ## Рецепты вершин (только allow)
 > Целевой API: 5 · Статус: Verified (портировано на текущий API — рекомендуется перепроверка на устройстве)
 > Всё оборачивайте в `#ifndef BLOXD_STRICT`.
@@ -4407,6 +5241,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 Проекционные тени
 
+> **На текущих билдах пороговый срез можно пропустить**: `bloxdShadow()` напрямую даёт настоящий движковый фактор тени, следящий за солнцем (0–1, включая тени сущностей), — см. [Тени](guides/shadows.md). Рецепт ниже остаётся классикой «один маршрут для всех билдов» и стилизованным полутоновым видом.
+
 > **Перепроверка предпосылки (раздел 10)**: `l.skyLight` — не сырое воксельное значение (n/15), а значение после движковой «lift-кривой»
 > `y = 1-(1-x/(3-2x))³` (S-кривая, поднимающая тёмные места).
 > | Место | сырой воксель | поднятое (= l.skyLight) | pow( · , 5.0) |
@@ -4465,7 +5301,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > Жёсткость кромки — это `shSoft` (0.02 = жёстко / 0.08 = мягко). Темнота ядра — двухточечный сдвиг `0.09` (минимальный ambient) и `0.16` (рассеянный свет неба).
 > Чтобы приблизительно учесть удлинение теней на закате, добавьте `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` к порогу.
 > `sunDir` равен `bloxdSunDirection() / length(bloxdSunDirection())`. Чтобы сделать тени более синими, увеличьте значение канала B в `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` — это `bloxdSunDirection() / length(bloxdSunDirection())`). Для более синих теней поднимите B в `vec3f(0.72, 0.82, 1.05)`.
 
 
 ---
@@ -6554,6 +7389,33 @@ fn bloxdTexel(bloxdSpTextureId: u32, bloxdSpUv: vec2f, bloxdSpMipLevel: f32) -> 
 
 Для освещения ландшафта используются только два направленных источника света, созданных при запуске сцены. Их **направление и интенсивность остаются неизменными и днём, и ночью**. Иными словами, яркость ландшафта не зависит от времени суток; визуальное различие между днём и ночью определяется только скайбоксом и `bloxdSunDirection()`. Поэтому пакам, затемняющим ландшафт ночью, нужно самостоятельно оценивать время суток по `bloxdSunDirection()`, например с помощью техники `sunPresent` из руководства [«Создание ночного оформления»](guides/night.md).
 
+### Как движок их рисует (и почему паки вместо этого перерисовывают)
+
+Солнце, луна и звёзды **не имеют хуков** — «скайбоксы и солнце, луна и звёзды не используют хуки» — формулировка самого заголовка. Что рисует движок, если смотреть из небесного пайплайна рендерера:
+
+| Тело | Что это | Угловой размер |
+|---|---|---|
+| Солнце | биллборд-плоскость 1×1, развёрнутая к камере, растянутая до 12% своей дистанции, с текстурой `dayNight/sun.png` (8×8: белый квадрат с жёлтой кромкой) | `2 × atan(0.06)` ≈ **6.9°** в поперечнике |
+| Луна | та же конструкция на 10%, с `dayNight/moon.png` (8×8: бледный двухтоновый квадрат) | `2 × atan(0.05)` ≈ **5.7°** в поперечнике |
+| Звёзды | куб-карта яркости (`dayNight/stars_*.png`) на большом кубе, аддитивное смешивание | всё небо |
+
+Позиционирование — ровно `bloxdSunDirection()` для солнца и его отрицание для луны (вычислено из того же `inclination`/`azimuth`/`up` скайбокса либо из явного `sunPosition`, когда мир его задаёт), размещение на 80% дальнего плана камеры, туман игнорируется. Их непрозрачности приходят из настроек день/ночь игры — те же значения, которые ваш хук неба получает как `sky.sunOpacity` / `moonOpacity` / `starOpacity` (0, когда тело скрыто, иначе зажато в 0–1).
+
+Порядок отрисовки поверх вашего цвета неба, по комментарию `BloxdSkyIn`: **туман, затем звёзды цикла день/ночь, затем его солнце и луна**. Поэтому краска `bloxdSkyLight` всегда лежит *под* туманом игры, а биллборды — *над* ним — точная замена вынуждена мириться с затуманенным солнцем у горизонта.
+
+#### Пайплайн покрытия
+
+`bloxdSetCloudCover(cover)` — вызываемый только из хука неба — это мост между вашей краской и нативными телами. На каждый пиксель неба он записывает покрытие от 0 (чисто, дефолт) до 1 (полностью покрыто); засчитывается последний вызов. Движок затем рисует звёзды, солнце и луну *«по оставшейся чистой доле»* (`1 − cover`): покрытие 1 прячет все три за чем бы вы ни нарисовали — за облаками, горизонтом, планетой или солнцем-заменой из [Рецептов неба, солнца и луны](recipes/sky.md). Через `bloxdSky` вызов ничего не делает, и добраться до него может только хук неба.
+
+Два следствия, которые стоит знать:
+
+- **Покрытие — на пиксель, а не на тело.** Нельзя скрыть солнце, сохранив звёзды в том же пикселе; все три гаснут вместе.
+- **Биллборды не получают туман** (`applyFog` выключен, рисуются после прохода тумана), а ваша замена — получает. Нарисованное солнце растворяется в дымке горизонта там, где нативное оставалось бы резким.
+
+#### Собственный солнечный диск земного неба
+
+Отдельно от биллборда, рассеяние в стиле Preetham из `bloxdDefaultSkyLight` несёт маленький солнечный диск, запечённый в цвет неба (около 0.53° — размером с настоящее солнце, а не с биллборд), плюс rayleigh/mie-свечение вокруг направления солнца. Поскольку он — часть цвета, `bloxdSky(direction)` его **включает** (вместе со всем, что нарисует ваш хук), тогда как биллбордные солнце и луна, звёзды и туман исключены. Перезапись `colour`, начатая от `bloxdDefaultSkyLight(sky)`, его сохраняет; рисование с нуля — теряет.
+
 ### R-A. Лунный свет
 
 Добавляет рассеянное ламбертовское освещение с голубовато-белым оттенком и слабый блик, пока луна находится над горизонтом. В стандартных мирах с неподвижным солнцем `moonUp` равен 0, поэтому эффект не проявляется. **Лунный свет работает только в мирах, где реализован цикл дня и ночи.**
@@ -6573,10 +7435,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### См. также
+
+- [Рецепты неба, солнца и луны](recipes/sky.md) — скрыть-и-перерисовать нативные тела, формы, звёзды, закаты
+- [Рецепты облаков](recipes/clouds.md) — текстура облаков и облака на покрытии
+- [Хук неба](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---
