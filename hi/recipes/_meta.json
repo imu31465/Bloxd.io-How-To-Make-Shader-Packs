@@ -9,6 +9,8 @@
   "coordinates": "निर्देशांक",
   "animation": "समय और एनिमेशन",
   "liquids": "तरल",
+  "water": "पानी",
+  "ice": "बर्फ़",
   "clouds": "बादल",
   "sky": "आकाश, सूर्य और चंद्र",
   "vertices": "शीर्ष (केवल allow)",
