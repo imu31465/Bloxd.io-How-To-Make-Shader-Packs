@@ -1,0 +1,185 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Ta73,---
+title: 'Compilation errors'
+---
+
+# Compilation errors
+
+> Target API: 5 · Status: Verified
+
+Errors that pass static validation but fail as WGSL, or fail only in the browser's WGSL compiler (stage 2).
+
+## Hook signature mismatch
+
+> `bloxdTerrainVertex must be declared as: fn ...`
+
+- **Cause**: hook signature mismatch (argument/return types)
+- **Fix**: rewrite to the declaration shown in the message (parameter names are free; types must match exactly)
+- **Prevention**: start from the [hook comparison table](/en/api/hooks/)
+
+## Operator precedence
+
+> `mixing '*' and '^' requires parenthesis (only in ...)`
+
+- **Cause**: WGSL requires parentheses when mixing `^` `&` `|` `<<` `>>` with other operators
+- **Fix**: parenthesize the operands
+
+## Output variable declarations
+
+> `... can only be a function's parameter or return type, ...`
+
+- **Cause**: `var x: BloxdSurface;` — bare type-annotated declarations are rejected because header structs gain fields
+- **Fix**: `var out = bloxdDefaultSurface(s);` (or `var out = s;` in light hooks)
+- **Prevention**: always build outputs from `bloxdDefault*` ([conventions](/en/api/structures/#writing-conventions-recap))
+
+## Underscore assignment
+
+> `_ can only be the target of a phony assignment, as in _ = f();`
+
+- **Cause**: `let _ = f();` is invalid WGSL
+- **Fix**: write `_ = f();`
+
+## Scene-depth availability
+
+> `Lite: …reads scene depth on a page that didn't turn it on`
+
+- **Cause**: a depth-reading pack (`bloxdOpaqueBehind`) was active when the page was generated; depth availability is decided at page generation
+- **Fix**: reload the page with the pack active
+
+## dpdy sign looks inverted
+
+- **This is by design**: the analyzer auto-rewrites every `dpdy` / `dpdyCoarse` / `dpdyFine` call to `(-dpdy(...))` (screen-space y points down)
+- **Fix**: nothing — write `dpdy(h)` with the intent "how does h change going up" and the emitted code carries the flip ([Restrictions](/en/api/restrictions/#automatic-rewrites))
+- `dpdx` and `fwidth` are untouched
+
+## Pack disabled after joining a game
+
+> `Pack gets dropped on game join / the on-device check never finishes`
+
+- **Cause**: the on-device check failed, or hit the 60-second forced timeout (`skipped`) — common on low-spec devices and heavy worlds
+- **Check**: review type-guard leaks across the 8 variants ([Variant-specific problems](/en/troubleshooting/variants/))
+- **Fix**: reduce heavy vertex work and complex loops; see [Performance](/en/troubleshooting/performance/)
+
+## Related
+
+- [Validation errors](/en/troubleshooting/validation/) · [Engine Internals: WGSL Compilation](/en/internals/wgsl-compilation/) · [Restrictions](/en/api/restrictions/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Hook signature mismatch","id":"hook-signature-mismatch","depth":2},{"value":"Operator precedence","id":"operator-precedence","depth":2},{"value":"Output variable declarations","id":"output-variable-declarations","depth":2},{"value":"Underscore assignment","id":"underscore-assignment","depth":2},{"value":"Scene-depth availability","id":"scene-depth-availability","depth":2},{"value":"dpdy sign looks inverted","id":"dpdy-sign-looks-inverted","depth":2},{"value":"Pack disabled after joining a game","id":"pack-disabled-after-joining-a-game","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Compilation errors","filePath":"content/en/troubleshooting/compilation.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/compilation","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Compilation errors"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+36:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Ta73,---
+title: 'Compilation errors'
+---
+
+# Compilation errors
+
+> Target API: 5 · Status: Verified
+
+Errors that pass static validation but fail as WGSL, or fail only in the browser's WGSL compiler (stage 2).
+
+## Hook signature mismatch
+
+> `bloxdTerrainVertex must be declared as: fn ...`
+
+- **Cause**: hook signature mismatch (argument/return types)
+- **Fix**: rewrite to the declaration shown in the message (parameter names are free; types must match exactly)
+- **Prevention**: start from the [hook comparison table](/en/api/hooks/)
+
+## Operator precedence
+
+> `mixing '*' and '^' requires parenthesis (only in ...)`
+
+- **Cause**: WGSL requires parentheses when mixing `^` `&` `|` `<<` `>>` with other operators
+- **Fix**: parenthesize the operands
+
+## Output variable declarations
+
+> `... can only be a function's parameter or return type, ...`
+
+- **Cause**: `var x: BloxdSurface;` — bare type-annotated declarations are rejected because header structs gain fields
+- **Fix**: `var out = bloxdDefaultSurface(s);` (or `var out = s;` in light hooks)
+- **Prevention**: always build outputs from `bloxdDefault*` ([conventions](/en/api/structures/#writing-conventions-recap))
+
+## Underscore assignment
+
+> `_ can only be the target of a phony assignment, as in _ = f();`
+
+- **Cause**: `let _ = f();` is invalid WGSL
+- **Fix**: write `_ = f();`
+
+## Scene-depth availability
+
+> `Lite: …reads scene depth on a page that didn't turn it on`
+
+- **Cause**: a depth-reading pack (`bloxdOpaqueBehind`) was active when the page was generated; depth availability is decided at page generation
+- **Fix**: reload the page with the pack active
+
+## dpdy sign looks inverted
+
+- **This is by design**: the analyzer auto-rewrites every `dpdy` / `dpdyCoarse` / `dpdyFine` call to `(-dpdy(...))` (screen-space y points down)
+- **Fix**: nothing — write `dpdy(h)` with the intent "how does h change going up" and the emitted code carries the flip ([Restrictions](/en/api/restrictions/#automatic-rewrites))
+- `dpdx` and `fwidth` are untouched
+
+## Pack disabled after joining a game
+
+> `Pack gets dropped on game join / the on-device check never finishes`
+
+- **Cause**: the on-device check failed, or hit the 60-second forced timeout (`skipped`) — common on low-spec devices and heavy worlds
+- **Check**: review type-guard leaks across the 8 variants ([Variant-specific problems](/en/troubleshooting/variants/))
+- **Fix**: reduce heavy vertex work and complex loops; see [Performance](/en/troubleshooting/performance/)
+
+## Related
+
+- [Validation errors](/en/troubleshooting/validation/) · [Engine Internals: WGSL Compilation](/en/internals/wgsl-compilation/) · [Restrictions](/en/api/restrictions/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Compilation errors","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Errors that pass static validation but fail as WGSL, or fail only in the browser’s WGSL compiler (stage 2)."}],"\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35"]]}]
+13:["$","$L36",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@37"}]}]
+1c:true
+38:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+39:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","h2",null,{"id":"hook-signature-mismatch","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Hook signature mismatch",["$","$L38",null,{"id":"hook-signature-mismatch"}]]}]
+21:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTerrainVertex must be declared as: fn ..."}]}],"\n"]}]
+22:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": hook signature mismatch (argument/return types)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": rewrite to the declaration shown in the message (parameter names are free; types must match exactly)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": start from the ",["$","$L39",null,{"href":"/en/api/hooks/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"hook comparison table"}]]}],"\n"]}]
+23:["$","h2",null,{"id":"operator-precedence","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Operator precedence",["$","$L38",null,{"id":"operator-precedence"}]]}]
+24:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mixing '*' and '^' requires parenthesis (only in ...)"}]}],"\n"]}]
+25:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": WGSL requires parentheses when mixing ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"^"}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"&"}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"|"}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"<<"}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":">>"}]," with other operators"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": parenthesize the operands"]}],"\n"]}]
+26:["$","h2",null,{"id":"output-variable-declarations","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Output variable declarations",["$","$L38",null,{"id":"output-variable-declarations"}]]}]
+27:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"... can only be a function's parameter or return type, ..."}]}],"\n"]}]
+28:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var x: BloxdSurface;"}]," — bare type-annotated declarations are rejected because header structs gain fields"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var out = bloxdDefaultSurface(s);"}]," (or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var out = s;"}]," in light hooks)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": always build outputs from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdDefault*"}]," (",["$","$L39",null,{"href":"/en/api/structures/#writing-conventions-recap","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"conventions"}],")"]}],"\n"]}]
+29:["$","h2",null,{"id":"underscore-assignment","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Underscore assignment",["$","$L38",null,{"id":"underscore-assignment"}]]}]
+2a:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"_ can only be the target of a phony assignment, as in _ = f();"}]}],"\n"]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"let _ = f();"}]," is invalid WGSL"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": write ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"_ = f();"}]]}],"\n"]}]
+2c:["$","h2",null,{"id":"scene-depth-availability","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Scene-depth availability",["$","$L38",null,{"id":"scene-depth-availability"}]]}]
+2d:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Lite: …reads scene depth on a page that didn't turn it on"}]}],"\n"]}]
+2e:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": a depth-reading pack (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind"}],") was active when the page was generated; depth availability is decided at page generation"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": reload the page with the pack active"]}],"\n"]}]
+2f:["$","h2",null,{"id":"dpdy-sign-looks-inverted","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["dpdy sign looks inverted",["$","$L38",null,{"id":"dpdy-sign-looks-inverted"}]]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"This is by design"}],": the analyzer auto-rewrites every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdy"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdyCoarse"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdyFine"}]," call to ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(-dpdy(...))"}]," (screen-space y points down)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": nothing — write ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdy(h)"}]," with the intent “how does h change going up” and the emitted code carries the flip (",["$","$L39",null,{"href":"/en/api/restrictions/#automatic-rewrites","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Restrictions"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdx"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fwidth"}]," are untouched"]}],"\n"]}]
+31:["$","h2",null,{"id":"pack-disabled-after-joining-a-game","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Pack disabled after joining a game",["$","$L38",null,{"id":"pack-disabled-after-joining-a-game"}]]}]
+32:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Pack gets dropped on game join / the on-device check never finishes"}]}],"\n"]}]
+33:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": the on-device check failed, or hit the 60-second forced timeout (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skipped"}],") — common on low-spec devices and heavy worlds"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Check"}],": review type-guard leaks across the 8 variants (",["$","$L39",null,{"href":"/en/troubleshooting/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Variant-specific problems"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": reduce heavy vertex work and complex loops; see ",["$","$L39",null,{"href":"/en/troubleshooting/performance/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Performance"}]]}],"\n"]}]
+34:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L38",null,{"id":"related"}]]}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L39",null,{"href":"/en/troubleshooting/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Validation errors"}]," · ",["$","$L39",null,{"href":"/en/internals/wgsl-compilation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals: WGSL Compilation"}]," · ",["$","$L39",null,{"href":"/en/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Restrictions"}]]}],"\n"]}]
+37:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

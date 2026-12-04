@@ -12,10 +12,12 @@ Exemples de code orientés vers un objectif. Le versant « comment ça marche »
 | [Recettes de coordonnées](coordinates.md) | coordonnées monde/bloc, damiers, hachages, vecteurs de vue |
 | [Recettes d'animation](animation.md) | cycles jour, oscillation, aurore |
 | [Recettes de liquides](liquids.md) | ondulations, alpha, trouble sous-marin |
+| [Recettes d'eau](water.md) | le système de vagues en couches, reflets, scintillements, absorption par profondeur, écume de rivage |
+| [Recettes de glace](ice.md) | éclairage des faces de glace, reflets stables par texel, scintillement préservant l'AO, blanchiment |
 | [Recettes de nuages](clouds.md) | la texture de nuages, cumulus/cirrus, ombrage, dérive, ombres au sol |
 | [Recettes de ciel, soleil et lune](sky.md) | cacher-puis-repeindre les corps natifs, formes, halo, étoiles, couchants |
 | [Recettes de sommets (allow seul)](vertices.md) | balancement de l'herbe, vagues, terrain pulsant |
-| [Boîte à outils mathématiques](math.md) | smoothstep, ondes triangulaires, luma |
+| [Boîte à outils mathématiques](math.md) | hashs, bruit et son gradient analytique, cycles à enroulement sûr, écrêtage doux, luma |
 | [Recettes de réalisme](realism.md) | chaud×froid, specular, ACES, ombres projetées |
 | [Shaders de modèle](model-shaders.md) | v5 — objets tenus, skins, balancement des plantes |
 | [Effets d'enchantement](enchant-effects.md) | v5 — retirer, booster, recolorer le scintillement |

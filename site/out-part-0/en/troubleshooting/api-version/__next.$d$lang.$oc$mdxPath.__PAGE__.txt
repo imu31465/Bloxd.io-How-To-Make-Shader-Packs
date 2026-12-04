@@ -1,0 +1,166 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tb84,---
+title: 'API version errors'
+---
+
+# API version errors
+
+> Target API: 5 · Status: Verified (verbatim from the live i18n dictionary)
+
+Errors around `apiVersion`. The current game accepts **only `5`**.
+
+## Missing apiVersion
+
+> `pack.json needs "apiVersion": {{version}}.`
+
+- **Symptom**: this message right after load (`loadNoApiVersion`)
+- **Cause**: the `apiVersion` key is missing entirely
+- **Fix**: add `"apiVersion": 5` — a **number** (the string `"5"` fails)
+- **Prevention**: start from the [pack.json](/en/getting-started/manifest/) template
+
+## API version mismatch
+
+> `This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}.`
+
+- **Symptom**: `loadWrongApiVersion`
+- **Cause**: `apiVersion` exists but isn't 5 (a v1–v4 pack)
+- **Fix**: apply the matching migration ([Version History](/en/history/)):
+  - v4 → v5: [the v5 guide](/en/history/v5/) — mostly mechanical (flags · `bloxdLit()` · the `bloxdFragmentBlockPosition` caveat)
+  - v3 → v5: apply [v4](/en/history/v4/) first
+  - v2 or earlier → v5: step through v3 → v4 → v5
+- **Prevention**: after any API update, check [Compatibility](/en/api/compatibility/) and the matching migration guide
+
+## The string "5" is rejected
+
+- **Cause**: the loader compares `manifest.apiVersion !== 5` **strictly** (`===`); a JSON string `"5"` is not the number 5
+- **Fix**: `"apiVersion": 5` (unquoted)
+
+## A saved old pack silently stopped working
+
+- **Symptom**: a previously-working v1–v4 pack is unresponsive, with no exception
+- **Cause**: saved packs resolve to `{kind: "none", reason: "otherApiVersion"}` and become **silently inactive**
+- **Check**: the settings-tab status line: `This shader pack is for API version {{packVersion}}, so it won't run. Load a version {{version}} pack to replace it.`
+- **Fix**: load a migrated replacement from the same screen
+- **Prevention**: after API updates, re-release a bumped version and announce it ([Distribution](/en/getting-started/distribution/))
+
+## A migrated v4 pack fails validation
+
+The three typical patterns (full steps in the [v5 migration guide](/en/history/v5/)):
+
+| Validation message | Cause | Fix |
+|---|---|---|
+| `BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead.` | `#ifdef BLOXD_LIGHTING` usage | rewrite as `if (bloxdLit()) { ... } else { return bloxdDefaultLight(s, l); }` |
+| `bloxdBlockFlagRock isn't part of the shader pack API...` (reserved-name diagnostic) | leftover bit-constant references | use `surface.flags.rock` etc. (1:1 table in [Flags](/en/api/flags/)) |
+| `bloxdFragmentBlockPosition` missing | out of the documented header since v5 (still injected and accepted — see [Functions](/en/api/functions/)) | not an error to fix: it compiles; prefer `flags` / `bloxdWorldPosition()` in new code |
+
+## Related
+
+- [Compatibility](/en/api/compatibility/) · [Version History](/en/history/) · [pack.json](/en/getting-started/manifest/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Missing apiVersion","id":"missing-apiversion","depth":2},{"value":"API version mismatch","id":"api-version-mismatch","depth":2},{"value":"The string “5” is rejected","id":"the-string-5-is-rejected","depth":2},{"value":"A saved old pack silently stopped working","id":"a-saved-old-pack-silently-stopped-working","depth":2},{"value":"A migrated v4 pack fails validation","id":"a-migrated-v4-pack-fails-validation","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"API version errors","filePath":"content/en/troubleshooting/api-version.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/api-version","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"API version errors"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+31:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tb84,---
+title: 'API version errors'
+---
+
+# API version errors
+
+> Target API: 5 · Status: Verified (verbatim from the live i18n dictionary)
+
+Errors around `apiVersion`. The current game accepts **only `5`**.
+
+## Missing apiVersion
+
+> `pack.json needs "apiVersion": {{version}}.`
+
+- **Symptom**: this message right after load (`loadNoApiVersion`)
+- **Cause**: the `apiVersion` key is missing entirely
+- **Fix**: add `"apiVersion": 5` — a **number** (the string `"5"` fails)
+- **Prevention**: start from the [pack.json](/en/getting-started/manifest/) template
+
+## API version mismatch
+
+> `This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}.`
+
+- **Symptom**: `loadWrongApiVersion`
+- **Cause**: `apiVersion` exists but isn't 5 (a v1–v4 pack)
+- **Fix**: apply the matching migration ([Version History](/en/history/)):
+  - v4 → v5: [the v5 guide](/en/history/v5/) — mostly mechanical (flags · `bloxdLit()` · the `bloxdFragmentBlockPosition` caveat)
+  - v3 → v5: apply [v4](/en/history/v4/) first
+  - v2 or earlier → v5: step through v3 → v4 → v5
+- **Prevention**: after any API update, check [Compatibility](/en/api/compatibility/) and the matching migration guide
+
+## The string "5" is rejected
+
+- **Cause**: the loader compares `manifest.apiVersion !== 5` **strictly** (`===`); a JSON string `"5"` is not the number 5
+- **Fix**: `"apiVersion": 5` (unquoted)
+
+## A saved old pack silently stopped working
+
+- **Symptom**: a previously-working v1–v4 pack is unresponsive, with no exception
+- **Cause**: saved packs resolve to `{kind: "none", reason: "otherApiVersion"}` and become **silently inactive**
+- **Check**: the settings-tab status line: `This shader pack is for API version {{packVersion}}, so it won't run. Load a version {{version}} pack to replace it.`
+- **Fix**: load a migrated replacement from the same screen
+- **Prevention**: after API updates, re-release a bumped version and announce it ([Distribution](/en/getting-started/distribution/))
+
+## A migrated v4 pack fails validation
+
+The three typical patterns (full steps in the [v5 migration guide](/en/history/v5/)):
+
+| Validation message | Cause | Fix |
+|---|---|---|
+| `BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead.` | `#ifdef BLOXD_LIGHTING` usage | rewrite as `if (bloxdLit()) { ... } else { return bloxdDefaultLight(s, l); }` |
+| `bloxdBlockFlagRock isn't part of the shader pack API...` (reserved-name diagnostic) | leftover bit-constant references | use `surface.flags.rock` etc. (1:1 table in [Flags](/en/api/flags/)) |
+| `bloxdFragmentBlockPosition` missing | out of the documented header since v5 (still injected and accepted — see [Functions](/en/api/functions/)) | not an error to fix: it compiles; prefer `flags` / `bloxdWorldPosition()` in new code |
+
+## Related
+
+- [Compatibility](/en/api/compatibility/) · [Version History](/en/history/) · [pack.json](/en/getting-started/manifest/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["API version errors","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n","$L20","\n"]}],"\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L2e","\n","$L2f","\n","$L30"]]}]
+13:["$","$L31",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@32"}]}]
+1c:true
+33:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+34:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified (verbatim from the live i18n dictionary)"}]
+21:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Errors around ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion"}],". The current game accepts ",["$","strong",null,{"children":["only ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"5"}]]}],"."]}]
+22:["$","h2",null,{"id":"missing-apiversion","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Missing apiVersion",["$","$L33",null,{"id":"missing-apiversion"}]]}]
+23:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json needs \"apiVersion\": {{version}}."}]}],"\n"]}]
+24:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Symptom"}],": this message right after load (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"loadNoApiVersion"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion"}]," key is missing entirely"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": add ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\"apiVersion\": 5"}]," — a ",["$","strong",null,{"children":"number"}]," (the string ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\"5\""}]," fails)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": start from the ",["$","$L34",null,{"href":"/en/getting-started/manifest/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"pack.json"}]," template"]}],"\n"]}]
+25:["$","h2",null,{"id":"api-version-mismatch","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["API version mismatch",["$","$L33",null,{"id":"api-version-mismatch"}]]}]
+26:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"This pack is shader pack API version {{packVersion}}. Bloxd supports version {{version}}."}]}],"\n"]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Symptom"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"loadWrongApiVersion"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion"}]," exists but isn’t 5 (a v1–v4 pack)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": apply the matching migration (",["$","$L34",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}],"):\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["v4 → v5: ",["$","$L34",null,{"href":"/en/history/v5/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"the v5 guide"}]," — mostly mechanical (flags · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLit()"}]," · the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdFragmentBlockPosition"}]," caveat)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["v3 → v5: apply ",["$","$L34",null,{"href":"/en/history/v4/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"v4"}]," first"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"v2 or earlier → v5: step through v3 → v4 → v5"}],"\n"]}],"\n"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": after any API update, check ",["$","$L34",null,{"href":"/en/api/compatibility/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Compatibility"}]," and the matching migration guide"]}],"\n"]}]
+28:["$","h2",null,{"id":"the-string-5-is-rejected","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The string “5” is rejected",["$","$L33",null,{"id":"the-string-5-is-rejected"}]]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": the loader compares ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"manifest.apiVersion !== 5"}]," ",["$","strong",null,{"children":"strictly"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"==="}],"); a JSON string ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\"5\""}]," is not the number 5"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"\"apiVersion\": 5"}]," (unquoted)"]}],"\n"]}]
+2a:["$","h2",null,{"id":"a-saved-old-pack-silently-stopped-working","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["A saved old pack silently stopped working",["$","$L33",null,{"id":"a-saved-old-pack-silently-stopped-working"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Symptom"}],": a previously-working v1–v4 pack is unresponsive, with no exception"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": saved packs resolve to ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"{kind: \"none\", reason: \"otherApiVersion\"}"}]," and become ",["$","strong",null,{"children":"silently inactive"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Check"}],": the settings-tab status line: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"This shader pack is for API version {{packVersion}}, so it won't run. Load a version {{version}} pack to replace it."}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": load a migrated replacement from the same screen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": after API updates, re-release a bumped version and announce it (",["$","$L34",null,{"href":"/en/getting-started/distribution/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Distribution"}],")"]}],"\n"]}]
+2c:["$","h2",null,{"id":"a-migrated-v4-pack-fails-validation","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["A migrated v4 pack fails validation",["$","$L33",null,{"id":"a-migrated-v4-pack-fails-validation"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The three typical patterns (full steps in the ",["$","$L34",null,{"href":"/en/history/v5/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"v5 migration guide"}],"):"]}]
+2e:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Validation message","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Cause","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Fix","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," usage"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["rewrite as ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"if (bloxdLit()) { ... } else { return bloxdDefaultLight(s, l); }"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdBlockFlagRock isn't part of the shader pack API..."}]," (reserved-name diagnostic)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"leftover bit-constant references","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["use ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.flags.rock"}]," etc. (1:1 table in ",["$","$L34",null,{"href":"/en/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdFragmentBlockPosition"}]," missing"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["out of the documented header since v5 (still injected and accepted — see ",["$","$L34",null,{"href":"/en/api/functions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Functions"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["not an error to fix: it compiles; prefer ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldPosition()"}]," in new code"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+2f:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L33",null,{"id":"related"}]]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L34",null,{"href":"/en/api/compatibility/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Compatibility"}]," · ",["$","$L34",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]," · ",["$","$L34",null,{"href":"/en/getting-started/manifest/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"pack.json"}]]}],"\n"]}]
+32:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

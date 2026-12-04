@@ -1,0 +1,182 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tc24,---
+title: 'Varianten-spezifische Probleme'
+---
+
+# Varianten-spezifische Probleme
+
+> Ziel-API: 5 · Status: Verified
+
+Probleme, die nur in einem Teil der 8 Varianten (`strict|allow` × `terrain|liquid|model|sky`) auftreten. v5 entfernte die Beleuchtungs-Achse (das alte `BLOXD_LIGHTING`), und der Loader validiert beim Laden **alle 8 Varianten auf einmal**.
+
+## Verhalten im strict- und allow-Modus
+
+- **Ursache**: ein ungeschützter Vertex-Hook oder ein erreichbares `discard`; strict-Spiele verbieten beides, und ein Verstoß = **Auto-Deaktivierung des ganzen Pakets** (`shaderPack:offInStrict`)
+- **Prüfen**: der Loader-Bildschirm zeigt `<hook> moves terrain, which strict games prevent.` / `discard makes terrain see-through, which strict games prevent.`
+- **Fix**: Vertex-Hooks und `discard` in `#ifndef BLOXD_STRICT` einpacken
+- **Vorbeugen**: Vertex-Hooks immer von der geschützten Vorlage ausgehend starten ([Varianten](/de/getting-started/variants/))
+
+## Das Feld `alpha` ist in dieser Variante nicht verfügbar
+
+> `.alpha is undefined`
+
+- **Ursache**: `alpha` existiert nur hinter `#ifdef BLOXD_ALPHA` (alle Liquid + nicht-strict Terrain/Model)
+- **Fix**: Alpha-berührenden Code in `#ifdef BLOXD_ALPHA` einpacken ([Präprozessor](/de/api/preprocessor/#makro--varianten-matrix))
+
+## Vertex-Hooks benötigen den allow-Modus
+
+> `BloxdVertex only exists when BLOXD_STRICT isn't defined`
+
+- **Ursache**: strict-Varianten haben überhaupt keine Vertex-Hooks, also auch kein `BloxdVertex`; der Vertex-Code ist aus strict-Varianten erreichbar
+- **Fix**: den Vertex-Hook schützen
+
+## bloxdOpaqueBehind scheitert nur in manchen Varianten
+
+- **Ursache**: `BLOXD_SCENE_DEPTH` ist nur in allen Liquid-Varianten definiert
+- **Fix**: `#ifdef BLOXD_SCENE_DEPTH` ([Validierungsfehler](/de/troubleshooting/validation/))
+
+## Wasser ignoriert das Paket (Liquid)
+
+- **Symptom**: Terrain-Hooks geschrieben, Wasser unverändert
+- **Ursache**: **in v5 läuft, wenn ein Paket keinen Liquid-Hook definiert, auch kein Terrain-Hook auf Wasser** (das Vor-v4-Verhalten „Liquid fällt auf Terrain zurück“ ist weg)
+- **Fix**: Liquid-Hooks schreiben ([Hook-Aufteilung](/de/api/hooks/#was-jedes-programm-zeichnet))
+
+## Modelle (Entities, Block-Modelle) unbeeinflusst
+
+- **Ursache**: vor v5 außerhalb des Umfangs; erfordert jetzt `bloxdModel*`-Hooks
+- **Fix**: `bloxdModelSurface` / `bloxdModelLight` definieren ([Modelle-Leitfaden](/de/guides/models/))
+
+## Zur 8-Varianten-Validierung
+
+Der Loader validiert beim Laden **alle 8 Varianten auf einmal** (die Beleuchtungs-Achse wird nicht mehr separat kompiliert). Selbst wenn ein Spiel nur manche Bedingungen nutzt, müssen vertriebene Pakete alle acht vorhersehen.
+
+| Variante | Definierte Makros |
+|---|---|
+| `allow.terrain` | `BLOXD_ALPHA` |
+| `allow.liquid` | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
+| `allow.model` | `BLOXD_ALPHA` |
+| `strict.terrain` | — |
+| `strict.liquid` | `BLOXD_SCENE_DEPTH` |
+| `strict.model` | — |
+
+## Verwandte Seiten
+
+- [Varianten](/de/getting-started/variants/) · [Präprozessor](/de/api/preprocessor/) · [Policy](/de/internals/policy/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Verhalten im strict- und allow-Modus","id":"verhalten-im-strict--und-allow-modus","depth":2},{"value":[["$","$3",".0",{"children":["Das Feld ",["$","code",".1",{"className":"nextra-code","dir":"ltr","children":"alpha"}]," ist in dieser Variante nicht verfügbar"]}]],"id":"das-feld-alpha-ist-in-dieser-variante-nicht-verfügbar","depth":2},{"value":"Vertex-Hooks benötigen den allow-Modus","id":"vertex-hooks-benötigen-den-allow-modus","depth":2},{"value":"bloxdOpaqueBehind scheitert nur in manchen Varianten","id":"bloxdopaquebehind-scheitert-nur-in-manchen-varianten","depth":2},{"value":"Wasser ignoriert das Paket (Liquid)","id":"wasser-ignoriert-das-paket-liquid","depth":2},{"value":"Modelle (Entities, Block-Modelle) unbeeinflusst","id":"modelle-entities-block-modelle-unbeeinflusst","depth":2},{"value":"Zur 8-Varianten-Validierung","id":"zur-8-varianten-validierung","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Varianten-spezifische Probleme","filePath":"content/de/troubleshooting/variants.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/variants","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Varianten-spezifische Probleme"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+35:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tc24,---
+title: 'Varianten-spezifische Probleme'
+---
+
+# Varianten-spezifische Probleme
+
+> Ziel-API: 5 · Status: Verified
+
+Probleme, die nur in einem Teil der 8 Varianten (`strict|allow` × `terrain|liquid|model|sky`) auftreten. v5 entfernte die Beleuchtungs-Achse (das alte `BLOXD_LIGHTING`), und der Loader validiert beim Laden **alle 8 Varianten auf einmal**.
+
+## Verhalten im strict- und allow-Modus
+
+- **Ursache**: ein ungeschützter Vertex-Hook oder ein erreichbares `discard`; strict-Spiele verbieten beides, und ein Verstoß = **Auto-Deaktivierung des ganzen Pakets** (`shaderPack:offInStrict`)
+- **Prüfen**: der Loader-Bildschirm zeigt `<hook> moves terrain, which strict games prevent.` / `discard makes terrain see-through, which strict games prevent.`
+- **Fix**: Vertex-Hooks und `discard` in `#ifndef BLOXD_STRICT` einpacken
+- **Vorbeugen**: Vertex-Hooks immer von der geschützten Vorlage ausgehend starten ([Varianten](/de/getting-started/variants/))
+
+## Das Feld `alpha` ist in dieser Variante nicht verfügbar
+
+> `.alpha is undefined`
+
+- **Ursache**: `alpha` existiert nur hinter `#ifdef BLOXD_ALPHA` (alle Liquid + nicht-strict Terrain/Model)
+- **Fix**: Alpha-berührenden Code in `#ifdef BLOXD_ALPHA` einpacken ([Präprozessor](/de/api/preprocessor/#makro--varianten-matrix))
+
+## Vertex-Hooks benötigen den allow-Modus
+
+> `BloxdVertex only exists when BLOXD_STRICT isn't defined`
+
+- **Ursache**: strict-Varianten haben überhaupt keine Vertex-Hooks, also auch kein `BloxdVertex`; der Vertex-Code ist aus strict-Varianten erreichbar
+- **Fix**: den Vertex-Hook schützen
+
+## bloxdOpaqueBehind scheitert nur in manchen Varianten
+
+- **Ursache**: `BLOXD_SCENE_DEPTH` ist nur in allen Liquid-Varianten definiert
+- **Fix**: `#ifdef BLOXD_SCENE_DEPTH` ([Validierungsfehler](/de/troubleshooting/validation/))
+
+## Wasser ignoriert das Paket (Liquid)
+
+- **Symptom**: Terrain-Hooks geschrieben, Wasser unverändert
+- **Ursache**: **in v5 läuft, wenn ein Paket keinen Liquid-Hook definiert, auch kein Terrain-Hook auf Wasser** (das Vor-v4-Verhalten „Liquid fällt auf Terrain zurück“ ist weg)
+- **Fix**: Liquid-Hooks schreiben ([Hook-Aufteilung](/de/api/hooks/#was-jedes-programm-zeichnet))
+
+## Modelle (Entities, Block-Modelle) unbeeinflusst
+
+- **Ursache**: vor v5 außerhalb des Umfangs; erfordert jetzt `bloxdModel*`-Hooks
+- **Fix**: `bloxdModelSurface` / `bloxdModelLight` definieren ([Modelle-Leitfaden](/de/guides/models/))
+
+## Zur 8-Varianten-Validierung
+
+Der Loader validiert beim Laden **alle 8 Varianten auf einmal** (die Beleuchtungs-Achse wird nicht mehr separat kompiliert). Selbst wenn ein Spiel nur manche Bedingungen nutzt, müssen vertriebene Pakete alle acht vorhersehen.
+
+| Variante | Definierte Makros |
+|---|---|
+| `allow.terrain` | `BLOXD_ALPHA` |
+| `allow.liquid` | `BLOXD_ALPHA` · `BLOXD_SCENE_DEPTH` |
+| `allow.model` | `BLOXD_ALPHA` |
+| `strict.terrain` | — |
+| `strict.liquid` | `BLOXD_SCENE_DEPTH` |
+| `strict.model` | — |
+
+## Verwandte Seiten
+
+- [Varianten](/de/getting-started/variants/) · [Präprozessor](/de/api/preprocessor/) · [Policy](/de/internals/policy/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Varianten-spezifische Probleme","$undefined"]}],"\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L32","\n","$L33","\n","$L34"]]}]
+13:["$","$L35",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@36"}]}]
+1c:true
+37:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+38:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified"}],"\n"]}]
+21:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Probleme, die nur in einem Teil der 8 Varianten (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"strict|allow"}]," × ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"terrain|liquid|model|sky"}],") auftreten. v5 entfernte die Beleuchtungs-Achse (das alte ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_LIGHTING"}],"), und der Loader validiert beim Laden ",["$","strong",null,{"children":"alle 8 Varianten auf einmal"}],"."]}]
+22:["$","h2",null,{"id":"verhalten-im-strict--und-allow-modus","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verhalten im strict- und allow-Modus",["$","$L37",null,{"id":"verhalten-im-strict--und-allow-modus"}]]}]
+23:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ein ungeschützter Vertex-Hook oder ein erreichbares ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}],"; strict-Spiele verbieten beides, und ein Verstoß = ",["$","strong",null,{"children":"Auto-Deaktivierung des ganzen Pakets"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shaderPack:offInStrict"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prüfen"}],": der Loader-Bildschirm zeigt ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"<hook> moves terrain, which strict games prevent."}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard makes terrain see-through, which strict games prevent."}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Vertex-Hooks und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}]," in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifndef BLOXD_STRICT"}]," einpacken"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vorbeugen"}],": Vertex-Hooks immer von der geschützten Vorlage ausgehend starten (",["$","$L38",null,{"href":"/de/getting-started/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten"}],")"]}],"\n"]}]
+24:["$","h2",null,{"id":"das-feld-alpha-ist-in-dieser-variante-nicht-verfügbar","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":[["Das Feld ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"alpha"}]," ist in dieser Variante nicht verfügbar"],["$","$L37",null,{"id":"das-feld-alpha-ist-in-dieser-variante-nicht-verfügbar"}]]}]
+25:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":".alpha is undefined"}]}],"\n"]}]
+26:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"alpha"}]," existiert nur hinter ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_ALPHA"}]," (alle Liquid + nicht-strict Terrain/Model)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Alpha-berührenden Code in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_ALPHA"}]," einpacken (",["$","$L38",null,{"href":"/de/api/preprocessor/#makro--varianten-matrix","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Präprozessor"}],")"]}],"\n"]}]
+27:["$","h2",null,{"id":"vertex-hooks-benötigen-den-allow-modus","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Vertex-Hooks benötigen den allow-Modus",["$","$L37",null,{"id":"vertex-hooks-benötigen-den-allow-modus"}]]}]
+28:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdVertex only exists when BLOXD_STRICT isn't defined"}]}],"\n"]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": strict-Varianten haben überhaupt keine Vertex-Hooks, also auch kein ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdVertex"}],"; der Vertex-Code ist aus strict-Varianten erreichbar"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": den Vertex-Hook schützen"]}],"\n"]}]
+2a:["$","h2",null,{"id":"bloxdopaquebehind-scheitert-nur-in-manchen-varianten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["bloxdOpaqueBehind scheitert nur in manchen Varianten",["$","$L37",null,{"id":"bloxdopaquebehind-scheitert-nur-in-manchen-varianten"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}]," ist nur in allen Liquid-Varianten definiert"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_SCENE_DEPTH"}]," (",["$","$L38",null,{"href":"/de/troubleshooting/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Validierungsfehler"}],")"]}],"\n"]}]
+2c:["$","h2",null,{"id":"wasser-ignoriert-das-paket-liquid","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Wasser ignoriert das Paket (Liquid)",["$","$L37",null,{"id":"wasser-ignoriert-das-paket-liquid"}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Symptom"}],": Terrain-Hooks geschrieben, Wasser unverändert"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ",["$","strong",null,{"children":"in v5 läuft, wenn ein Paket keinen Liquid-Hook definiert, auch kein Terrain-Hook auf Wasser"}]," (das Vor-v4-Verhalten „Liquid fällt auf Terrain zurück“ ist weg)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Liquid-Hooks schreiben (",["$","$L38",null,{"href":"/de/api/hooks/#was-jedes-programm-zeichnet","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Hook-Aufteilung"}],")"]}],"\n"]}]
+2e:["$","h2",null,{"id":"modelle-entities-block-modelle-unbeeinflusst","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Modelle (Entities, Block-Modelle) unbeeinflusst",["$","$L37",null,{"id":"modelle-entities-block-modelle-unbeeinflusst"}]]}]
+2f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": vor v5 außerhalb des Umfangs; erfordert jetzt ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModel*"}],"-Hooks"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModelSurface"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModelLight"}]," definieren (",["$","$L38",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modelle-Leitfaden"}],")"]}],"\n"]}]
+30:["$","h2",null,{"id":"zur-8-varianten-validierung","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Zur 8-Varianten-Validierung",["$","$L37",null,{"id":"zur-8-varianten-validierung"}]]}]
+31:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Der Loader validiert beim Laden ",["$","strong",null,{"children":"alle 8 Varianten auf einmal"}]," (die Beleuchtungs-Achse wird nicht mehr separat kompiliert). Selbst wenn ein Spiel nur manche Bedingungen nutzt, müssen vertriebene Pakete alle acht vorhersehen."]}]
+32:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Variante","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Definierte Makros","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"allow.terrain"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"allow.liquid"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"allow.model"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"strict.terrain"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"—","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"strict.liquid"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"strict.model"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"—","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+33:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L37",null,{"id":"verwandte-seiten"}]]}]
+34:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L38",null,{"href":"/de/getting-started/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten"}]," · ",["$","$L38",null,{"href":"/de/api/preprocessor/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Präprozessor"}]," · ",["$","$L38",null,{"href":"/de/internals/policy/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Policy"}]]}],"\n"]}]
+36:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

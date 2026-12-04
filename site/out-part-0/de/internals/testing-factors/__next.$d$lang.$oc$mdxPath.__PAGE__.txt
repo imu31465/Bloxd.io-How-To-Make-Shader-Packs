@@ -1,0 +1,65 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T714,---
+title: 'Was paket-sichtbare Werte verändert'
+---
+
+# Was paket-sichtbare Werte verändert
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Dasselbe Paket rendert je nach **Welt und Spieler-Einstellungen** anders. Vor Verteilung mindestens diese 3 Umgebungen prüfen:
+
+1. **Normalwelt** (Default-Skybox, keine Overrides) — bloxdSunDirection() ≈ `(−0.56, 0.81, −0.18)`, Standardfarben
+2. **Space-Skybox-Welt** — bloxdSunDirection() = 0. Der `sunPresent`-Zweig-Look
+3. **Custom-Welt mit `visionMinLightColour` / `skyLightColourOverride`** — gehobene Dunkelheiten und Farben
+
+Haupt-Varianzquellen: `lightingOverride` (Zwangslicht) / `skyLightColourOverride`, `ambientLightColourOverride` (Hex-Tausch) / `visionMinLightColour` („dunkelste sichtbare Farbe". Als Komponenten-Maximum gegen sowohl `uSkyLightColour` als auch `uAmbientLightColour` implementiert; Night Vision nutzt es — „stockdunkle Höhlen"-Pakete werden nicht so dunkel wie gedacht, und die Himmelsfarbe selbst wird angehoben) / `heldLightColourOverride`, `Range`, `ConeAngle` / `fogChunkDistanceOverride`, `fogColourOverride`, `fogOnSkybox` / `skyBox` (bloxdSunDirection()-Präsenz). `uSkyLightColour`-Standard = (1,1,1) weiß, `uAmbientLightColour`-Standard = (0.25,0.25,0.30). `l.ambient`-Szenenseite = Grafik-Einstellung „Ambient Lighting Intensity" (Standard 0.5). `(1.0 - l.fogAlpha)` folgt Spieler-Fog/Chunk-Distanz-Einstellungen. Auch `cameraTint` (RGBA-Tönung über den ganzen Bildschirm) und `proximityFadeDistance` / `proximityFadeMinOpacity` (Kamera-Nähe-Fade für Entities) sind Welt-Einstellungs-Varianzfaktoren — `cameraTint` ist insbesondere ein Final-Pass, der **über** die Paket-Ausgabe komponiert wird. Vieles davon lässt sich auch per Script-API (`serverOption`) setzen und während des Spiels aktualisieren.13:T714,---
+title: 'Was paket-sichtbare Werte verändert'
+---
+
+# Was paket-sichtbare Werte verändert
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Dasselbe Paket rendert je nach **Welt und Spieler-Einstellungen** anders. Vor Verteilung mindestens diese 3 Umgebungen prüfen:
+
+1. **Normalwelt** (Default-Skybox, keine Overrides) — bloxdSunDirection() ≈ `(−0.56, 0.81, −0.18)`, Standardfarben
+2. **Space-Skybox-Welt** — bloxdSunDirection() = 0. Der `sunPresent`-Zweig-Look
+3. **Custom-Welt mit `visionMinLightColour` / `skyLightColourOverride`** — gehobene Dunkelheiten und Farben
+
+Haupt-Varianzquellen: `lightingOverride` (Zwangslicht) / `skyLightColourOverride`, `ambientLightColourOverride` (Hex-Tausch) / `visionMinLightColour` („dunkelste sichtbare Farbe". Als Komponenten-Maximum gegen sowohl `uSkyLightColour` als auch `uAmbientLightColour` implementiert; Night Vision nutzt es — „stockdunkle Höhlen"-Pakete werden nicht so dunkel wie gedacht, und die Himmelsfarbe selbst wird angehoben) / `heldLightColourOverride`, `Range`, `ConeAngle` / `fogChunkDistanceOverride`, `fogColourOverride`, `fogOnSkybox` / `skyBox` (bloxdSunDirection()-Präsenz). `uSkyLightColour`-Standard = (1,1,1) weiß, `uAmbientLightColour`-Standard = (0.25,0.25,0.30). `l.ambient`-Szenenseite = Grafik-Einstellung „Ambient Lighting Intensity" (Standard 0.5). `(1.0 - l.fogAlpha)` folgt Spieler-Fog/Chunk-Distanz-Einstellungen. Auch `cameraTint` (RGBA-Tönung über den ganzen Bildschirm) und `proximityFadeDistance` / `proximityFadeMinOpacity` (Kamera-Nähe-Fade für Entities) sind Welt-Einstellungs-Varianzfaktoren — `cameraTint` ist insbesondere ein Final-Pass, der **über** die Paket-Ausgabe komponiert wird. Vieles davon lässt sich auch per Script-API (`serverOption`) setzen und während des Spiels aktualisieren.9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Was paket-sichtbare Werte verändert","filePath":"content/de/internals/testing-factors.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"internals/testing-factors","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Was paket-sichtbare Werte verändert"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+22:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Was paket-sichtbare Werte verändert","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Typ: technische Referenz"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Dasselbe Paket rendert je nach ",["$","strong",null,{"children":"Welt und Spieler-Einstellungen"}]," anders. Vor Verteilung mindestens diese 3 Umgebungen prüfen:"]}],"\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Normalwelt"}]," (Default-Skybox, keine Overrides) — bloxdSunDirection() ≈ ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(−0.56, 0.81, −0.18)"}],", Standardfarben"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Space-Skybox-Welt"}]," — bloxdSunDirection() = 0. Der ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sunPresent"}],"-Zweig-Look"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["Custom-Welt mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"visionMinLightColour"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLightColourOverride"}]]}]," — gehobene Dunkelheiten und Farben"]}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Haupt-Varianzquellen: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"lightingOverride"}]," (Zwangslicht) / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLightColourOverride"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ambientLightColourOverride"}]," (Hex-Tausch) / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"visionMinLightColour"}]," („dunkelste sichtbare Farbe”. Als Komponenten-Maximum gegen sowohl ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"uSkyLightColour"}]," als auch ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"uAmbientLightColour"}]," implementiert; Night Vision nutzt es — „stockdunkle Höhlen”-Pakete werden nicht so dunkel wie gedacht, und die Himmelsfarbe selbst wird angehoben) / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLightColourOverride"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Range"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ConeAngle"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fogChunkDistanceOverride"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fogColourOverride"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fogOnSkybox"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyBox"}]," (bloxdSunDirection()-Präsenz). ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"uSkyLightColour"}],"-Standard = (1,1,1) weiß, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"uAmbientLightColour"}],"-Standard = (0.25,0.25,0.30). ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.ambient"}],"-Szenenseite = Grafik-Einstellung „Ambient Lighting Intensity” (Standard 0.5). ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(1.0 - l.fogAlpha)"}]," folgt Spieler-Fog/Chunk-Distanz-Einstellungen. Auch ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"cameraTint"}]," (RGBA-Tönung über den ganzen Bildschirm) und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"proximityFadeDistance"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"proximityFadeMinOpacity"}]," (Kamera-Nähe-Fade für Entities) sind Welt-Einstellungs-Varianzfaktoren — ","$L1f"," ist insbesondere ein Final-Pass, der ","$L20"," die Paket-Ausgabe komponiert wird. Vieles davon lässt sich auch per Script-API (","$L21",") setzen und während des Spiels aktualisieren."]}]]
+15:["$","$L22",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@23"}]}]
+1e:true
+8:300
+1f:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"cameraTint"}]
+20:["$","strong",null,{"children":"über"}]
+21:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"serverOption"}]
+23:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

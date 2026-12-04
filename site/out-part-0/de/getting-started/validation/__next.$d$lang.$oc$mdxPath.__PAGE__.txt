@@ -1,0 +1,92 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T648,---
+title: 'Validierung'
+---
+
+# Validierung
+
+> Ziel-API: 5 · Status: Verified
+
+## Die 3-stufige Ladeprüfung
+
+1. **Loader-Limits** — Größe, Form, Manifest-Gültigkeit (siehe [Pack-Struktur](/de/getting-started/pack-structure/))
+2. **Statische Validierung (Analyzer)** — Syntax, Typen, reservierte Namen, strict-Vertrag, über alle 8 Varianten
+3. **Echte WebGPU-Kompilierung im Browser** — das Typ-Prüfen der statischen Validierung ist unvollständig, manche Fehler tauchen daher erst hier auf
+
+Zum Lesen der einzelnen Fehler siehe [Fehlerbehebung](/de/troubleshooting/) (nach Symptom gegliedert).
+
+## Ablauf
+
+1. Die Zip oder den Ordner aus Einstellungen → Shader Pack laden
+2. Status prüfen: „Ready. Reload the page to use it.“ direkt nach der Auswahl; **nach einem Seiten-Reload** bedeutet „Ready to use“ Erfolg
+3. Bei „Saved, but it won't run until you fix these errors...“ die aufgelisteten Fehler beheben (Datei:Zeile + Variante) und neu laden
+4. Zuerst in einem permissiven Spiel testen, dann in einem strict-Modus-Spiel (die meisten Spiele). Vertex-Animation funktioniert nur in allow-Spielen
+5. Ein Paket zu ersetzen lädt vom selben Bildschirm neu; Änderungen brauchen einen Seiten-Reload
+6. Mit Remove Pack entfernen. Nach Spiel-Updates revalidieren gespeicherte Pakete beim Seitenladen automatisch (Header-/Registry-Änderungen markieren sie als „muss erneut geprüft werden“)
+
+## Testcheckliste auf dem Gerät
+
+Siehe den [Test-Leitfaden](/de/guides/testing/) für die vollständige Checkliste und die komplette Liste der Faktoren, die verändern, was ein Paket sieht.13:T648,---
+title: 'Validierung'
+---
+
+# Validierung
+
+> Ziel-API: 5 · Status: Verified
+
+## Die 3-stufige Ladeprüfung
+
+1. **Loader-Limits** — Größe, Form, Manifest-Gültigkeit (siehe [Pack-Struktur](/de/getting-started/pack-structure/))
+2. **Statische Validierung (Analyzer)** — Syntax, Typen, reservierte Namen, strict-Vertrag, über alle 8 Varianten
+3. **Echte WebGPU-Kompilierung im Browser** — das Typ-Prüfen der statischen Validierung ist unvollständig, manche Fehler tauchen daher erst hier auf
+
+Zum Lesen der einzelnen Fehler siehe [Fehlerbehebung](/de/troubleshooting/) (nach Symptom gegliedert).
+
+## Ablauf
+
+1. Die Zip oder den Ordner aus Einstellungen → Shader Pack laden
+2. Status prüfen: „Ready. Reload the page to use it.“ direkt nach der Auswahl; **nach einem Seiten-Reload** bedeutet „Ready to use“ Erfolg
+3. Bei „Saved, but it won't run until you fix these errors...“ die aufgelisteten Fehler beheben (Datei:Zeile + Variante) und neu laden
+4. Zuerst in einem permissiven Spiel testen, dann in einem strict-Modus-Spiel (die meisten Spiele). Vertex-Animation funktioniert nur in allow-Spielen
+5. Ein Paket zu ersetzen lädt vom selben Bildschirm neu; Änderungen brauchen einen Seiten-Reload
+6. Mit Remove Pack entfernen. Nach Spiel-Updates revalidieren gespeicherte Pakete beim Seitenladen automatisch (Header-/Registry-Änderungen markieren sie als „muss erneut geprüft werden“)
+
+## Testcheckliste auf dem Gerät
+
+Siehe den [Test-Leitfaden](/de/guides/testing/) für die vollständige Checkliste und die komplette Liste der Faktoren, die verändern, was ein Paket sieht.9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Die 3-stufige Ladeprüfung","id":"die-3-stufige-ladeprüfung","depth":2},{"value":"Ablauf","id":"ablauf","depth":2},{"value":"Testcheckliste auf dem Gerät","id":"testcheckliste-auf-dem-gerät","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Validierung","filePath":"content/de/getting-started/validation.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"getting-started/validation","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Validierung"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+20:I[8500,["545","$a","765","$b","466","$c"],""]
+23:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Validierung","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified"}],"\n"]}],"\n",["$","h2",null,{"id":"die-3-stufige-ladeprüfung","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Die 3-stufige Ladeprüfung",["$","$L1f",null,{"id":"die-3-stufige-ladeprüfung"}]]}],"\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Loader-Limits"}]," — Größe, Form, Manifest-Gültigkeit (siehe ",["$","$L20",null,{"href":"/de/getting-started/pack-structure/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Pack-Struktur"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Statische Validierung (Analyzer)"}]," — Syntax, Typen, reservierte Namen, strict-Vertrag, über alle 8 Varianten"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Echte WebGPU-Kompilierung im Browser"}]," — das Typ-Prüfen der statischen Validierung ist unvollständig, manche Fehler tauchen daher erst hier auf"]}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Zum Lesen der einzelnen Fehler siehe ",["$","$L20",null,{"href":"/de/troubleshooting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Fehlerbehebung"}]," (nach Symptom gegliedert)."]}],"\n",["$","h2",null,{"id":"ablauf","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Ablauf",["$","$L1f",null,{"id":"ablauf"}]]}],"\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"Die Zip oder den Ordner aus Einstellungen → Shader Pack laden"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Status prüfen: „Ready. Reload the page to use it.“ direkt nach der Auswahl; ",["$","strong",null,{"children":"nach einem Seiten-Reload"}]," bedeutet „Ready to use“ Erfolg"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Bei „Saved, but it won’t run until you fix these errors…“ die aufgelisteten Fehler beheben (Datei:Zeile + Variante) und neu laden"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Zuerst in einem permissiven Spiel testen, dann in einem strict-Modus-Spiel (die meisten Spiele). Vertex-Animation funktioniert nur in allow-Spielen"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Ein Paket zu ersetzen lädt vom selben Bildschirm neu; Änderungen brauchen einen Seiten-Reload"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Mit Remove Pack entfernen. Nach Spiel-Updates revalidieren gespeicherte Pakete beim Seitenladen automatisch (Header-/Registry-Änderungen markieren sie als „muss erneut geprüft werden“)"}],"\n"]}],"\n",["$","h2",null,{"id":"testcheckliste-auf-dem-gerät","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Testcheckliste auf dem Gerät","$L21"]}],"\n","$L22"]
+15:["$","$L23",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@24"}]}]
+1e:true
+8:300
+21:["$","$L1f",null,{"id":"testcheckliste-auf-dem-gerät"}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Siehe den ",["$","$L20",null,{"href":"/de/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Test-Leitfaden"}]," für die vollständige Checkliste und die komplette Liste der Faktoren, die verändern, was ein Paket sieht."]}]
+24:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

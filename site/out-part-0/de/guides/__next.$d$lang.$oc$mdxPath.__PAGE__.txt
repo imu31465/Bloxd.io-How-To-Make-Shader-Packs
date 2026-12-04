@@ -1,0 +1,94 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+1b:"ViewportBoundary"
+1c:I[484,[],"$1b"]
+1d:"MetadataBoundary"
+1e:I[484,[],"$1d"]
+1f:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T5af,---
+title: 'Leitfäden'
+---
+
+# Leitfäden
+
+Material zu „Mechanismus und Denkweise“. Was überhaupt möglich ist, steht in [Was Shader Packs können und was nicht](/de/guides/constraints/); zielgerichtete Codebeispiele leben in den [Rezepten](/de/recipes/).
+
+## Übersicht
+
+| Seite | Inhalt |
+|---|---|
+| [Wie Beleuchtung funktioniert](/de/guides/lighting/) | was die Standard-Beleuchtung der Engine tut, und wie weit du sie neu aufbauen kannst |
+| [Schatten](/de/guides/shadows/) | skyLight als Voxel-Shadow-Map; die Lift-Inversion |
+| [Wasser natürlich aussehen lassen](/de/guides/water/) | das integrierte Wasser-Rezept und die 3-Schicht-Unterwasser-Realität |
+| [Nacht-Looks designen](/de/guides/night/) | das Problem „dunkle Schatten, aber helle Flächen“ |
+| [Modelle und Texturen](/de/guides/models/) | was das Model-Programm zeichnet und liest |
+| [Realismus: zwei Schulen](/de/guides/realism/) | die additive und die Voll-Neubeleuchtungs-Schule |
+| [Was Shader Packs können und was nicht](/de/guides/constraints/) | die Fähigkeits-Map: erreichbar, unerreichbar, bedingt — und warum |
+| [Performance](/de/guides/performance/) | Kostentabelle und praktische Anleitung |
+| [In-Game-Testcheckliste](/de/guides/testing/) | die Checkliste vor dem Release |
+| [Kombination mit Texturpacks](/de/guides/combinations/) | Zusammenspiel mit Texturpacks |
+| [Debugging-Tipps](/de/guides/debugging/) | Diagnose Symptom → Ursache |
+
+> Ziel-API: 513:T5af,---
+title: 'Leitfäden'
+---
+
+# Leitfäden
+
+Material zu „Mechanismus und Denkweise“. Was überhaupt möglich ist, steht in [Was Shader Packs können und was nicht](/de/guides/constraints/); zielgerichtete Codebeispiele leben in den [Rezepten](/de/recipes/).
+
+## Übersicht
+
+| Seite | Inhalt |
+|---|---|
+| [Wie Beleuchtung funktioniert](/de/guides/lighting/) | was die Standard-Beleuchtung der Engine tut, und wie weit du sie neu aufbauen kannst |
+| [Schatten](/de/guides/shadows/) | skyLight als Voxel-Shadow-Map; die Lift-Inversion |
+| [Wasser natürlich aussehen lassen](/de/guides/water/) | das integrierte Wasser-Rezept und die 3-Schicht-Unterwasser-Realität |
+| [Nacht-Looks designen](/de/guides/night/) | das Problem „dunkle Schatten, aber helle Flächen“ |
+| [Modelle und Texturen](/de/guides/models/) | was das Model-Programm zeichnet und liest |
+| [Realismus: zwei Schulen](/de/guides/realism/) | die additive und die Voll-Neubeleuchtungs-Schule |
+| [Was Shader Packs können und was nicht](/de/guides/constraints/) | die Fähigkeits-Map: erreichbar, unerreichbar, bedingt — und warum |
+| [Performance](/de/guides/performance/) | Kostentabelle und praktische Anleitung |
+| [In-Game-Testcheckliste](/de/guides/testing/) | die Checkliste vor dem Release |
+| [Kombination mit Texturpacks](/de/guides/combinations/) | Zusammenspiel mit Texturpacks |
+| [Debugging-Tipps](/de/guides/debugging/) | Diagnose Symptom → Ursache |
+
+> Ziel-API: 59:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Übersicht","id":"übersicht","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Leitfäden","filePath":"content/de/guides/index.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],["$L14","\n","$L15","\n","$L16","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L17","\n","$L18"]]}]]}]]}]}],null,"$L19"]}],"p":"$@1a","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1c",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1f",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Leitfäden"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@20","v":null,"s":"$8"}},"a":"$@21","u":"$@22","b":"A1TUuccypro6u16a2m4xM"}
+23:I[8500,["545","$a","765","$b","466","$c"],""]
+24:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+2b:I[484,[],"OutletBoundary"]
+14:["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Leitfäden","$undefined"]}]
+15:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Material zu „Mechanismus und Denkweise“. Was überhaupt möglich ist, steht in ",["$","$L23",null,{"href":"/de/guides/constraints/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Was Shader Packs können und was nicht"}],"; zielgerichtete Codebeispiele leben in den ",["$","$L23",null,{"href":"/de/recipes/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Rezepten"}],"."]}]
+16:["$","h2",null,{"id":"übersicht","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Übersicht",["$","$L24",null,{"id":"übersicht"}]]}]
+17:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Seite","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Inhalt","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Wie Beleuchtung funktioniert"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"was die Standard-Beleuchtung der Engine tut, und wie weit du sie neu aufbauen kannst","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Schatten"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"skyLight als Voxel-Shadow-Map; die Lift-Inversion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/water/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Wasser natürlich aussehen lassen"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"das integrierte Wasser-Rezept und die 3-Schicht-Unterwasser-Realität","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/night/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Nacht-Looks designen"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"das Problem „dunkle Schatten, aber helle Flächen“","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modelle und Texturen"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"was das Model-Programm zeichnet und liest","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L25","$L26","$L27","$L28","$L29","$L2a"]}]]}]
+18:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5"}],"\n"]}]
+19:["$","$L2b",null,{"children":["$","$1f",null,{"name":"Next.MetadataOutlet","children":"$@2c"}]}]
+22:true
+8:300
+25:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Realismus: zwei Schulen"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die additive und die Voll-Neubeleuchtungs-Schule","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/constraints/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Was Shader Packs können und was nicht"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die Fähigkeits-Map: erreichbar, unerreichbar, bedingt — und warum","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/performance/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Performance"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Kostentabelle und praktische Anleitung","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+28:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"In-Game-Testcheckliste"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die Checkliste vor dem Release","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+29:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/combinations/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Kombination mit Texturpacks"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Zusammenspiel mit Texturpacks","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2a:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L23",null,{"href":"/de/guides/debugging/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Debugging-Tipps"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Diagnose Symptom → Ursache","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2c:null
+8:C
+21:0
+6:"$undefined"
+20:"$undefined"
+1a:"$undefined"

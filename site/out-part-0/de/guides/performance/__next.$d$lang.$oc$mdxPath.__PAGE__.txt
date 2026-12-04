@@ -1,0 +1,144 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T9c8,---
+title: 'Performance'
+---
+
+# Performance
+
+> Ziel-API: 5 · Status: Verified (messbasierte Praxis)
+
+Paket-Hooks laufen auf jedem Fragment (alle Pixel von Terrain / Liquid / Model), deshalb bewegen Stilentscheidungen die Framerate deutlich.
+
+## Erste Fakten
+
+- **Der Light-Hook ist die finale Stufe**: er läuft für jedes gezeichnete Pixel von Terrain, Liquid und Model — der Großteil des Bildschirms
+- **Pakete laufen auf WebGPU**: Kosten unter Annahme einer Bandbreite von GPUs bewerten, Mobil eingeschlossen
+- Die Größen-Obergrenze des Loaders (256 KB `.wgsl`) ist zugleich eine praktische **Compile-Zeit**-Decke
+
+## Kostenleiter (billig → teuer)
+
+| Operation | Kosten | Hinweis |
+|---|---|---|
+| `mix` / `clamp` / Arithmetik | ◎ minimal | |
+| Eingabe-Lesezugriffe (`l.skyLight`…) | ◎ | aus Uniform/Vertex-Attributen |
+| `smoothstep` / `pow` | ○ | `pow` variiert je Exponent |
+| `sin` / `cos` | ○ | Animations-Brot-und-Butter |
+| `dot` / `normalize` | ○ | |
+| `bloxdTexel()` (Textur-Sample) | △ | auf höheren Mips billiger |
+| `dpdx` / `dpdy` / `fwidth` | △ | nur Surface-/Light-Hooks |
+| Verzweigungen (`if`) | △ | WGSL kann beide Seiten auswerten; uniform-artige Bedingungen (Flag-Prüfungen) sind billig |
+| Hash-Noise (viele `sin`/`fract`) | △ | Mikro-Bump-Effekte nach Distanz gaten |
+
+## Praxis
+
+1. **Effekte auf die Flächen gaten, die sie brauchen** — `flags`-Auswahl schlägt „+20 % überall“
+2. **Detail mit Distanz abwerfen** — früh aussteigen, wenn `distance(surface.position, bloxdEyePosition())` eine Schwelle überschreitet
+3. **Mips benutzen** — `bloxdTexel(id, uv, mipLevel + 1.0)` ist ein ¼-Auflösungs-Durchschnitt ([ausgearbeitete Beispiele](/de/api/texture-api/#ausgearbeitete-beispiele))
+4. **Für Farb-Justierungen lieber Surface-Hooks** — der Light-Hook ist die Alle-Pixel-Finalstufe
+5. **Detail schrittweise dazugeben und FPS vergleichen** ([Testen](/de/guides/testing/))
+6. **`#ifdef`-Guards sparen keine Laufzeit** — die 8 Varianten sind Compile-Einheiten; Laufzeit-Ersparnisse kommen aus Flags und Distanz
+
+## Messen
+
+- FPS mit/ohne Paket über die Browser-Devtools vergleichen (Performance-Panel / WebGPU-Statistiken)
+- Terrain-lastige Szenen (schattenreicher Wald) und Wasser (Liquid-Hooks) getrennt messen
+- Mobil-Hardware prüfen — sie kann Zehnerpotenzen langsamer sein
+
+## Verwandte Seiten
+
+- [Testen](/de/guides/testing/) · [Rendering-Pipeline](/de/internals/rendering-pipeline/) · [Textur-API](/de/api/texture-api/)13:T9c8,---
+title: 'Performance'
+---
+
+# Performance
+
+> Ziel-API: 5 · Status: Verified (messbasierte Praxis)
+
+Paket-Hooks laufen auf jedem Fragment (alle Pixel von Terrain / Liquid / Model), deshalb bewegen Stilentscheidungen die Framerate deutlich.
+
+## Erste Fakten
+
+- **Der Light-Hook ist die finale Stufe**: er läuft für jedes gezeichnete Pixel von Terrain, Liquid und Model — der Großteil des Bildschirms
+- **Pakete laufen auf WebGPU**: Kosten unter Annahme einer Bandbreite von GPUs bewerten, Mobil eingeschlossen
+- Die Größen-Obergrenze des Loaders (256 KB `.wgsl`) ist zugleich eine praktische **Compile-Zeit**-Decke
+
+## Kostenleiter (billig → teuer)
+
+| Operation | Kosten | Hinweis |
+|---|---|---|
+| `mix` / `clamp` / Arithmetik | ◎ minimal | |
+| Eingabe-Lesezugriffe (`l.skyLight`…) | ◎ | aus Uniform/Vertex-Attributen |
+| `smoothstep` / `pow` | ○ | `pow` variiert je Exponent |
+| `sin` / `cos` | ○ | Animations-Brot-und-Butter |
+| `dot` / `normalize` | ○ | |
+| `bloxdTexel()` (Textur-Sample) | △ | auf höheren Mips billiger |
+| `dpdx` / `dpdy` / `fwidth` | △ | nur Surface-/Light-Hooks |
+| Verzweigungen (`if`) | △ | WGSL kann beide Seiten auswerten; uniform-artige Bedingungen (Flag-Prüfungen) sind billig |
+| Hash-Noise (viele `sin`/`fract`) | △ | Mikro-Bump-Effekte nach Distanz gaten |
+
+## Praxis
+
+1. **Effekte auf die Flächen gaten, die sie brauchen** — `flags`-Auswahl schlägt „+20 % überall“
+2. **Detail mit Distanz abwerfen** — früh aussteigen, wenn `distance(surface.position, bloxdEyePosition())` eine Schwelle überschreitet
+3. **Mips benutzen** — `bloxdTexel(id, uv, mipLevel + 1.0)` ist ein ¼-Auflösungs-Durchschnitt ([ausgearbeitete Beispiele](/de/api/texture-api/#ausgearbeitete-beispiele))
+4. **Für Farb-Justierungen lieber Surface-Hooks** — der Light-Hook ist die Alle-Pixel-Finalstufe
+5. **Detail schrittweise dazugeben und FPS vergleichen** ([Testen](/de/guides/testing/))
+6. **`#ifdef`-Guards sparen keine Laufzeit** — die 8 Varianten sind Compile-Einheiten; Laufzeit-Ersparnisse kommen aus Flags und Distanz
+
+## Messen
+
+- FPS mit/ohne Paket über die Browser-Devtools vergleichen (Performance-Panel / WebGPU-Statistiken)
+- Terrain-lastige Szenen (schattenreicher Wald) und Wasser (Liquid-Hooks) getrennt messen
+- Mobil-Hardware prüfen — sie kann Zehnerpotenzen langsamer sein
+
+## Verwandte Seiten
+
+- [Testen](/de/guides/testing/) · [Rendering-Pipeline](/de/internals/rendering-pipeline/) · [Textur-API](/de/api/texture-api/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Erste Fakten","id":"erste-fakten","depth":2},{"value":"Kostenleiter (billig → teuer)","id":"kostenleiter-billig--teuer","depth":2},{"value":"Praxis","id":"praxis","depth":2},{"value":"Messen","id":"messen","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Performance","filePath":"content/de/guides/performance.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides/performance","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Performance"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+2e:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Performance","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified (messbasierte Praxis)"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Paket-Hooks laufen auf jedem Fragment (alle Pixel von Terrain / Liquid / Model), deshalb bewegen Stilentscheidungen die Framerate deutlich."}],"\n",["$","h2",null,{"id":"erste-fakten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Erste Fakten",["$","$L1f",null,{"id":"erste-fakten"}]]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Der Light-Hook ist die finale Stufe"}],": er läuft für jedes gezeichnete Pixel von Terrain, Liquid und Model — der Großteil des Bildschirms"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Pakete laufen auf WebGPU"}],": Kosten unter Annahme einer Bandbreite von GPUs bewerten, Mobil eingeschlossen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Die Größen-Obergrenze des Loaders (256 KB ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".wgsl"}],") ist zugleich eine praktische ",["$","strong",null,{"children":"Compile-Zeit"}],"-Decke"]}],"\n"]}],"\n",["$","h2",null,{"id":"kostenleiter-billig--teuer","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Kostenleiter (billig → teuer)",["$","$L1f",null,{"id":"kostenleiter-billig--teuer"}]]}],"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Operation","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Kosten","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Hinweis","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mix"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"clamp"}]," / Arithmetik"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"◎ minimal","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["Eingabe-Lesezugriffe (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.skyLight"}],"…)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"◎","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L20"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L21","$L22","$L23","$L24","$L25","$L26","$L27"]}]]}],"\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d"]
+15:["$","$L2e",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@2f"}]}]
+1e:true
+30:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","td",null,{"children":"aus Uniform/Vertex-Attributen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+21:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"smoothstep"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pow"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"○","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pow"}]," variiert je Exponent"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+22:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sin"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"cos"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"○","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Animations-Brot-und-Butter","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dot"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"normalize"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"○","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel()"}]," (Textur-Sample)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"△","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"auf höheren Mips billiger","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdx"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdy"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fwidth"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"△","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"nur Surface-/Light-Hooks","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":["Verzweigungen (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"if"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"△","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"WGSL kann beide Seiten auswerten; uniform-artige Bedingungen (Flag-Prüfungen) sind billig","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","tr",null,{"children":[["$","td",null,{"children":["Hash-Noise (viele ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sin"}],"/",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fract"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"△","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Mikro-Bump-Effekte nach Distanz gaten","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+28:["$","h2",null,{"id":"praxis","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Praxis",["$","$L1f",null,{"id":"praxis"}]]}]
+29:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Effekte auf die Flächen gaten, die sie brauchen"}]," — ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}],"-Auswahl schlägt „+20 % überall“"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Detail mit Distanz abwerfen"}]," — früh aussteigen, wenn ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"distance(surface.position, bloxdEyePosition())"}]," eine Schwelle überschreitet"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Mips benutzen"}]," — ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel(id, uv, mipLevel + 1.0)"}]," ist ein ¼-Auflösungs-Durchschnitt (",["$","$L30",null,{"href":"/de/api/texture-api/#ausgearbeitete-beispiele","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"ausgearbeitete Beispiele"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Für Farb-Justierungen lieber Surface-Hooks"}]," — der Light-Hook ist die Alle-Pixel-Finalstufe"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Detail schrittweise dazugeben und FPS vergleichen"}]," (",["$","$L30",null,{"href":"/de/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Testen"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef"}],"-Guards sparen keine Laufzeit"]}]," — die 8 Varianten sind Compile-Einheiten; Laufzeit-Ersparnisse kommen aus Flags und Distanz"]}],"\n"]}]
+2a:["$","h2",null,{"id":"messen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Messen",["$","$L1f",null,{"id":"messen"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"FPS mit/ohne Paket über die Browser-Devtools vergleichen (Performance-Panel / WebGPU-Statistiken)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Terrain-lastige Szenen (schattenreicher Wald) und Wasser (Liquid-Hooks) getrennt messen"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Mobil-Hardware prüfen — sie kann Zehnerpotenzen langsamer sein"}],"\n"]}]
+2c:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L1f",null,{"id":"verwandte-seiten"}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L30",null,{"href":"/de/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Testen"}]," · ",["$","$L30",null,{"href":"/de/internals/rendering-pipeline/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Rendering-Pipeline"}]," · ",["$","$L30",null,{"href":"/de/api/texture-api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-API"}]]}],"\n"]}]
+2f:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

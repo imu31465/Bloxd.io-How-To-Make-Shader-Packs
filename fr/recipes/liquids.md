@@ -1,5 +1,7 @@
 # Liquides
 
+> Des effets simples à l'échelle de l'étang. Le système complet de vagues/reflets/écume est dans [Recettes d'eau](water.md).
+
 > API cible : 5 · État : Verified (porté à l'API actuelle — revérification sur appareil recommandée)
 ## Surface ridée (scintillement de couleur)
 

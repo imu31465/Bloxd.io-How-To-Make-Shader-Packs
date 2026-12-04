@@ -1,0 +1,170 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T9f9,---
+title: 'Lighting issues'
+---
+
+# Lighting issues
+
+> Target API: 5 · Status: Verified
+
+Brightness, shadow and fog problems.
+
+## Caves too bright
+
+- **Cause**: insufficient non-linearity on `skyLight`
+- **Fix**: the cave-darkening recipes in [lighting recipes](/en/recipes/lighting/) and [realism recipes](/en/recipes/realism/)
+
+## Lit faces too bright at night
+
+- **Cause**: only shadow colors were darkened — the finished color keeps its daytime brightness
+- **Fix**: attenuate the whole finished color at night and relax only local light (`blockLight` / `heldLight`) — [the night guide](/en/guides/night/)
+
+## Night too dark
+
+- **Fix**: Keep a minimum ambient level. When `bloxdSunDirection()` is zero, the moon's actual direction is unavailable, so use faint blue ambient light as a visual fallback ([night recipe](/en/recipes/lighting/)). In worlds with a day/night cycle, directional moonlight can be derived from `-bloxdSunDirection()`.
+
+## Daytime blows out
+
+- **Fix**: lower the exposure before ACES ([ACES](/en/recipes/realism/))
+
+## Torch surroundings saturated orange
+
+- **Fix**: lower the warm blend ratio ([warm torch × cool sky](/en/recipes/realism/))
+
+## Want to keep the engine's world light exactly
+
+- **v5 solution**: call `bloxdWorldLight(light)` — identical math to the engine's "brightest of block/sky/held, floored by ambientLightColour" ([Lighting](/en/api/lighting/#bloxdworldlight--the-worlds-light))
+- **Note**: `blockLight` / `heldLight` are 0 and sky-related fields are 1 when `!bloxdLit()` (header guarantee)
+
+## Looks wrong in lighting-disabled games
+
+- **Cause**: lighting-only inputs (`blockLight` etc.) used unguarded. v5 has no `#ifdef BLOXD_LIGHTING` — branch on **runtime `bloxdLit()`**
+- **Fix**: early return `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` ([Lighting](/en/api/lighting/#bloxdlit--the-gate))
+
+## LightEngine queue overflow
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
+
+- **Cause**: dense glowing-block regions overflow the light seed queue and the chunk's light computation is cut short. **Not pack-caused**, but light gaps near glowing clusters trace to this
+- **Fix**: spread light sources in the world
+
+## Want the theory?
+
+- Shadows: [Shadows](/en/guides/shadows/) (skyLight = voxel shadow map)
+- Fog: [Engine Internals: Fog Internals](/en/internals/fog-internals/)
+
+## Related
+
+- [Lighting](/en/api/lighting/) · [Visual issues](/en/troubleshooting/visual/) · [Lighting Internals](/en/internals/lighting-internals/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Caves too bright","id":"caves-too-bright","depth":2},{"value":"Lit faces too bright at night","id":"lit-faces-too-bright-at-night","depth":2},{"value":"Night too dark","id":"night-too-dark","depth":2},{"value":"Daytime blows out","id":"daytime-blows-out","depth":2},{"value":"Torch surroundings saturated orange","id":"torch-surroundings-saturated-orange","depth":2},{"value":"Want to keep the engine’s world light exactly","id":"want-to-keep-the-engines-world-light-exactly","depth":2},{"value":"Looks wrong in lighting-disabled games","id":"looks-wrong-in-lighting-disabled-games","depth":2},{"value":"LightEngine queue overflow","id":"lightengine-queue-overflow","depth":2},{"value":"Want the theory?","id":"want-the-theory","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Lighting issues","filePath":"content/en/troubleshooting/lighting.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/lighting","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Lighting issues"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+35:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:T9f9,---
+title: 'Lighting issues'
+---
+
+# Lighting issues
+
+> Target API: 5 · Status: Verified
+
+Brightness, shadow and fog problems.
+
+## Caves too bright
+
+- **Cause**: insufficient non-linearity on `skyLight`
+- **Fix**: the cave-darkening recipes in [lighting recipes](/en/recipes/lighting/) and [realism recipes](/en/recipes/realism/)
+
+## Lit faces too bright at night
+
+- **Cause**: only shadow colors were darkened — the finished color keeps its daytime brightness
+- **Fix**: attenuate the whole finished color at night and relax only local light (`blockLight` / `heldLight`) — [the night guide](/en/guides/night/)
+
+## Night too dark
+
+- **Fix**: Keep a minimum ambient level. When `bloxdSunDirection()` is zero, the moon's actual direction is unavailable, so use faint blue ambient light as a visual fallback ([night recipe](/en/recipes/lighting/)). In worlds with a day/night cycle, directional moonlight can be derived from `-bloxdSunDirection()`.
+
+## Daytime blows out
+
+- **Fix**: lower the exposure before ACES ([ACES](/en/recipes/realism/))
+
+## Torch surroundings saturated orange
+
+- **Fix**: lower the warm blend ratio ([warm torch × cool sky](/en/recipes/realism/))
+
+## Want to keep the engine's world light exactly
+
+- **v5 solution**: call `bloxdWorldLight(light)` — identical math to the engine's "brightest of block/sky/held, floored by ambientLightColour" ([Lighting](/en/api/lighting/#bloxdworldlight--the-worlds-light))
+- **Note**: `blockLight` / `heldLight` are 0 and sky-related fields are 1 when `!bloxdLit()` (header guarantee)
+
+## Looks wrong in lighting-disabled games
+
+- **Cause**: lighting-only inputs (`blockLight` etc.) used unguarded. v5 has no `#ifdef BLOXD_LIGHTING` — branch on **runtime `bloxdLit()`**
+- **Fix**: early return `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` ([Lighting](/en/api/lighting/#bloxdlit--the-gate))
+
+## LightEngine queue overflow
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
+
+- **Cause**: dense glowing-block regions overflow the light seed queue and the chunk's light computation is cut short. **Not pack-caused**, but light gaps near glowing clusters trace to this
+- **Fix**: spread light sources in the world
+
+## Want the theory?
+
+- Shadows: [Shadows](/en/guides/shadows/) (skyLight = voxel shadow map)
+- Fog: [Engine Internals: Fog Internals](/en/internals/fog-internals/)
+
+## Related
+
+- [Lighting](/en/api/lighting/) · [Visual issues](/en/troubleshooting/visual/) · [Lighting Internals](/en/internals/lighting-internals/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Lighting issues","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Brightness, shadow and fog problems."}],"\n",["$","h2",null,{"id":"caves-too-bright","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Caves too bright","$L20"]}],"\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34"]]}]
+13:["$","$L35",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@36"}]}]
+1c:true
+37:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+38:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","$L37",null,{"id":"caves-too-bright"}]
+21:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": insufficient non-linearity on ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": the cave-darkening recipes in ",["$","$L38",null,{"href":"/en/recipes/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"lighting recipes"}]," and ",["$","$L38",null,{"href":"/en/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"realism recipes"}]]}],"\n"]}]
+22:["$","h2",null,{"id":"lit-faces-too-bright-at-night","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Lit faces too bright at night",["$","$L37",null,{"id":"lit-faces-too-bright-at-night"}]]}]
+23:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": only shadow colors were darkened — the finished color keeps its daytime brightness"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": attenuate the whole finished color at night and relax only local light (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}],") — ",["$","$L38",null,{"href":"/en/guides/night/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"the night guide"}]]}],"\n"]}]
+24:["$","h2",null,{"id":"night-too-dark","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Night too dark",["$","$L37",null,{"id":"night-too-dark"}]]}]
+25:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Keep a minimum ambient level. When ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSunDirection()"}]," is zero, the moon’s actual direction is unavailable, so use faint blue ambient light as a visual fallback (",["$","$L38",null,{"href":"/en/recipes/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"night recipe"}],"). In worlds with a day/night cycle, directional moonlight can be derived from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-bloxdSunDirection()"}],"."]}],"\n"]}]
+26:["$","h2",null,{"id":"daytime-blows-out","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Daytime blows out",["$","$L37",null,{"id":"daytime-blows-out"}]]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": lower the exposure before ACES (",["$","$L38",null,{"href":"/en/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"ACES"}],")"]}],"\n"]}]
+28:["$","h2",null,{"id":"torch-surroundings-saturated-orange","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Torch surroundings saturated orange",["$","$L37",null,{"id":"torch-surroundings-saturated-orange"}]]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": lower the warm blend ratio (",["$","$L38",null,{"href":"/en/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"warm torch × cool sky"}],")"]}],"\n"]}]
+2a:["$","h2",null,{"id":"want-to-keep-the-engines-world-light-exactly","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Want to keep the engine’s world light exactly",["$","$L37",null,{"id":"want-to-keep-the-engines-world-light-exactly"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"v5 solution"}],": call ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldLight(light)"}]," — identical math to the engine’s “brightest of block/sky/held, floored by ambientLightColour” (",["$","$L38",null,{"href":"/en/api/lighting/#bloxdworldlight--the-worlds-light","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Note"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}]," are 0 and sky-related fields are 1 when ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"!bloxdLit()"}]," (header guarantee)"]}],"\n"]}]
+2c:["$","h2",null,{"id":"looks-wrong-in-lighting-disabled-games","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Looks wrong in lighting-disabled games",["$","$L37",null,{"id":"looks-wrong-in-lighting-disabled-games"}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": lighting-only inputs (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," etc.) used unguarded. v5 has no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," — branch on ",["$","strong",null,{"children":["runtime ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLit()"}]]}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": early return ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }"}]," (",["$","$L38",null,{"href":"/en/api/lighting/#bloxdlit--the-gate","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting"}],")"]}],"\n"]}]
+2e:["$","h2",null,{"id":"lightengine-queue-overflow","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["LightEngine queue overflow",["$","$L37",null,{"id":"lightengine-queue-overflow"}]]}]
+2f:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk"}]}],"\n"]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": dense glowing-block regions overflow the light seed queue and the chunk’s light computation is cut short. ",["$","strong",null,{"children":"Not pack-caused"}],", but light gaps near glowing clusters trace to this"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": spread light sources in the world"]}],"\n"]}]
+31:["$","h2",null,{"id":"want-the-theory","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Want the theory?",["$","$L37",null,{"id":"want-the-theory"}]]}]
+32:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Shadows: ",["$","$L38",null,{"href":"/en/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shadows"}]," (skyLight = voxel shadow map)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Fog: ",["$","$L38",null,{"href":"/en/internals/fog-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals: Fog Internals"}]]}],"\n"]}]
+33:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L37",null,{"id":"related"}]]}]
+34:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L38",null,{"href":"/en/api/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting"}]," · ",["$","$L38",null,{"href":"/en/troubleshooting/visual/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Visual issues"}]," · ",["$","$L38",null,{"href":"/en/internals/lighting-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting Internals"}]]}],"\n"]}]
+36:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

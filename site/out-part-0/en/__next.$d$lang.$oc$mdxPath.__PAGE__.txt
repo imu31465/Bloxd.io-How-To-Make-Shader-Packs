@@ -1,0 +1,157 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tda7,---
+title: 'Bloxd.io Shader Pack Documentation'
+---
+
+# Bloxd.io Shader Pack Documentation
+
+An unofficial guide to shader packs for Bloxd.io’s WebGPU renderer. It covers the full workflow—from creating and testing packs to the API reference and engine internals.
+
+## Current spec
+
+- Current API: **5** (`pack.json` must declare `apiVersion: 5`)
+- Target: WebGPU renderer
+- Shader hooks: 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus the cloud texture hook
+
+New to shader packs? Start with [Getting Started](/en/getting-started/). Looking up the API? Start with [API Reference](/en/api/).
+
+> This documentation is not an official resource from the game's developers. Engine internals are implementation details and may change with updates; consult the API reference for supported behavior.
+> 
+> AI assistance was used to prepare this guide. Confirm behavior in-game, as implementation details may change.
+> 
+> Packs are written in WGSL; they do not execute JavaScript or make network requests.
+
+## Entry points by goal
+
+| Goal | Category | Audience |
+|---|---|---|
+| Make your first shader pack | [Getting Started](/en/getting-started/) | First-time pack authors |
+| Look up API functions & fields | [API Reference](/en/api/) | Authors mid-implementation |
+| Implement an effect (light, water, models…) | [Guides](/en/guides/) · [Recipes](/en/recipes/) | Anyone building a look |
+| Fix an error | [Troubleshooting](/en/troubleshooting/) | Anyone with a broken pack |
+| Understand engine internals | [Engine Internals](/en/internals/) | Technical readers |
+| Look up older versions (v1–v5) | [Version History](/en/history/) | Migrating legacy packs |
+
+## Documentation map
+
+- **[Getting Started](/en/getting-started/)** — overview, quick start, pack structure, pack.json, the 10 hooks, variants, validation, distribution.
+- **[API Reference](/en/api/)** — the systematic v5 specification: hooks, flags, input/output structures, all functions (sky, clouds and noise included), lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,018-name texture catalog.
+- **[Guides](/en/guides/)** — how lighting works, shadows, water, night, model rendering, performance, realism, pack architecture.
+- **[Recipes](/en/recipes/)** — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, water, ice, clouds, sky, vertices, math, realism, model shaders, enchant effects.
+- **[Troubleshooting](/en/troubleshooting/)** — symptom-driven error resolution: loading, API version, compilation, validation, variants, visual, texture, lighting, model, performance.
+- **[Engine Internals](/en/internals/)** — rendering pipeline, hook invocation, engine header, validation & compilation internals, reserved identifiers, lighting/fog internals, texture sampling & registry, model rendering, measured data.
+- **[Version History](/en/history/)** — v1 through v5: changes per version, migration steps, removed APIs.
+
+## Verification status labels
+
+Each page notes the API version it covers and the status of its supporting information.
+
+| Label | Meaning |
+|---|---|
+| Verified | Verified in-game |
+| Analyzed | Confirmed by analyzing the internal implementation |
+| Partially Verified | Only partially confirmed |
+| Experimental | Experimental / unsettled |
+| Historical | Material for a past version |
+
+Raw engine-extracted data (header, registry, measurements) is tracked in [Engine Internals](/en/internals/).9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Current spec","id":"current-spec","depth":2},{"value":"Entry points by goal","id":"entry-points-by-goal","depth":2},{"value":"Documentation map","id":"documentation-map","depth":2},{"value":"Verification status labels","id":"verification-status-labels","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Bloxd.io Shader Pack Documentation","filePath":"content/en/index.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Bloxd.io Shader Pack Documentation"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tda7,---
+title: 'Bloxd.io Shader Pack Documentation'
+---
+
+# Bloxd.io Shader Pack Documentation
+
+An unofficial guide to shader packs for Bloxd.io’s WebGPU renderer. It covers the full workflow—from creating and testing packs to the API reference and engine internals.
+
+## Current spec
+
+- Current API: **5** (`pack.json` must declare `apiVersion: 5`)
+- Target: WebGPU renderer
+- Shader hooks: 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus the cloud texture hook
+
+New to shader packs? Start with [Getting Started](/en/getting-started/). Looking up the API? Start with [API Reference](/en/api/).
+
+> This documentation is not an official resource from the game's developers. Engine internals are implementation details and may change with updates; consult the API reference for supported behavior.
+> 
+> AI assistance was used to prepare this guide. Confirm behavior in-game, as implementation details may change.
+> 
+> Packs are written in WGSL; they do not execute JavaScript or make network requests.
+
+## Entry points by goal
+
+| Goal | Category | Audience |
+|---|---|---|
+| Make your first shader pack | [Getting Started](/en/getting-started/) | First-time pack authors |
+| Look up API functions & fields | [API Reference](/en/api/) | Authors mid-implementation |
+| Implement an effect (light, water, models…) | [Guides](/en/guides/) · [Recipes](/en/recipes/) | Anyone building a look |
+| Fix an error | [Troubleshooting](/en/troubleshooting/) | Anyone with a broken pack |
+| Understand engine internals | [Engine Internals](/en/internals/) | Technical readers |
+| Look up older versions (v1–v5) | [Version History](/en/history/) | Migrating legacy packs |
+
+## Documentation map
+
+- **[Getting Started](/en/getting-started/)** — overview, quick start, pack structure, pack.json, the 10 hooks, variants, validation, distribution.
+- **[API Reference](/en/api/)** — the systematic v5 specification: hooks, flags, input/output structures, all functions (sky, clouds and noise included), lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,018-name texture catalog.
+- **[Guides](/en/guides/)** — how lighting works, shadows, water, night, model rendering, performance, realism, pack architecture.
+- **[Recipes](/en/recipes/)** — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, water, ice, clouds, sky, vertices, math, realism, model shaders, enchant effects.
+- **[Troubleshooting](/en/troubleshooting/)** — symptom-driven error resolution: loading, API version, compilation, validation, variants, visual, texture, lighting, model, performance.
+- **[Engine Internals](/en/internals/)** — rendering pipeline, hook invocation, engine header, validation & compilation internals, reserved identifiers, lighting/fog internals, texture sampling & registry, model rendering, measured data.
+- **[Version History](/en/history/)** — v1 through v5: changes per version, migration steps, removed APIs.
+
+## Verification status labels
+
+Each page notes the API version it covers and the status of its supporting information.
+
+| Label | Meaning |
+|---|---|
+| Verified | Verified in-game |
+| Analyzed | Confirmed by analyzing the internal implementation |
+| Partially Verified | Only partially confirmed |
+| Experimental | Experimental / unsettled |
+| Historical | Material for a past version |
+
+Raw engine-extracted data (header, registry, measurements) is tracked in [Engine Internals](/en/internals/).12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+24:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Bloxd.io Shader Pack Documentation","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"An unofficial guide to shader packs for Bloxd.io’s WebGPU renderer. It covers the full workflow—from creating and testing packs to the API reference and engine internals."}],"\n",["$","h2",null,{"id":"current-spec","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Current spec",["$","$L23",null,{"id":"current-spec"}]]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Current API: ",["$","strong",null,{"children":"5"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json"}]," must declare ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion: 5"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Target: WebGPU renderer"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Shader hooks: 10 (Terrain / Liquid / Model × Vertex / Surface / Light + Sky), plus the cloud texture hook"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["New to shader packs? Start with ",["$","$L24",null,{"href":"/en/getting-started/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Getting Started"}],". Looking up the API? Start with ",["$","$L24",null,{"href":"/en/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API Reference"}],"."]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"This documentation is not an official resource from the game’s developers. Engine internals are implementation details and may change with updates; consult the API reference for supported behavior."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"AI assistance was used to prepare this guide. Confirm behavior in-game, as implementation details may change."}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Packs are written in WGSL; they do not execute JavaScript or make network requests."}],"\n"]}],"\n",["$","h2",null,{"id":"entry-points-by-goal","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Entry points by goal",["$","$L23",null,{"id":"entry-points-by-goal"}]]}],"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Goal","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Category","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Audience","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],"$L25"]}],"\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L2a","\n","$L2b"]
+22:null
+8:C
+25:["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Make your first shader pack","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L24",null,{"href":"/en/getting-started/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Getting Started"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"First-time pack authors","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Look up API functions & fields","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L24",null,{"href":"/en/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API Reference"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Authors mid-implementation","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Implement an effect (light, water, models…)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","$L24",null,{"href":"/en/guides/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Guides"}]," · ",["$","$L24",null,{"href":"/en/recipes/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Recipes"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Anyone building a look","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Fix an error","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L24",null,{"href":"/en/troubleshooting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Troubleshooting"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Anyone with a broken pack","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Understand engine internals","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L24",null,{"href":"/en/internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L2c"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L2d"]}]
+26:["$","h2",null,{"id":"documentation-map","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Documentation map",["$","$L23",null,{"id":"documentation-map"}]]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/getting-started/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Getting Started"}]}]," — overview, quick start, pack structure, pack.json, the 10 hooks, variants, validation, distribution."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API Reference"}]}]," — the systematic v5 specification: hooks, flags, input/output structures, all functions (sky, clouds and noise included), lighting, texture API, constants, preprocessor, restrictions, compatibility, and the 1,018-name texture catalog."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/guides/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Guides"}]}]," — how lighting works, shadows, water, night, model rendering, performance, realism, pack architecture."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/recipes/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Recipes"}]}]," — goal-oriented code examples: colors, lighting, emission, coordinates, animation, liquids, water, ice, clouds, sky, vertices, math, realism, model shaders, enchant effects."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/troubleshooting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Troubleshooting"}]}]," — symptom-driven error resolution: loading, API version, compilation, validation, variants, visual, texture, lighting, model, performance."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals"}]}]," — rendering pipeline, hook invocation, engine header, validation & compilation internals, reserved identifiers, lighting/fog internals, texture sampling & registry, model rendering, measured data."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","$L24",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]}]," — v1 through v5: changes per version, migration steps, removed APIs."]}],"\n"]}]
+28:["$","h2",null,{"id":"verification-status-labels","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verification status labels",["$","$L23",null,{"id":"verification-status-labels"}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Each page notes the API version it covers and the status of its supporting information."}]
+2a:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Label","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Meaning","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Verified","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Verified in-game","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Analyzed","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Confirmed by analyzing the internal implementation","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Partially Verified","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Only partially confirmed","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Experimental","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Experimental / unsettled","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Historical","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Material for a past version","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Raw engine-extracted data (header, registry, measurements) is tracked in ",["$","$L24",null,{"href":"/en/internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals"}],"."]}]
+2c:["$","td",null,{"children":"Technical readers","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+2d:["$","tr",null,{"children":[["$","td",null,{"children":"Look up older versions (v1–v5)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L24",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Migrating legacy packs","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

@@ -1,0 +1,111 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T7a1,---
+title: 'Fehlerbehebung'
+---
+
+# Fehlerbehebung
+
+Fehler und visuelle Probleme, **nach Symptom** auffindbar. Die Seiten folgen der Struktur: Symptom → Ursache → Prüfen → Fix → Vorbeugen.
+
+## Symptom-Index
+
+| Symptom | Seite |
+|---|---|
+| Paket lädt nicht / Zip- & pack.json-Fehler | [Ladefehler](/de/troubleshooting/loading/) |
+| `apiVersion`-Meldungen / alte Pakete laufen nicht | [API-Versionsfehler](/de/troubleshooting/api-version/) |
+| Kompiliert nicht / `must be declared as` / WGSL-Syntax | [Kompilierfehler](/de/troubleshooting/compilation/) |
+| Validierungsfehler (reservierte Namen, strict-Vertrag, `reaches`) | [Validierungsfehler](/de/troubleshooting/validation/) |
+| Scheitert nur in manchen Varianten / in strict-Spielen rausgeworfen | [Varianten-spezifische Probleme](/de/troubleshooting/variants/) |
+| Sieht falsch aus (weißer Dunst, keine Schatten, seltsame Nacht) | [Visuelle Probleme](/de/troubleshooting/visual/) |
+| Texturnamen-Fehler / `did you mean` | [Textur-Probleme](/de/troubleshooting/textures/) |
+| Helligkeits-/Schatten-/Fog-Probleme | [Beleuchtungsprobleme](/de/troubleshooting/lighting/) |
+| Modell-/Entity-/Enchant-Probleme | [Modell-Probleme](/de/troubleshooting/models/) |
+| Langsam / von der Geräte-Prüfung rausgeworfen | [Performance](/de/troubleshooting/performance/) |
+| Rechtliches, Sicherheit, häufige Fragen | [FAQ](/de/troubleshooting/faq/) |
+
+> Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator & Loader aufgezeichnet)
+
+## Wo Fehler erscheinen
+
+1. **Statuszeile unter Einstellungen → Shader Pack** — Fehler der Loader-Stufe (ids sind `shaderPack:load*`)
+2. **Die Fehlerliste des Loader-Bildschirms** — Validierung & Kompilierung (Datei:Zeile + Variante)
+3. **Browser-Devtools-Konsole** — Laufzeit- & Stufe-2-Fehler (WGSL-Compiler des Browsers)
+
+Die 3-stufige Ladeprüfung steht detailliert in [Erste Schritte: Validierung](/de/getting-started/validation/).13:T7a1,---
+title: 'Fehlerbehebung'
+---
+
+# Fehlerbehebung
+
+Fehler und visuelle Probleme, **nach Symptom** auffindbar. Die Seiten folgen der Struktur: Symptom → Ursache → Prüfen → Fix → Vorbeugen.
+
+## Symptom-Index
+
+| Symptom | Seite |
+|---|---|
+| Paket lädt nicht / Zip- & pack.json-Fehler | [Ladefehler](/de/troubleshooting/loading/) |
+| `apiVersion`-Meldungen / alte Pakete laufen nicht | [API-Versionsfehler](/de/troubleshooting/api-version/) |
+| Kompiliert nicht / `must be declared as` / WGSL-Syntax | [Kompilierfehler](/de/troubleshooting/compilation/) |
+| Validierungsfehler (reservierte Namen, strict-Vertrag, `reaches`) | [Validierungsfehler](/de/troubleshooting/validation/) |
+| Scheitert nur in manchen Varianten / in strict-Spielen rausgeworfen | [Varianten-spezifische Probleme](/de/troubleshooting/variants/) |
+| Sieht falsch aus (weißer Dunst, keine Schatten, seltsame Nacht) | [Visuelle Probleme](/de/troubleshooting/visual/) |
+| Texturnamen-Fehler / `did you mean` | [Textur-Probleme](/de/troubleshooting/textures/) |
+| Helligkeits-/Schatten-/Fog-Probleme | [Beleuchtungsprobleme](/de/troubleshooting/lighting/) |
+| Modell-/Entity-/Enchant-Probleme | [Modell-Probleme](/de/troubleshooting/models/) |
+| Langsam / von der Geräte-Prüfung rausgeworfen | [Performance](/de/troubleshooting/performance/) |
+| Rechtliches, Sicherheit, häufige Fragen | [FAQ](/de/troubleshooting/faq/) |
+
+> Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator & Loader aufgezeichnet)
+
+## Wo Fehler erscheinen
+
+1. **Statuszeile unter Einstellungen → Shader Pack** — Fehler der Loader-Stufe (ids sind `shaderPack:load*`)
+2. **Die Fehlerliste des Loader-Bildschirms** — Validierung & Kompilierung (Datei:Zeile + Variante)
+3. **Browser-Devtools-Konsole** — Laufzeit- & Stufe-2-Fehler (WGSL-Compiler des Browsers)
+
+Die 3-stufige Ladeprüfung steht detailliert in [Erste Schritte: Validierung](/de/getting-started/validation/).9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Symptom-Index","id":"symptom-index","depth":2},{"value":"Wo Fehler erscheinen","id":"wo-fehler-erscheinen","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Fehlerbehebung","filePath":"content/de/troubleshooting/index.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Fehlerbehebung"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+20:I[8500,["545","$a","765","$b","466","$c"],""]
+2c:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Fehlerbehebung","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Fehler und visuelle Probleme, ",["$","strong",null,{"children":"nach Symptom"}]," auffindbar. Die Seiten folgen der Struktur: Symptom → Ursache → Prüfen → Fix → Vorbeugen."]}],"\n",["$","h2",null,{"id":"symptom-index","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Symptom-Index",["$","$L1f",null,{"id":"symptom-index"}]]}],"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Symptom","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Seite","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Paket lädt nicht / Zip- & pack.json-Fehler","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/loading/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Ladefehler"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion"}],"-Meldungen / alte Pakete laufen nicht"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/api-version/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API-Versionsfehler"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["Kompiliert nicht / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"must be declared as"}]," / WGSL-Syntax"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/compilation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Kompilierfehler"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["Validierungsfehler (reservierte Namen, strict-Vertrag, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"reaches"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Validierungsfehler"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L21","$L22","$L23","$L24","$L25","$L26","$L27"]}]]}],"\n","$L28","\n","$L29","\n","$L2a","\n","$L2b"]
+15:["$","$L2c",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@2d"}]}]
+1e:true
+8:300
+21:["$","tr",null,{"children":[["$","td",null,{"children":"Scheitert nur in manchen Varianten / in strict-Spielen rausgeworfen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten-spezifische Probleme"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+22:["$","tr",null,{"children":[["$","td",null,{"children":"Sieht falsch aus (weißer Dunst, keine Schatten, seltsame Nacht)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/visual/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Visuelle Probleme"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":["Texturnamen-Fehler / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"did you mean"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/textures/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Probleme"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":"Helligkeits-/Schatten-/Fog-Probleme","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtungsprobleme"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","tr",null,{"children":[["$","td",null,{"children":"Modell-/Entity-/Enchant-Probleme","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Probleme"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":"Langsam / von der Geräte-Prüfung rausgeworfen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/performance/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Performance"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","tr",null,{"children":[["$","td",null,{"children":"Rechtliches, Sicherheit, häufige Fragen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","$L20",null,{"href":"/de/troubleshooting/faq/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"FAQ"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+28:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator & Loader aufgezeichnet)"}],"\n"]}]
+29:["$","h2",null,{"id":"wo-fehler-erscheinen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Wo Fehler erscheinen",["$","$L1f",null,{"id":"wo-fehler-erscheinen"}]]}]
+2a:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Statuszeile unter Einstellungen → Shader Pack"}]," — Fehler der Loader-Stufe (ids sind ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shaderPack:load*"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Die Fehlerliste des Loader-Bildschirms"}]," — Validierung & Kompilierung (Datei:Zeile + Variante)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Browser-Devtools-Konsole"}]," — Laufzeit- & Stufe-2-Fehler (WGSL-Compiler des Browsers)"]}],"\n"]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die 3-stufige Ladeprüfung steht detailliert in ",["$","$L20",null,{"href":"/de/getting-started/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Erste Schritte: Validierung"}],"."]}]
+2d:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

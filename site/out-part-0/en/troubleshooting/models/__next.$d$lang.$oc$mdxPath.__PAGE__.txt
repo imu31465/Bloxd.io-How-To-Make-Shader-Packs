@@ -1,0 +1,181 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Ta33,---
+title: 'Model issues'
+---
+
+# Model issues
+
+> Target API: 5 · Status: Analyzed (new v5 territory)
+
+Issues around the new v5 Model hooks.
+
+## Players/mobs unaffected
+
+- **Cause**: entities (players, mobs, NPCs, armour, cosmetics) are drawn by the **Model program** — terrain hooks don't touch them
+- **Fix**: add Model hooks ([the models guide](/en/guides/models/))
+
+## Slabs, stairs, plants unaffected
+
+- **Cause**: block models (`slab` / `stairs` / `flat`) are also Model-program geometry, never terrain
+- **Fix**: use Model hooks with `flags.slab` / `flags.stairs` / `flags.flat` ([Flags](/en/api/flags/))
+
+## Water unaffected
+
+- **Cause**: water is Liquid-hook-only; **without Liquid hooks, no Terrain hook runs on water either** (v5 change)
+- **Fix**: define `bloxdLiquidSurface` / `bloxdLiquidLight` ([Variant issues](/en/troubleshooting/variants/))
+
+## Want to change only held items but everything changes
+
+- **Fix**: select with `surface.flags.held` ([model shader recipes](/en/recipes/model-shaders/))
+
+## Flag checks don't behave
+
+- **Likely causes**:
+  1. **treating flags as a single-choice enum** — they combine freely («sandstone is sand and rock», «possibly even none») ([Flags](/en/api/flags/#flags-combine-freely))
+  2. reading `else` as "everything else" — the else of `flags.rock` is merely "not rock", possibly still sand
+- **Fix**: combine material flags (`opaque`…) independently of shape/state flags (`slab`/`held`…)
+
+## Enchant glint disappeared
+
+- **Fix**: pass `enchantColour` through or use `bloxdLitColour()` ([Enchant effects](/en/recipes/enchant-effects/))
+
+## Hurt flash disappeared / too strong
+
+- **Fix**: pass `overlayColour` through or adjust `out.overlayColour.a` ([Enchant effects](/en/recipes/enchant-effects/))
+
+## localPosition always reads 0
+
+- **By design**: `localPosition` is `vec3f(0.0)` on terrain and liquid faces — **no model there**
+- **Fix**: read it in Model hooks ([model recipes](/en/recipes/model-shaders/))
+
+## bloxdTexel returns white on models
+
+- **By design**: `textureId: 0` (skins) samples as white
+- **Fix**: select with `surface.textureId != 0u` or work from `surface.colour` ([Texture issues](/en/troubleshooting/textures/))
+
+## Want armour-only / cosmetics-only changes
+
+- **Limit**: no flag says "armour"; `flags.lifeform` includes armour and cosmetics
+- **Approximation**: combine with `localPosition` (placement) or the presence of `overlayColour` ([model recipes](/en/recipes/model-shaders/))
+
+## Related
+
+- [Models guide](/en/guides/models/) · [Model shader recipes](/en/recipes/model-shaders/) · [Flags](/en/api/flags/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Players/mobs unaffected","id":"playersmobs-unaffected","depth":2},{"value":"Slabs, stairs, plants unaffected","id":"slabs-stairs-plants-unaffected","depth":2},{"value":"Water unaffected","id":"water-unaffected","depth":2},{"value":"Want to change only held items but everything changes","id":"want-to-change-only-held-items-but-everything-changes","depth":2},{"value":"Flag checks don’t behave","id":"flag-checks-dont-behave","depth":2},{"value":"Enchant glint disappeared","id":"enchant-glint-disappeared","depth":2},{"value":"Hurt flash disappeared / too strong","id":"hurt-flash-disappeared--too-strong","depth":2},{"value":"localPosition always reads 0","id":"localposition-always-reads-0","depth":2},{"value":"bloxdTexel returns white on models","id":"bloxdtexel-returns-white-on-models","depth":2},{"value":"Want armour-only / cosmetics-only changes","id":"want-armour-only--cosmetics-only-changes","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Model issues","filePath":"content/en/troubleshooting/models.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/models","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Model issues"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+36:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Ta33,---
+title: 'Model issues'
+---
+
+# Model issues
+
+> Target API: 5 · Status: Analyzed (new v5 territory)
+
+Issues around the new v5 Model hooks.
+
+## Players/mobs unaffected
+
+- **Cause**: entities (players, mobs, NPCs, armour, cosmetics) are drawn by the **Model program** — terrain hooks don't touch them
+- **Fix**: add Model hooks ([the models guide](/en/guides/models/))
+
+## Slabs, stairs, plants unaffected
+
+- **Cause**: block models (`slab` / `stairs` / `flat`) are also Model-program geometry, never terrain
+- **Fix**: use Model hooks with `flags.slab` / `flags.stairs` / `flags.flat` ([Flags](/en/api/flags/))
+
+## Water unaffected
+
+- **Cause**: water is Liquid-hook-only; **without Liquid hooks, no Terrain hook runs on water either** (v5 change)
+- **Fix**: define `bloxdLiquidSurface` / `bloxdLiquidLight` ([Variant issues](/en/troubleshooting/variants/))
+
+## Want to change only held items but everything changes
+
+- **Fix**: select with `surface.flags.held` ([model shader recipes](/en/recipes/model-shaders/))
+
+## Flag checks don't behave
+
+- **Likely causes**:
+  1. **treating flags as a single-choice enum** — they combine freely («sandstone is sand and rock», «possibly even none») ([Flags](/en/api/flags/#flags-combine-freely))
+  2. reading `else` as "everything else" — the else of `flags.rock` is merely "not rock", possibly still sand
+- **Fix**: combine material flags (`opaque`…) independently of shape/state flags (`slab`/`held`…)
+
+## Enchant glint disappeared
+
+- **Fix**: pass `enchantColour` through or use `bloxdLitColour()` ([Enchant effects](/en/recipes/enchant-effects/))
+
+## Hurt flash disappeared / too strong
+
+- **Fix**: pass `overlayColour` through or adjust `out.overlayColour.a` ([Enchant effects](/en/recipes/enchant-effects/))
+
+## localPosition always reads 0
+
+- **By design**: `localPosition` is `vec3f(0.0)` on terrain and liquid faces — **no model there**
+- **Fix**: read it in Model hooks ([model recipes](/en/recipes/model-shaders/))
+
+## bloxdTexel returns white on models
+
+- **By design**: `textureId: 0` (skins) samples as white
+- **Fix**: select with `surface.textureId != 0u` or work from `surface.colour` ([Texture issues](/en/troubleshooting/textures/))
+
+## Want armour-only / cosmetics-only changes
+
+- **Limit**: no flag says "armour"; `flags.lifeform` includes armour and cosmetics
+- **Approximation**: combine with `localPosition` (placement) or the presence of `overlayColour` ([model recipes](/en/recipes/model-shaders/))
+
+## Related
+
+- [Models guide](/en/guides/models/) · [Model shader recipes](/en/recipes/model-shaders/) · [Flags](/en/api/flags/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Model issues","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Analyzed (new v5 territory)"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Issues around the new v5 Model hooks."}],"\n",["$","h2",null,{"id":"playersmobs-unaffected","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Players/mobs unaffected","$L20"]}],"\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35"]]}]
+13:["$","$L36",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@37"}]}]
+1c:true
+38:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+39:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","$L38",null,{"id":"playersmobs-unaffected"}]
+21:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": entities (players, mobs, NPCs, armour, cosmetics) are drawn by the ",["$","strong",null,{"children":"Model program"}]," — terrain hooks don’t touch them"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": add Model hooks (",["$","$L39",null,{"href":"/en/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"the models guide"}],")"]}],"\n"]}]
+22:["$","h2",null,{"id":"slabs-stairs-plants-unaffected","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Slabs, stairs, plants unaffected",["$","$L38",null,{"id":"slabs-stairs-plants-unaffected"}]]}]
+23:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": block models (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"slab"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"stairs"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flat"}],") are also Model-program geometry, never terrain"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": use Model hooks with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.slab"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.stairs"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.flat"}]," (",["$","$L39",null,{"href":"/en/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"]}],"\n"]}]
+24:["$","h2",null,{"id":"water-unaffected","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Water unaffected",["$","$L38",null,{"id":"water-unaffected"}]]}]
+25:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": water is Liquid-hook-only; ",["$","strong",null,{"children":"without Liquid hooks, no Terrain hook runs on water either"}]," (v5 change)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": define ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidSurface"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidLight"}]," (",["$","$L39",null,{"href":"/en/troubleshooting/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Variant issues"}],")"]}],"\n"]}]
+26:["$","h2",null,{"id":"want-to-change-only-held-items-but-everything-changes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Want to change only held items but everything changes",["$","$L38",null,{"id":"want-to-change-only-held-items-but-everything-changes"}]]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": select with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.flags.held"}]," (",["$","$L39",null,{"href":"/en/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"model shader recipes"}],")"]}],"\n"]}]
+28:["$","h2",null,{"id":"flag-checks-dont-behave","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Flag checks don’t behave",["$","$L38",null,{"id":"flag-checks-dont-behave"}]]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Likely causes"}],":\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"treating flags as a single-choice enum"}]," — they combine freely («sandstone is sand and rock», «possibly even none») (",["$","$L39",null,{"href":"/en/api/flags/#flags-combine-freely","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["reading ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"else"}]," as “everything else” — the else of ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.rock"}]," is merely “not rock”, possibly still sand"]}],"\n"]}],"\n"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": combine material flags (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"opaque"}],"…) independently of shape/state flags (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"slab"}],"/",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"held"}],"…)"]}],"\n"]}]
+2a:["$","h2",null,{"id":"enchant-glint-disappeared","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Enchant glint disappeared",["$","$L38",null,{"id":"enchant-glint-disappeared"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": pass ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantColour"}]," through or use ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour()"}]," (",["$","$L39",null,{"href":"/en/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant effects"}],")"]}],"\n"]}]
+2c:["$","h2",null,{"id":"hurt-flash-disappeared--too-strong","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Hurt flash disappeared / too strong",["$","$L38",null,{"id":"hurt-flash-disappeared--too-strong"}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": pass ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," through or adjust ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"out.overlayColour.a"}]," (",["$","$L39",null,{"href":"/en/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant effects"}],")"]}],"\n"]}]
+2e:["$","h2",null,{"id":"localposition-always-reads-0","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["localPosition always reads 0",["$","$L38",null,{"id":"localposition-always-reads-0"}]]}]
+2f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"By design"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"localPosition"}]," is ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vec3f(0.0)"}]," on terrain and liquid faces — ",["$","strong",null,{"children":"no model there"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": read it in Model hooks (",["$","$L39",null,{"href":"/en/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"model recipes"}],")"]}],"\n"]}]
+30:["$","h2",null,{"id":"bloxdtexel-returns-white-on-models","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["bloxdTexel returns white on models",["$","$L38",null,{"id":"bloxdtexel-returns-white-on-models"}]]}]
+31:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"By design"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"textureId: 0"}]," (skins) samples as white"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": select with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.textureId != 0u"}]," or work from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.colour"}]," (",["$","$L39",null,{"href":"/en/troubleshooting/textures/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Texture issues"}],")"]}],"\n"]}]
+32:["$","h2",null,{"id":"want-armour-only--cosmetics-only-changes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Want armour-only / cosmetics-only changes",["$","$L38",null,{"id":"want-armour-only--cosmetics-only-changes"}]]}]
+33:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Limit"}],": no flag says “armour”; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.lifeform"}]," includes armour and cosmetics"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Approximation"}],": combine with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"localPosition"}]," (placement) or the presence of ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," (",["$","$L39",null,{"href":"/en/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"model recipes"}],")"]}],"\n"]}]
+34:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L38",null,{"id":"related"}]]}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L39",null,{"href":"/en/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Models guide"}]," · ",["$","$L39",null,{"href":"/en/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Model shader recipes"}]," · ",["$","$L39",null,{"href":"/en/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}]]}],"\n"]}]
+37:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

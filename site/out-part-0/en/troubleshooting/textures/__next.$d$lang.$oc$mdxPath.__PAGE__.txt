@@ -1,0 +1,209 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tcbe,---
+title: 'Texture issues'
+---
+
+# Texture issues
+
+> Target API: 5 · Type: technical reference
+
+Problems around `bloxdTextureId*` / `bloxdTexel`. Search all available names in the [texture catalog](/en/api/texture-catalog/).
+
+## Unknown texture name
+
+> `There's no texture called X. Did you mean bloxdTextureIdY?`
+
+- **Cause**: a misspelling; the validator has **Levenshtein suggestions** (threshold `max(2, floor(len/4)) + 1`)
+- **Fix**: accept the suggestion; cross-check the [catalog](/en/api/texture-catalog/)
+- **Prevention**: copy-paste names from the catalog
+
+## Animated texture frame names
+
+> `...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates.`
+
+- **Cause**: writing a **frame number** on an animated texture (`lava0` etc.)
+- **Fix**: use the base name — sampling returns the current frame automatically
+- **Prevention**: never write frame suffixes for the 43 animation families ([naming](/en/api/texture-api/#spelling-rules-and-naming-freedom))
+
+## Rotated texture names
+
+> `...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ...`
+
+- **Cause**: writing a rotation-family turned-copy spelling (`[rot[N`)
+- **Fix**: use the root name — `bloxdTexel` re-applies the rotation
+
+## Ambiguous texture identifiers
+
+> `...could name X and Y, which differ only by case or underscores, so it can't be used.`
+
+- **Cause**: the case/underscore-insensitive fold left the name **ambiguous**
+- **Fix**: disambiguate the spelling
+
+## Invalid texture constant name
+
+> `bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?`
+
+- **Cause**: prefix misspelling (e.g. `bloxdTextureID`, `bloxdtextureid`)
+- **Fix**: start names with exactly `bloxdTextureId`
+
+## Case and underscores
+
+Name resolution folds case and `_`, so `bloxdTextureId_grass_top` and `bloxdTextureIdGrassTop` resolve to the **same** constant. Only when the fold leaves multiple candidates does the dedicated ambiguity error fire ([naming rules](/en/api/texture-api/#spelling-rules-and-naming-freedom)).
+
+## bloxdTexel always returns white on models
+
+- **By design**: most models use `textureId: 0` (no texture — player skins etc.); `bloxdTexel(0, ...)` returns `vec4f(1.0)`
+- **Fix**: select with `surface.textureId != 0u` ([model-owned textures](/en/api/texture-api/#model-owned-textures-textureid-0))
+
+## Wanting to add textures
+
+- **Limit**: the shader-pack API only **reads** the atlas; adding textures is the texture-pack system's job ([combinations](/en/guides/combinations/))
+
+## Texture access restrictions
+
+> `Packs can't use X: the engine binds every texture and sampler...`
+
+- **Cause**: declaring `texture_*` / `sampler` types directly
+- **Fix**: go through `bloxdTexel()` ([Restrictions](/en/api/restrictions/))
+
+## Raw ids broke after a game update
+
+- **Cause**: **ids are snapshots** — measured, 334 of 905 surviving names changed id between two builds
+- **Fix**: write `bloxdTextureIdLava`, not `19` ([names are the API](/en/api/texture-catalog/#how-to-read))
+
+## Related
+
+- [Texture API](/en/api/texture-api/) · [Texture catalog](/en/api/texture-catalog/) · [Texture Registry internals](/en/internals/texture-registry/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Unknown texture name","id":"unknown-texture-name","depth":2},{"value":"Animated texture frame names","id":"animated-texture-frame-names","depth":2},{"value":"Rotated texture names","id":"rotated-texture-names","depth":2},{"value":"Ambiguous texture identifiers","id":"ambiguous-texture-identifiers","depth":2},{"value":"Invalid texture constant name","id":"invalid-texture-constant-name","depth":2},{"value":"Case and underscores","id":"case-and-underscores","depth":2},{"value":"bloxdTexel always returns white on models","id":"bloxdtexel-always-returns-white-on-models","depth":2},{"value":"Wanting to add textures","id":"wanting-to-add-textures","depth":2},{"value":"Texture access restrictions","id":"texture-access-restrictions","depth":2},{"value":"Raw ids broke after a game update","id":"raw-ids-broke-after-a-game-update","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Texture issues","filePath":"content/en/troubleshooting/textures.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/textures","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Texture issues"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tcbe,---
+title: 'Texture issues'
+---
+
+# Texture issues
+
+> Target API: 5 · Type: technical reference
+
+Problems around `bloxdTextureId*` / `bloxdTexel`. Search all available names in the [texture catalog](/en/api/texture-catalog/).
+
+## Unknown texture name
+
+> `There's no texture called X. Did you mean bloxdTextureIdY?`
+
+- **Cause**: a misspelling; the validator has **Levenshtein suggestions** (threshold `max(2, floor(len/4)) + 1`)
+- **Fix**: accept the suggestion; cross-check the [catalog](/en/api/texture-catalog/)
+- **Prevention**: copy-paste names from the catalog
+
+## Animated texture frame names
+
+> `...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates.`
+
+- **Cause**: writing a **frame number** on an animated texture (`lava0` etc.)
+- **Fix**: use the base name — sampling returns the current frame automatically
+- **Prevention**: never write frame suffixes for the 43 animation families ([naming](/en/api/texture-api/#spelling-rules-and-naming-freedom))
+
+## Rotated texture names
+
+> `...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ...`
+
+- **Cause**: writing a rotation-family turned-copy spelling (`[rot[N`)
+- **Fix**: use the root name — `bloxdTexel` re-applies the rotation
+
+## Ambiguous texture identifiers
+
+> `...could name X and Y, which differ only by case or underscores, so it can't be used.`
+
+- **Cause**: the case/underscore-insensitive fold left the name **ambiguous**
+- **Fix**: disambiguate the spelling
+
+## Invalid texture constant name
+
+> `bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?`
+
+- **Cause**: prefix misspelling (e.g. `bloxdTextureID`, `bloxdtextureid`)
+- **Fix**: start names with exactly `bloxdTextureId`
+
+## Case and underscores
+
+Name resolution folds case and `_`, so `bloxdTextureId_grass_top` and `bloxdTextureIdGrassTop` resolve to the **same** constant. Only when the fold leaves multiple candidates does the dedicated ambiguity error fire ([naming rules](/en/api/texture-api/#spelling-rules-and-naming-freedom)).
+
+## bloxdTexel always returns white on models
+
+- **By design**: most models use `textureId: 0` (no texture — player skins etc.); `bloxdTexel(0, ...)` returns `vec4f(1.0)`
+- **Fix**: select with `surface.textureId != 0u` ([model-owned textures](/en/api/texture-api/#model-owned-textures-textureid-0))
+
+## Wanting to add textures
+
+- **Limit**: the shader-pack API only **reads** the atlas; adding textures is the texture-pack system's job ([combinations](/en/guides/combinations/))
+
+## Texture access restrictions
+
+> `Packs can't use X: the engine binds every texture and sampler...`
+
+- **Cause**: declaring `texture_*` / `sampler` types directly
+- **Fix**: go through `bloxdTexel()` ([Restrictions](/en/api/restrictions/))
+
+## Raw ids broke after a game update
+
+- **Cause**: **ids are snapshots** — measured, 334 of 905 surviving names changed id between two builds
+- **Fix**: write `bloxdTextureIdLava`, not `19` ([names are the API](/en/api/texture-catalog/#how-to-read))
+
+## Related
+
+- [Texture API](/en/api/texture-api/) · [Texture catalog](/en/api/texture-catalog/) · [Texture Registry internals](/en/internals/texture-registry/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[8500,["545","$a","765","$b","466","$c"],""]
+24:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Texture issues","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Type: technical reference"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Problems around ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureId*"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel"}],". Search all available names in the ",["$","$L23",null,{"href":"/en/api/texture-catalog/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"texture catalog"}],"."]}],"\n",["$","h2",null,{"id":"unknown-texture-name","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Unknown texture name",["$","$L24",null,{"id":"unknown-texture-name"}]]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"There's no texture called X. Did you mean bloxdTextureIdY?"}]}],"\n"]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": a misspelling; the validator has ",["$","strong",null,{"children":"Levenshtein suggestions"}]," (threshold ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"max(2, floor(len/4)) + 1"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": accept the suggestion; cross-check the ",["$","$L23",null,{"href":"/en/api/texture-catalog/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"catalog"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": copy-paste names from the catalog"]}],"\n"]}],"\n",["$","h2",null,{"id":"animated-texture-frame-names","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Animated texture frame names",["$","$L24",null,{"id":"animated-texture-frame-names"}]]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"...names a frame of the animated texture lava: use bloxdTextureIdLava, which bloxdTexel animates."}]}],"\n"]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": writing a ",["$","strong",null,{"children":"frame number"}]," on an animated texture (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"lava0"}]," etc.)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": use the base name — sampling returns the current frame automatically"]}],"\n","$L25","\n"]}],"\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b"]
+22:null
+8:C
+25:["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Prevention"}],": never write frame suffixes for the 43 animation families (",["$","$L23",null,{"href":"/en/api/texture-api/#spelling-rules-and-naming-freedom","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"naming"}],")"]}]
+26:["$","h2",null,{"id":"rotated-texture-names","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Rotated texture names",["$","$L24",null,{"id":"rotated-texture-names"}]]}]
+27:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"...names a turned copy of radar_screen0: use bloxdTextureIdRadarScreen0, ..."}]}],"\n"]}]
+28:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": writing a rotation-family turned-copy spelling (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"[rot[N"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": use the root name — ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel"}]," re-applies the rotation"]}],"\n"]}]
+29:["$","h2",null,{"id":"ambiguous-texture-identifiers","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Ambiguous texture identifiers",["$","$L24",null,{"id":"ambiguous-texture-identifiers"}]]}]
+2a:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"...could name X and Y, which differ only by case or underscores, so it can't be used."}]}],"\n"]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": the case/underscore-insensitive fold left the name ",["$","strong",null,{"children":"ambiguous"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": disambiguate the spelling"]}],"\n"]}]
+2c:["$","h2",null,{"id":"invalid-texture-constant-name","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Invalid texture constant name",["$","$L24",null,{"id":"invalid-texture-constant-name"}]]}]
+2d:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureIdGrassTop isn't part of the shader pack API. Texture names start with exactly bloxdTextureId: did you mean bloxdTextureIdGrassTop?"}]}],"\n"]}]
+2e:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": prefix misspelling (e.g. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureID"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdtextureid"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": start names with exactly ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureId"}]]}],"\n"]}]
+2f:["$","h2",null,{"id":"case-and-underscores","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Case and underscores",["$","$L24",null,{"id":"case-and-underscores"}]]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Name resolution folds case and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"_"}],", so ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureId_grass_top"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureIdGrassTop"}]," resolve to the ",["$","strong",null,{"children":"same"}]," constant. Only when the fold leaves multiple candidates does the dedicated ambiguity error fire (",["$","$L23",null,{"href":"/en/api/texture-api/#spelling-rules-and-naming-freedom","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"naming rules"}],")."]}]
+31:["$","h2",null,{"id":"bloxdtexel-always-returns-white-on-models","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["bloxdTexel always returns white on models",["$","$L24",null,{"id":"bloxdtexel-always-returns-white-on-models"}]]}]
+32:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"By design"}],": most models use ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"textureId: 0"}]," (no texture — player skins etc.); ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel(0, ...)"}]," returns ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vec4f(1.0)"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": select with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.textureId != 0u"}]," (",["$","$L23",null,{"href":"/en/api/texture-api/#model-owned-textures-textureid-0","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"model-owned textures"}],")"]}],"\n"]}]
+33:["$","h2",null,{"id":"wanting-to-add-textures","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Wanting to add textures",["$","$L24",null,{"id":"wanting-to-add-textures"}]]}]
+34:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Limit"}],": the shader-pack API only ",["$","strong",null,{"children":"reads"}]," the atlas; adding textures is the texture-pack system’s job (",["$","$L23",null,{"href":"/en/guides/combinations/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"combinations"}],")"]}],"\n"]}]
+35:["$","h2",null,{"id":"texture-access-restrictions","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Texture access restrictions",["$","$L24",null,{"id":"texture-access-restrictions"}]]}]
+36:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"Packs can't use X: the engine binds every texture and sampler..."}]}],"\n"]}]
+37:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": declaring ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"texture_*"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sampler"}]," types directly"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": go through ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel()"}]," (",["$","$L23",null,{"href":"/en/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Restrictions"}],")"]}],"\n"]}]
+38:["$","h2",null,{"id":"raw-ids-broke-after-a-game-update","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Raw ids broke after a game update",["$","$L24",null,{"id":"raw-ids-broke-after-a-game-update"}]]}]
+39:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cause"}],": ",["$","strong",null,{"children":"ids are snapshots"}]," — measured, 334 of 905 surviving names changed id between two builds"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": write ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureIdLava"}],", not ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"19"}]," (",["$","$L23",null,{"href":"/en/api/texture-catalog/#how-to-read","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"names are the API"}],")"]}],"\n"]}]
+3a:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L24",null,{"id":"related"}]]}]
+3b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L23",null,{"href":"/en/api/texture-api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Texture API"}]," · ",["$","$L23",null,{"href":"/en/api/texture-catalog/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Texture catalog"}]," · ",["$","$L23",null,{"href":"/en/internals/texture-registry/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Texture Registry internals"}]]}],"\n"]}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

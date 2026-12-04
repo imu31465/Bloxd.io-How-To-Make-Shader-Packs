@@ -6,6 +6,7 @@
       "typesetting": "article"
     }
   },
+  "architecture": "Architecture d'un pack",
   "lighting": "Comment fonctionne l'éclairage",
   "shadows": "Ombres",
   "water": "Rendre l'eau d'aspect naturel",

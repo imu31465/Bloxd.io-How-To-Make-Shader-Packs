@@ -6,9 +6,10 @@ Cette section explique le fonctionnement des shader packs et les principes qui l
 
 | Page | Contenu |
 |---|---|
+| [Architecture d'un pack](architecture.md) | interrupteurs de fonctionnalités, découpage des sources, le passage de relais surface→light, un pipeline pour plusieurs matériaux |
 | [Comment fonctionne l'éclairage](lighting.md) | ce que fait l'éclairage par défaut du moteur, et jusqu'où vous pouvez le reconstruire |
 | [Ombres](shadows.md) | skyLight comme carte d'ombres par voxel ; l'inversion du lift |
-| [Rendre l'eau d'aspect naturel](water.md) | la recette d'eau intégrée et la réalité sous-marine en 3 couches |
+| [Rendre l'eau d'aspect naturel](water.md) | la recette d'eau intégrée et la réalité sous-marine en 3 couches (le système complet : [Recettes d'eau](../recipes/water.md)) |
 | [Concevoir des looks nocturnes](night.md) | le problème « ombres sombres mais surfaces brillantes » |
 | [Modèles et textures](models.md) | ce que le programme Model dessine et lit |
 | [Réalisme : deux écoles](realism.md) | les écoles additive et de rééclairage complet |

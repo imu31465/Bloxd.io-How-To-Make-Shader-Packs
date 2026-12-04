@@ -1,0 +1,157 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T983,---
+title: 'FAQ & legal notes'
+---
+
+# FAQ & legal notes
+
+> Target API: 5 · Type: technical reference
+
+## Frequently asked questions
+
+### Q. Are shader packs an official feature?
+
+The shader-pack feature is accessible from the in-game UI and pack-making appears to be an intended activity. No public official documentation has been found, though — this guide is an unofficial, analysis-based document.
+
+### Q. Can packs do anything dangerous?
+
+Packs are pure WGSL — **JS execution and network access are impossible by design**. Only code that passes validation and compilation runs ([Restrictions](/en/api/restrictions/)).
+
+### Q. Which games do packs work in?
+
+Most games run in strict mode (no vertex animation, no `discard`). Vertex animation works only in allow-listed games. The per-title list is in [Engine Internals: policy](/en/internals/policy/).
+
+### Q. Do packs work on mobile?
+
+Only on WebGPU-capable environments ([Requirements](/en/getting-started/requirements/)).
+
+### Q. Can I ship my own textures?
+
+Not in a shader pack (the atlas is read-only). That is the texture-pack system's job ([combinations](/en/guides/combinations/)).
+
+### Q. Can I keep using an old-version pack?
+
+The current game accepts only `apiVersion: 5`; older packs are silently deactivated ([Compatibility](/en/api/compatibility/)). Migrate via [Version History](/en/history/).
+
+### Q. Will the API change again?
+
+Engine internals may change with updates — the pages that depend on internal structure are organized under the Engine Internals category. Saved packs re-validate automatically when the header or registry changes ([Compatibility](/en/api/compatibility/#saved-pack-revalidation)).
+
+### Q. What about "cinematic shader" distributions?
+
+A community "cinematic shader" distribution we analyzed turned out to be a texture pack (128×128 textures, no `pack.json` / `.wgsl`). Most "shadowy shader-like" looks are texture-side craft ([combinations](/en/guides/combinations/)).
+
+## Legal & notes
+
+- This is an unofficial guide and does not represent the developers' views. The API may change without notice
+- Created with AI assistance; accuracy is not guaranteed. Verify against actual in-game behavior
+- Measured values (texture ids etc.) are snapshots of specific builds and change between builds ([names are the API](/en/api/texture-catalog/#how-to-read))
+
+## Related
+
+- [Documentation entry](/en/./) · [Version History](/en/history/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Frequently asked questions","id":"frequently-asked-questions","depth":2},{"value":"Q. Are shader packs an official feature?","id":"q-are-shader-packs-an-official-feature","depth":3},{"value":"Q. Can packs do anything dangerous?","id":"q-can-packs-do-anything-dangerous","depth":3},{"value":"Q. Which games do packs work in?","id":"q-which-games-do-packs-work-in","depth":3},{"value":"Q. Do packs work on mobile?","id":"q-do-packs-work-on-mobile","depth":3},{"value":"Q. Can I ship my own textures?","id":"q-can-i-ship-my-own-textures","depth":3},{"value":"Q. Can I keep using an old-version pack?","id":"q-can-i-keep-using-an-old-version-pack","depth":3},{"value":"Q. Will the API change again?","id":"q-will-the-api-change-again","depth":3},{"value":"Q. What about “cinematic shader” distributions?","id":"q-what-about-cinematic-shader-distributions","depth":3},{"value":"Legal & notes","id":"legal--notes","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"FAQ & legal notes","filePath":"content/en/troubleshooting/faq.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/faq","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"FAQ & legal notes"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+20:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+35:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:T983,---
+title: 'FAQ & legal notes'
+---
+
+# FAQ & legal notes
+
+> Target API: 5 · Type: technical reference
+
+## Frequently asked questions
+
+### Q. Are shader packs an official feature?
+
+The shader-pack feature is accessible from the in-game UI and pack-making appears to be an intended activity. No public official documentation has been found, though — this guide is an unofficial, analysis-based document.
+
+### Q. Can packs do anything dangerous?
+
+Packs are pure WGSL — **JS execution and network access are impossible by design**. Only code that passes validation and compilation runs ([Restrictions](/en/api/restrictions/)).
+
+### Q. Which games do packs work in?
+
+Most games run in strict mode (no vertex animation, no `discard`). Vertex animation works only in allow-listed games. The per-title list is in [Engine Internals: policy](/en/internals/policy/).
+
+### Q. Do packs work on mobile?
+
+Only on WebGPU-capable environments ([Requirements](/en/getting-started/requirements/)).
+
+### Q. Can I ship my own textures?
+
+Not in a shader pack (the atlas is read-only). That is the texture-pack system's job ([combinations](/en/guides/combinations/)).
+
+### Q. Can I keep using an old-version pack?
+
+The current game accepts only `apiVersion: 5`; older packs are silently deactivated ([Compatibility](/en/api/compatibility/)). Migrate via [Version History](/en/history/).
+
+### Q. Will the API change again?
+
+Engine internals may change with updates — the pages that depend on internal structure are organized under the Engine Internals category. Saved packs re-validate automatically when the header or registry changes ([Compatibility](/en/api/compatibility/#saved-pack-revalidation)).
+
+### Q. What about "cinematic shader" distributions?
+
+A community "cinematic shader" distribution we analyzed turned out to be a texture pack (128×128 textures, no `pack.json` / `.wgsl`). Most "shadowy shader-like" looks are texture-side craft ([combinations](/en/guides/combinations/)).
+
+## Legal & notes
+
+- This is an unofficial guide and does not represent the developers' views. The API may change without notice
+- Created with AI assistance; accuracy is not guaranteed. Verify against actual in-game behavior
+- Measured values (texture ids etc.) are snapshots of specific builds and change between builds ([names are the API](/en/api/texture-catalog/#how-to-read))
+
+## Related
+
+- [Documentation entry](/en/./) · [Version History](/en/history/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["FAQ & legal notes","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Type: technical reference"}],"\n"]}],"\n",["$","h2",null,{"id":"frequently-asked-questions","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Frequently asked questions",["$","$L20",null,{"id":"frequently-asked-questions"}]]}],"\n",["$","h3",null,{"id":"q-are-shader-packs-an-official-feature","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Are shader packs an official feature?","$L21"]}],"\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34"]]}]
+13:["$","$L35",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@36"}]}]
+1c:true
+37:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+21:["$","$L20",null,{"id":"q-are-shader-packs-an-official-feature"}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The shader-pack feature is accessible from the in-game UI and pack-making appears to be an intended activity. No public official documentation has been found, though — this guide is an unofficial, analysis-based document."}]
+23:["$","h3",null,{"id":"q-can-packs-do-anything-dangerous","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Can packs do anything dangerous?",["$","$L20",null,{"id":"q-can-packs-do-anything-dangerous"}]]}]
+24:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Packs are pure WGSL — ",["$","strong",null,{"children":"JS execution and network access are impossible by design"}],". Only code that passes validation and compilation runs (",["$","$L37",null,{"href":"/en/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Restrictions"}],")."]}]
+25:["$","h3",null,{"id":"q-which-games-do-packs-work-in","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Which games do packs work in?",["$","$L20",null,{"id":"q-which-games-do-packs-work-in"}]]}]
+26:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Most games run in strict mode (no vertex animation, no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}],"). Vertex animation works only in allow-listed games. The per-title list is in ",["$","$L37",null,{"href":"/en/internals/policy/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine Internals: policy"}],"."]}]
+27:["$","h3",null,{"id":"q-do-packs-work-on-mobile","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Do packs work on mobile?",["$","$L20",null,{"id":"q-do-packs-work-on-mobile"}]]}]
+28:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Only on WebGPU-capable environments (",["$","$L37",null,{"href":"/en/getting-started/requirements/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Requirements"}],")."]}]
+29:["$","h3",null,{"id":"q-can-i-ship-my-own-textures","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Can I ship my own textures?",["$","$L20",null,{"id":"q-can-i-ship-my-own-textures"}]]}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Not in a shader pack (the atlas is read-only). That is the texture-pack system’s job (",["$","$L37",null,{"href":"/en/guides/combinations/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"combinations"}],")."]}]
+2b:["$","h3",null,{"id":"q-can-i-keep-using-an-old-version-pack","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Can I keep using an old-version pack?",["$","$L20",null,{"id":"q-can-i-keep-using-an-old-version-pack"}]]}]
+2c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The current game accepts only ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion: 5"}],"; older packs are silently deactivated (",["$","$L37",null,{"href":"/en/api/compatibility/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Compatibility"}],"). Migrate via ",["$","$L37",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}],"."]}]
+2d:["$","h3",null,{"id":"q-will-the-api-change-again","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. Will the API change again?",["$","$L20",null,{"id":"q-will-the-api-change-again"}]]}]
+2e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Engine internals may change with updates — the pages that depend on internal structure are organized under the Engine Internals category. Saved packs re-validate automatically when the header or registry changes (",["$","$L37",null,{"href":"/en/api/compatibility/#saved-pack-revalidation","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Compatibility"}],")."]}]
+2f:["$","h3",null,{"id":"q-what-about-cinematic-shader-distributions","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Q. What about “cinematic shader” distributions?",["$","$L20",null,{"id":"q-what-about-cinematic-shader-distributions"}]]}]
+30:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A community “cinematic shader” distribution we analyzed turned out to be a texture pack (128×128 textures, no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":".wgsl"}],"). Most “shadowy shader-like” looks are texture-side craft (",["$","$L37",null,{"href":"/en/guides/combinations/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"combinations"}],")."]}]
+31:["$","h2",null,{"id":"legal--notes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Legal & notes",["$","$L20",null,{"id":"legal--notes"}]]}]
+32:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"This is an unofficial guide and does not represent the developers’ views. The API may change without notice"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Created with AI assistance; accuracy is not guaranteed. Verify against actual in-game behavior"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Measured values (texture ids etc.) are snapshots of specific builds and change between builds (",["$","$L37",null,{"href":"/en/api/texture-catalog/#how-to-read","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"names are the API"}],")"]}],"\n"]}]
+33:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L20",null,{"id":"related"}]]}]
+34:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L37",null,{"href":"/en/./","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Documentation entry"}]," · ",["$","$L37",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]]}],"\n"]}]
+36:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

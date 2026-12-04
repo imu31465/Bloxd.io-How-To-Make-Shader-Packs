@@ -1,0 +1,123 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tc3a,---
+title: 'Overview & prerequisites'
+---
+
+# Overview & prerequisites
+
+> Target API: 5 · Status: Verified
+
+## What a shader pack is
+
+A Bloxd.io shader pack changes the look of the game's **WebGPU renderer only**. Packs are written in a **restricted subset of WGSL** and loaded from the in-game settings → Shader Pack screen as a zip or folder. While a pack is installed, the WebGPU renderer is force-enabled in settings.
+
+Pack code is validated and compiled as WGSL. WGSL pack code cannot execute JavaScript or make network requests.
+
+## What you can change
+
+A pack plugs into the renderer's **3-stage per-face pipeline**. The render targets split into four programs with a total of **10 hooks** (plus the `bloxdCloudTexture` hook that bakes the cloud texture):
+
+| Target | Hooks (Vertex / Surface / Light) | What is drawn |
+|---|---|---|
+| **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | All blocks except water and block models |
+| **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | Water |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Block models (slabs, stairs, plants), items, players, mobs, NPCs, armour, cosmetics |
+| **Sky** | `bloxdSkyLight` | The Earth sky (skyboxes and the sun, moon and stars are not hooked) |
+
+- **Can do**: change colors, transparency and emission; adjust lighting (the [Lighting API](/en/api/lighting/)); sample textures with `bloxdTexel`; create per-model effects using `flags`; shade the sky and draw clouds ([the Sky hook](/en/getting-started/hooks/)); add procedural detail with the noise functions; animate vertices (allow games only)
+- **Cannot do**: add custom textures; create post-processing effects such as bloom; generate a custom shadow map or access its depth data; create true terrain-to-terrain reflections (SSR); or shade skyboxes and the sun, moon and stars themselves (the Earth sky's colour and cloud cover can be changed via the Sky hook)
+- **Shadows**: `bloxdShadow()` provides the sun/moon shadow factor calculated by the engine, and `bloxdShadowDirection()` gives the direction travelled by the shadow-casting light. `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` evaluate points between the camera and the fragment. The older voxel sky-occlusion method using `skyLight` is also available ([Shadow guide](/en/guides/shadows/))
+
+## strict and allow modes
+
+Every game has a shader-pack policy (`shaderPackPolicy`), and **most games run in strict mode** (no vertex animation, no `discard`). Packs for general distribution must work in strict mode. See [Variants](/en/getting-started/variants/) and the [policy reference](/en/internals/policy/).
+
+## Assumptions in this documentation
+
+- The current game only accepts `apiVersion: 5` packs; v1–v4 packs are rejected at load (saved packs become silently inactive — [Compatibility](/en/api/compatibility/))
+- Migrating a pack written for an older version? See [Version History](/en/history/)
+- Treat engine-internals explanations as reference material; consult the API reference for the supported API contract9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"What a shader pack is","id":"what-a-shader-pack-is","depth":2},{"value":"What you can change","id":"what-you-can-change","depth":2},{"value":"strict and allow modes","id":"strict-and-allow-modes","depth":2},{"value":"Assumptions in this documentation","id":"assumptions-in-this-documentation","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Overview & prerequisites","filePath":"content/en/getting-started/overview.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"getting-started/overview","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Overview & prerequisites"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+2c:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tc3a,---
+title: 'Overview & prerequisites'
+---
+
+# Overview & prerequisites
+
+> Target API: 5 · Status: Verified
+
+## What a shader pack is
+
+A Bloxd.io shader pack changes the look of the game's **WebGPU renderer only**. Packs are written in a **restricted subset of WGSL** and loaded from the in-game settings → Shader Pack screen as a zip or folder. While a pack is installed, the WebGPU renderer is force-enabled in settings.
+
+Pack code is validated and compiled as WGSL. WGSL pack code cannot execute JavaScript or make network requests.
+
+## What you can change
+
+A pack plugs into the renderer's **3-stage per-face pipeline**. The render targets split into four programs with a total of **10 hooks** (plus the `bloxdCloudTexture` hook that bakes the cloud texture):
+
+| Target | Hooks (Vertex / Surface / Light) | What is drawn |
+|---|---|---|
+| **Terrain** | `bloxdTerrainVertex` · `bloxdTerrainSurface` · `bloxdTerrainLight` | All blocks except water and block models |
+| **Liquid** | `bloxdLiquidVertex` · `bloxdLiquidSurface` · `bloxdLiquidLight` | Water |
+| **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Block models (slabs, stairs, plants), items, players, mobs, NPCs, armour, cosmetics |
+| **Sky** | `bloxdSkyLight` | The Earth sky (skyboxes and the sun, moon and stars are not hooked) |
+
+- **Can do**: change colors, transparency and emission; adjust lighting (the [Lighting API](/en/api/lighting/)); sample textures with `bloxdTexel`; create per-model effects using `flags`; shade the sky and draw clouds ([the Sky hook](/en/getting-started/hooks/)); add procedural detail with the noise functions; animate vertices (allow games only)
+- **Cannot do**: add custom textures; create post-processing effects such as bloom; generate a custom shadow map or access its depth data; create true terrain-to-terrain reflections (SSR); or shade skyboxes and the sun, moon and stars themselves (the Earth sky's colour and cloud cover can be changed via the Sky hook)
+- **Shadows**: `bloxdShadow()` provides the sun/moon shadow factor calculated by the engine, and `bloxdShadowDirection()` gives the direction travelled by the shadow-casting light. `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` evaluate points between the camera and the fragment. The older voxel sky-occlusion method using `skyLight` is also available ([Shadow guide](/en/guides/shadows/))
+
+## strict and allow modes
+
+Every game has a shader-pack policy (`shaderPackPolicy`), and **most games run in strict mode** (no vertex animation, no `discard`). Packs for general distribution must work in strict mode. See [Variants](/en/getting-started/variants/) and the [policy reference](/en/internals/policy/).
+
+## Assumptions in this documentation
+
+- The current game only accepts `apiVersion: 5` packs; v1–v4 packs are rejected at load (saved packs become silently inactive — [Compatibility](/en/api/compatibility/))
+- Migrating a pack written for an older version? See [Version History](/en/history/)
+- Treat engine-internals explanations as reference material; consult the API reference for the supported API contract12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Overview & prerequisites","$undefined"]}],"\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b"]]}]
+13:["$","$L2c",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@2d"}]}]
+1c:true
+2e:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+2f:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified"}],"\n"]}]
+21:["$","h2",null,{"id":"what-a-shader-pack-is","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["What a shader pack is",["$","$L2e",null,{"id":"what-a-shader-pack-is"}]]}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A Bloxd.io shader pack changes the look of the game’s ",["$","strong",null,{"children":"WebGPU renderer only"}],". Packs are written in a ",["$","strong",null,{"children":"restricted subset of WGSL"}]," and loaded from the in-game settings → Shader Pack screen as a zip or folder. While a pack is installed, the WebGPU renderer is force-enabled in settings."]}]
+23:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Pack code is validated and compiled as WGSL. WGSL pack code cannot execute JavaScript or make network requests."}]
+24:["$","h2",null,{"id":"what-you-can-change","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["What you can change",["$","$L2e",null,{"id":"what-you-can-change"}]]}]
+25:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["A pack plugs into the renderer’s ",["$","strong",null,{"children":"3-stage per-face pipeline"}],". The render targets split into four programs with a total of ",["$","strong",null,{"children":"10 hooks"}]," (plus the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudTexture"}]," hook that bakes the cloud texture):"]}]
+26:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Target","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Hooks (Vertex / Surface / Light)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"What is drawn","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","strong",null,{"children":"Terrain"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTerrainVertex"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTerrainSurface"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTerrainLight"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"All blocks except water and block models","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","strong",null,{"children":"Liquid"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidVertex"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidSurface"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidLight"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Water","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","strong",null,{"children":"Model"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModelVertex"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModelSurface"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdModelLight"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Block models (slabs, stairs, plants), items, players, mobs, NPCs, armour, cosmetics","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","strong",null,{"children":"Sky"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"The Earth sky (skyboxes and the sun, moon and stars are not hooked)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Can do"}],": change colors, transparency and emission; adjust lighting (the ",["$","$L2f",null,{"href":"/en/api/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting API"}],"); sample textures with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel"}],"; create per-model effects using ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}],"; shade the sky and draw clouds (",["$","$L2f",null,{"href":"/en/getting-started/hooks/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"the Sky hook"}],"); add procedural detail with the noise functions; animate vertices (allow games only)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Cannot do"}],": add custom textures; create post-processing effects such as bloom; generate a custom shadow map or access its depth data; create true terrain-to-terrain reflections (SSR); or shade skyboxes and the sun, moon and stars themselves (the Earth sky’s colour and cloud cover can be changed via the Sky hook)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Shadows"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadow()"}]," provides the sun/moon shadow factor calculated by the engine, and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadowDirection()"}]," gives the direction travelled by the shadow-casting light. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadow(t)"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadowSteps(offset, count)"}]," evaluate points between the camera and the fragment. The older voxel sky-occlusion method using ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]," is also available (",["$","$L2f",null,{"href":"/en/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shadow guide"}],")"]}],"\n"]}]
+28:["$","h2",null,{"id":"strict-and-allow-modes","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["strict and allow modes",["$","$L2e",null,{"id":"strict-and-allow-modes"}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Every game has a shader-pack policy (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shaderPackPolicy"}],"), and ",["$","strong",null,{"children":"most games run in strict mode"}]," (no vertex animation, no ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}],"). Packs for general distribution must work in strict mode. See ",["$","$L2f",null,{"href":"/en/getting-started/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Variants"}]," and the ",["$","$L2f",null,{"href":"/en/internals/policy/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"policy reference"}],"."]}]
+2a:["$","h2",null,{"id":"assumptions-in-this-documentation","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Assumptions in this documentation",["$","$L2e",null,{"id":"assumptions-in-this-documentation"}]]}]
+2b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["The current game only accepts ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion: 5"}]," packs; v1–v4 packs are rejected at load (saved packs become silently inactive — ",["$","$L2f",null,{"href":"/en/api/compatibility/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Compatibility"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Migrating a pack written for an older version? See ",["$","$L2f",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Treat engine-internals explanations as reference material; consult the API reference for the supported API contract"}],"\n"]}]
+2d:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

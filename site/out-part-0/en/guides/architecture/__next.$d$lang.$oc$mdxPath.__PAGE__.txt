@@ -1,0 +1,496 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T3245,---
+title: 'Pack architecture'
+---
+
+# Pack architecture
+
+> Target API: 5 · Type: technical reference
+
+How a *large* shader pack holds together: feature switches, source split, shared functions, the surface→light handoff, and what each choice costs. Written from the structure of the "Ultra" reference pack (`preset_ultra`) — a full-featured pack with real shadows, glinting water and ice, shore foam and 3D clouds — but the patterns apply to any pack past a couple of screens of code.
+
+## One pack, one file, many sources
+
+The loader reads a **single `pack.wgsl`** (plus `pack.json`). That is the pack format; nothing in it loads a second WGSL file. A large pack *authors* in pieces — the reference keeps `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` and `common.wgsl` beside `pack.wgsl` — and concatenates them (in the reference's case: `pack.wgsl` first, so its feature switches and constants are defined, then the modules, then nothing — the hooks live in `pack.wgsl`) into the one file it ships. WGSL module-scope declarations are order-independent, so only the **preprocessor** cares about order: every `#define` must textually precede the `#ifdef` that tests it.
+
+```
+pack.wgsl        feature switches (#define), tuning constants, the hooks
+common.wgsl      hashes, softClip, sun/golden helpers — math only
+waves.wgsl       the water surface: wave trains, layers, normals, rings
+water.wgsl       water shading: sky mirror, glints, foam, depth
+foam.wgsl        shore foam (behind-water geometry)
+ice.wgsl         ice material: face lighting, glints, whitening
+light.wgsl       the lighting pipeline: shadows, block light, grade
+clouds.wgsl      the cloud bake + the sky march
+```
+
+**Responsibility split.** Math lives in `common`; one *material* per file; the lighting pipeline — which every material calls — in `light`; geometry-independent atmosphere in `clouds`; and the hooks, the only code the engine has opinions about, in `pack`. If a function is used by two materials, it moves down a level. The payoff is diff-ability and reuse: ice's glints and water's glints share `hashCell` and `hourCycle` without either material knowing the other exists.
+
+Keep your build step trivial and visible (a `cat` in a script, or the export function of your editor); a pack that can't be reassembled from source in one command will drift from its source within a week.
+
+## Feature switches: `#define` your own
+
+The reference's pack starts with six switches:
+
+```wgsl
+// Switches: put // before one to turn it off, or remove it to turn it on.
+#define SHADOWS        // Real shadows, not shade under cover
+#define SCENE_DEPTH    // Water deepens over its floor, with shore foam
+#define SPARKLES       // Glitter in water's glint, and texels that catch light
+#define RINGS          // Rings spreading on water
+#define ICE_GLINTS     // Ice texels glint now and then
+#define CLOUDS         // Clouds as blocks in the sky
+```
+
+Everything downstream guards on them: `#ifdef RINGS` around the ring function *and* the ring constants *and* the ring term in the normal. The point is **feature-level removal**: comment out one line and the whole feature — code, constants and cost — vanishes from every variant of the compiled pack.
+
+Read the fine print before adopting this:
+
+- These are **authoring switches**, not runtime options. Each combination compiles to a different pack; the shipped pack has them all fixed. The engine's own macros (`BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`) are the runtime variant system — your switches nest *inside* it ([Preprocessor](/en/api/preprocessor/)).
+- A switch that only removes an *additive term* is mostly cosmetic discipline — dead code is stripped by the compiler anyway. The switches that matter remove **loops and texture reads** (rings' noise loop, the shadow API) or whole hooks (CLOUDS removes `bloxdSkyLight` entirely, restoring the default sky).
+- Constants behind a switch must be guarded too (`#ifdef RINGS const RING_STRENGTH ... #endif`) — the validator rejects unused-but-undefined references the moment you flip the switch off. Test-compile your pack with every switch off occasionally; a pack that only compiles with everything on has no switches, only decoration.
+
+## The surface → light handoff
+
+The pipeline calls your **surface hook mid-shader and your light hook at the end, in the same fragment** ([Hook invocation internals](/en/internals/hook-invocation/)). That makes a module-scope `var<private>` the natural channel for "what the surface learned, the light needs":
+
+```wgsl
+#define SPARKLES   // (the pack's own feature switch, defined in pack.wgsl)
+
+// What the surface hook leaves the light hook.
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+#ifdef SPARKLES
+    glint: vec2f,     // texelGlint()
+#else
+    sheen: f32,       // sheenTowards()
+#endif
+}
+var<private> packWater: PackWaterSurface;
+```
+
+The rules that keep it safe:
+
+- **Zero-init is guaranteed.** A `var<private>` starts zeroed; a variant whose surface hook is absent or early-returns reads sane zeros, never garbage.
+- **Write before any early return.** Two reasons: your own light hook shouldn't read last fragment's values, and — sharper — **derivatives read neighbouring pixels**: if helper invocations early-out before the line that computes `bloxdOpaqueBehind()`-based values, the quad's shared `dpdx`/`dpdy` is poison ([Water recipes W11](/en/recipes/water/) has the full story).
+- **Conditional fields mirror the engine's pattern.** `#ifdef` inside your own structs is exactly how `BloxdSurface.alpha` exists; it keeps feature-off variants compiling.
+- **It is per-fragment state, not memory.** Nothing survives between fragments, draws or frames. If you need per-fragment data in the *vertex* hook too — that is a different invocation; recompute.
+
+The same mechanism passes data the API doesn't: `bloxdOpaqueBehind()` is callable from both hooks, but the *reconstructed behind-normal* (a derivative trick) is computed once, in the surface hook, and handed over.
+
+## One lighting pipeline, many materials
+
+The reference's light hooks are three thin adapters over one pipeline:
+
+```wgsl
+// The pipeline's shared analysis (Lighting recipes L4): day, sunlit,
+// block light and the composed world light, computed once per fragment.
+struct PackLighting {
+    day: f32,
+    sunlit: f32,
+    block: vec3f,
+    world: vec3f,
+}
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85,
+        dot(light.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+    return PackLighting(day, 1.0, vec3f(0.0), vec3f(1.0));
+}
+
+// The hooks are thin adapters over it.
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);          // once per fragment
+    var colour: vec3f;
+    if (light.textureId == bloxdTextureIdIce) {
+        colour = surface.colour * lit.world; // (material branch: ice)
+    } else {
+        colour = surface.colour * lit.world; // (the solid path)
+    }
+    out.colour = bloxdApplyFog(colour, light);
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    // Models: the same solid path.
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);
+    out.colour = bloxdApplyFog(surface.colour * lit.world, light);
+    return out;
+}
+```
+
+The material branch point is `textureId` (terrain only — model faces carry 0) or `flags` (`surface.flags.emissive` routes lava and glowing blocks out of the water path entirely). Everything material-independent — day/night, shadows, block light, the grade, fog — lives in the pipeline; everything material-specific lives behind a function with the same shape: `(surface, light, lit) -> vec3f`.
+
+**The memo is the point.** `pack_lighting(light)` returns a struct (`day`, `sunlit`, `block`, `world`) that ice, water and terrain all consume; `bloxdShadow()` is read exactly once per fragment, inside it. Without the struct, a pack re-derives day/night three times per fragment and reads the shadow map three times.
+
+## Constants as a tuning table
+
+The reference's `pack.wgsl` is a third constants, each with a line comment naming what it does and (where it isn't obvious) its rough range:
+
+```wgsl
+const WHITECAP_STRENGTH = 0.08;         // On tall, rough crests.
+const CREST_GLOW_STRENGTH = 0.5;        // Sunlight through wave tops.
+const DRIFT_FOAM_STRENGTH = 0.32;
+const FOAM_WIDTH = 0.7;                 // Blocks out from the shore,
+const FOAM_SOLID = 0.45;                // solid this share, then fading.
+```
+
+Treat these as **that pack's calibration**, not as standard values: they were tuned against that pack's sky colours, wave heights and grade. When you lift a technique, lift its *structure* and re-tune the numbers against your own sky and grade — the [Water](/en/recipes/water/), [Ice](/en/recipes/ice/) and [Cloud](/en/recipes/clouds/) recipes list each constant with its working range for exactly this reason. Two disciplines keep a constant table honest:
+
+- **One constant, one meaning.** If `WIND_STRENGTH` scales rings, drift foam *and* the sky's haze, tuning the wind means retuning the sky — keep orthogonal dials orthogonal, or document the coupling.
+- **Derived constants derive visibly.** `SHADE_COLOUR = vec3f(...) / (SUN_TINT * 1.25)` states its relationship to the sun's tint; a magic number there breaks silently when you retune the sun.
+
+## strict / allow in a big pack
+
+The variant matrix ([Preprocessor](/en/api/preprocessor/)) means one pack compiles eight ways. In practice, in a pack of this shape:
+
+- **Vertex hooks**: none at all (the reference moves its waves into normals, not geometry) — the strictest rule satisfied by not playing.
+- **`BLOXD_ALPHA`**: only the liquid surface hook writes alpha; it guards the strict floor: `#ifdef BLOXD_STRICT alpha = max(alpha, surface.alpha)` — strict games never get water more see-through than the engine's own.
+- **`BLOXD_SCENE_DEPTH`**: every `bloxdOpaqueBehind()` call, and the foam that depends on it, sits behind `#ifdef BLOXD_SCENE_DEPTH` with an `#else` path (assumed depth, no foam) — so the terrain-side variants compile with the same source.
+- **Feature switches compose with variant macros.** `#ifdef SPARKLES` inside `#ifdef BLOXD_ALPHA` is fine; what you cannot do is test a variant macro to *decide behaviour* beyond the documented field-visibility facts — the macros say which fields exist, not which game you're in.
+
+## What each feature costs
+
+No measurements here — cost *shape*, to guide where to reach first when FPS drops (see [Performance](/en/guides/performance/) for method):
+
+| Feature | Per-fragment cost | Notes |
+|---|---|---|
+| The lighting pipeline (L-sections) | ~2 luma dots, a `pow` chain, one shadow read | runs on *every* fragment — the floor cost |
+| Water layers | 4–6 noise-slopes (16–24 hashes), 6 sines | no texture reads; distance-gate the extras |
+| Texel glints / sparkles | 1 PCG3D + 1–2 value noise, ice only / water tops | the second hash only on lit texels |
+| Shore foam | geometry math + 2 PCG3D | only where `behind.hit` under water tops |
+| Rings | 3 noise-slopes in a loop | the most cuttable water feature |
+| The cloud march | 2–4 signed-distance reads per *sky* pixel | skip-ahead does the heavy lifting |
+| The cloud bake | once, off the frame path | spend freely |
+
+Two structural wins bigger than any micro-optimisation: the `fogAlpha` early-out (skip all liquid shading when fog has won — free horizon water) and `bloxdSetCloudCover` only from the sky hook (it is a no-op elsewhere, so don't waste other hooks' time computing it).
+
+## Checklist for growing a pack
+
+1. Start from the hooks outward: defaults first, one effect, measure.
+2. Introduce `pack_lighting()` the moment a second material wants day/night.
+3. Add a feature switch per feature, with its constants, and test-compile with it off.
+4. Move any function used twice into the shared layer; name constants for what they tune.
+5. Keep the single-file assembly one command; verify the shipped file compiles in all 8 variants before distributing ([Testing](/en/guides/testing/)).
+
+## Related
+
+- [Shader hooks](/en/api/hooks/) · [Preprocessor](/en/api/preprocessor/) · [Hook invocation internals](/en/internals/hook-invocation/)
+- [Water recipes](/en/recipes/water/) — the handoff and derivative rules in context
+- [Performance](/en/guides/performance/) · [Testing](/en/guides/testing/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"One pack, one file, many sources","id":"one-pack-one-file-many-sources","depth":2},{"value":[["$","$3",".0",{"children":["Feature switches: ",["$","code",".1",{"className":"nextra-code","dir":"ltr","children":"#define"}]," your own"]}]],"id":"feature-switches-define-your-own","depth":2},{"value":"The surface → light handoff","id":"the-surface--light-handoff","depth":2},{"value":"One lighting pipeline, many materials","id":"one-lighting-pipeline-many-materials","depth":2},{"value":"Constants as a tuning table","id":"constants-as-a-tuning-table","depth":2},{"value":"strict / allow in a big pack","id":"strict--allow-in-a-big-pack","depth":2},{"value":"What each feature costs","id":"what-each-feature-costs","depth":2},{"value":"Checklist for growing a pack","id":"checklist-for-growing-a-pack","depth":2},{"value":"Related","id":"related","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Pack architecture","filePath":"content/en/guides/architecture.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides/architecture","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Pack architecture"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:T3245,---
+title: 'Pack architecture'
+---
+
+# Pack architecture
+
+> Target API: 5 · Type: technical reference
+
+How a *large* shader pack holds together: feature switches, source split, shared functions, the surface→light handoff, and what each choice costs. Written from the structure of the "Ultra" reference pack (`preset_ultra`) — a full-featured pack with real shadows, glinting water and ice, shore foam and 3D clouds — but the patterns apply to any pack past a couple of screens of code.
+
+## One pack, one file, many sources
+
+The loader reads a **single `pack.wgsl`** (plus `pack.json`). That is the pack format; nothing in it loads a second WGSL file. A large pack *authors* in pieces — the reference keeps `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` and `common.wgsl` beside `pack.wgsl` — and concatenates them (in the reference's case: `pack.wgsl` first, so its feature switches and constants are defined, then the modules, then nothing — the hooks live in `pack.wgsl`) into the one file it ships. WGSL module-scope declarations are order-independent, so only the **preprocessor** cares about order: every `#define` must textually precede the `#ifdef` that tests it.
+
+```
+pack.wgsl        feature switches (#define), tuning constants, the hooks
+common.wgsl      hashes, softClip, sun/golden helpers — math only
+waves.wgsl       the water surface: wave trains, layers, normals, rings
+water.wgsl       water shading: sky mirror, glints, foam, depth
+foam.wgsl        shore foam (behind-water geometry)
+ice.wgsl         ice material: face lighting, glints, whitening
+light.wgsl       the lighting pipeline: shadows, block light, grade
+clouds.wgsl      the cloud bake + the sky march
+```
+
+**Responsibility split.** Math lives in `common`; one *material* per file; the lighting pipeline — which every material calls — in `light`; geometry-independent atmosphere in `clouds`; and the hooks, the only code the engine has opinions about, in `pack`. If a function is used by two materials, it moves down a level. The payoff is diff-ability and reuse: ice's glints and water's glints share `hashCell` and `hourCycle` without either material knowing the other exists.
+
+Keep your build step trivial and visible (a `cat` in a script, or the export function of your editor); a pack that can't be reassembled from source in one command will drift from its source within a week.
+
+## Feature switches: `#define` your own
+
+The reference's pack starts with six switches:
+
+```wgsl
+// Switches: put // before one to turn it off, or remove it to turn it on.
+#define SHADOWS        // Real shadows, not shade under cover
+#define SCENE_DEPTH    // Water deepens over its floor, with shore foam
+#define SPARKLES       // Glitter in water's glint, and texels that catch light
+#define RINGS          // Rings spreading on water
+#define ICE_GLINTS     // Ice texels glint now and then
+#define CLOUDS         // Clouds as blocks in the sky
+```
+
+Everything downstream guards on them: `#ifdef RINGS` around the ring function *and* the ring constants *and* the ring term in the normal. The point is **feature-level removal**: comment out one line and the whole feature — code, constants and cost — vanishes from every variant of the compiled pack.
+
+Read the fine print before adopting this:
+
+- These are **authoring switches**, not runtime options. Each combination compiles to a different pack; the shipped pack has them all fixed. The engine's own macros (`BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`) are the runtime variant system — your switches nest *inside* it ([Preprocessor](/en/api/preprocessor/)).
+- A switch that only removes an *additive term* is mostly cosmetic discipline — dead code is stripped by the compiler anyway. The switches that matter remove **loops and texture reads** (rings' noise loop, the shadow API) or whole hooks (CLOUDS removes `bloxdSkyLight` entirely, restoring the default sky).
+- Constants behind a switch must be guarded too (`#ifdef RINGS const RING_STRENGTH ... #endif`) — the validator rejects unused-but-undefined references the moment you flip the switch off. Test-compile your pack with every switch off occasionally; a pack that only compiles with everything on has no switches, only decoration.
+
+## The surface → light handoff
+
+The pipeline calls your **surface hook mid-shader and your light hook at the end, in the same fragment** ([Hook invocation internals](/en/internals/hook-invocation/)). That makes a module-scope `var<private>` the natural channel for "what the surface learned, the light needs":
+
+```wgsl
+#define SPARKLES   // (the pack's own feature switch, defined in pack.wgsl)
+
+// What the surface hook leaves the light hook.
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+#ifdef SPARKLES
+    glint: vec2f,     // texelGlint()
+#else
+    sheen: f32,       // sheenTowards()
+#endif
+}
+var<private> packWater: PackWaterSurface;
+```
+
+The rules that keep it safe:
+
+- **Zero-init is guaranteed.** A `var<private>` starts zeroed; a variant whose surface hook is absent or early-returns reads sane zeros, never garbage.
+- **Write before any early return.** Two reasons: your own light hook shouldn't read last fragment's values, and — sharper — **derivatives read neighbouring pixels**: if helper invocations early-out before the line that computes `bloxdOpaqueBehind()`-based values, the quad's shared `dpdx`/`dpdy` is poison ([Water recipes W11](/en/recipes/water/) has the full story).
+- **Conditional fields mirror the engine's pattern.** `#ifdef` inside your own structs is exactly how `BloxdSurface.alpha` exists; it keeps feature-off variants compiling.
+- **It is per-fragment state, not memory.** Nothing survives between fragments, draws or frames. If you need per-fragment data in the *vertex* hook too — that is a different invocation; recompute.
+
+The same mechanism passes data the API doesn't: `bloxdOpaqueBehind()` is callable from both hooks, but the *reconstructed behind-normal* (a derivative trick) is computed once, in the surface hook, and handed over.
+
+## One lighting pipeline, many materials
+
+The reference's light hooks are three thin adapters over one pipeline:
+
+```wgsl
+// The pipeline's shared analysis (Lighting recipes L4): day, sunlit,
+// block light and the composed world light, computed once per fragment.
+struct PackLighting {
+    day: f32,
+    sunlit: f32,
+    block: vec3f,
+    world: vec3f,
+}
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85,
+        dot(light.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+    return PackLighting(day, 1.0, vec3f(0.0), vec3f(1.0));
+}
+
+// The hooks are thin adapters over it.
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);          // once per fragment
+    var colour: vec3f;
+    if (light.textureId == bloxdTextureIdIce) {
+        colour = surface.colour * lit.world; // (material branch: ice)
+    } else {
+        colour = surface.colour * lit.world; // (the solid path)
+    }
+    out.colour = bloxdApplyFog(colour, light);
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    // Models: the same solid path.
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);
+    out.colour = bloxdApplyFog(surface.colour * lit.world, light);
+    return out;
+}
+```
+
+The material branch point is `textureId` (terrain only — model faces carry 0) or `flags` (`surface.flags.emissive` routes lava and glowing blocks out of the water path entirely). Everything material-independent — day/night, shadows, block light, the grade, fog — lives in the pipeline; everything material-specific lives behind a function with the same shape: `(surface, light, lit) -> vec3f`.
+
+**The memo is the point.** `pack_lighting(light)` returns a struct (`day`, `sunlit`, `block`, `world`) that ice, water and terrain all consume; `bloxdShadow()` is read exactly once per fragment, inside it. Without the struct, a pack re-derives day/night three times per fragment and reads the shadow map three times.
+
+## Constants as a tuning table
+
+The reference's `pack.wgsl` is a third constants, each with a line comment naming what it does and (where it isn't obvious) its rough range:
+
+```wgsl
+const WHITECAP_STRENGTH = 0.08;         // On tall, rough crests.
+const CREST_GLOW_STRENGTH = 0.5;        // Sunlight through wave tops.
+const DRIFT_FOAM_STRENGTH = 0.32;
+const FOAM_WIDTH = 0.7;                 // Blocks out from the shore,
+const FOAM_SOLID = 0.45;                // solid this share, then fading.
+```
+
+Treat these as **that pack's calibration**, not as standard values: they were tuned against that pack's sky colours, wave heights and grade. When you lift a technique, lift its *structure* and re-tune the numbers against your own sky and grade — the [Water](/en/recipes/water/), [Ice](/en/recipes/ice/) and [Cloud](/en/recipes/clouds/) recipes list each constant with its working range for exactly this reason. Two disciplines keep a constant table honest:
+
+- **One constant, one meaning.** If `WIND_STRENGTH` scales rings, drift foam *and* the sky's haze, tuning the wind means retuning the sky — keep orthogonal dials orthogonal, or document the coupling.
+- **Derived constants derive visibly.** `SHADE_COLOUR = vec3f(...) / (SUN_TINT * 1.25)` states its relationship to the sun's tint; a magic number there breaks silently when you retune the sun.
+
+## strict / allow in a big pack
+
+The variant matrix ([Preprocessor](/en/api/preprocessor/)) means one pack compiles eight ways. In practice, in a pack of this shape:
+
+- **Vertex hooks**: none at all (the reference moves its waves into normals, not geometry) — the strictest rule satisfied by not playing.
+- **`BLOXD_ALPHA`**: only the liquid surface hook writes alpha; it guards the strict floor: `#ifdef BLOXD_STRICT alpha = max(alpha, surface.alpha)` — strict games never get water more see-through than the engine's own.
+- **`BLOXD_SCENE_DEPTH`**: every `bloxdOpaqueBehind()` call, and the foam that depends on it, sits behind `#ifdef BLOXD_SCENE_DEPTH` with an `#else` path (assumed depth, no foam) — so the terrain-side variants compile with the same source.
+- **Feature switches compose with variant macros.** `#ifdef SPARKLES` inside `#ifdef BLOXD_ALPHA` is fine; what you cannot do is test a variant macro to *decide behaviour* beyond the documented field-visibility facts — the macros say which fields exist, not which game you're in.
+
+## What each feature costs
+
+No measurements here — cost *shape*, to guide where to reach first when FPS drops (see [Performance](/en/guides/performance/) for method):
+
+| Feature | Per-fragment cost | Notes |
+|---|---|---|
+| The lighting pipeline (L-sections) | ~2 luma dots, a `pow` chain, one shadow read | runs on *every* fragment — the floor cost |
+| Water layers | 4–6 noise-slopes (16–24 hashes), 6 sines | no texture reads; distance-gate the extras |
+| Texel glints / sparkles | 1 PCG3D + 1–2 value noise, ice only / water tops | the second hash only on lit texels |
+| Shore foam | geometry math + 2 PCG3D | only where `behind.hit` under water tops |
+| Rings | 3 noise-slopes in a loop | the most cuttable water feature |
+| The cloud march | 2–4 signed-distance reads per *sky* pixel | skip-ahead does the heavy lifting |
+| The cloud bake | once, off the frame path | spend freely |
+
+Two structural wins bigger than any micro-optimisation: the `fogAlpha` early-out (skip all liquid shading when fog has won — free horizon water) and `bloxdSetCloudCover` only from the sky hook (it is a no-op elsewhere, so don't waste other hooks' time computing it).
+
+## Checklist for growing a pack
+
+1. Start from the hooks outward: defaults first, one effect, measure.
+2. Introduce `pack_lighting()` the moment a second material wants day/night.
+3. Add a feature switch per feature, with its constants, and test-compile with it off.
+4. Move any function used twice into the shared layer; name constants for what they tune.
+5. Keep the single-file assembly one command; verify the shipped file compiles in all 8 variants before distributing ([Testing](/en/guides/testing/)).
+
+## Related
+
+- [Shader hooks](/en/api/hooks/) · [Preprocessor](/en/api/preprocessor/) · [Hook invocation internals](/en/internals/hook-invocation/)
+- [Water recipes](/en/recipes/water/) — the handoff and derivative rules in context
+- [Performance](/en/guides/performance/) · [Testing](/en/guides/testing/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+24:"ToggleWordWrapButton"
+25:I[9023,["545","$a","765","$b","466","$c"],"$24"]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Pack architecture","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Type: technical reference"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["How a ",["$","em",null,{"children":"large"}]," shader pack holds together: feature switches, source split, shared functions, the surface→light handoff, and what each choice costs. Written from the structure of the “Ultra” reference pack (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"preset_ultra"}],") — a full-featured pack with real shadows, glinting water and ice, shore foam and 3D clouds — but the patterns apply to any pack past a couple of screens of code."]}],"\n",["$","h2",null,{"id":"one-pack-one-file-many-sources","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["One pack, one file, many sources",["$","$L23",null,{"id":"one-pack-one-file-many-sources"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The loader reads a ",["$","strong",null,{"children":["single ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.wgsl"}]]}]," (plus ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json"}],"). That is the pack format; nothing in it loads a second WGSL file. A large pack ",["$","em",null,{"children":"authors"}]," in pieces — the reference keeps ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"waves.wgsl"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"water.wgsl"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"foam.wgsl"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ice.wgsl"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"light.wgsl"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"clouds.wgsl"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"common.wgsl"}]," beside ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.wgsl"}]," — and concatenates them (in the reference’s case: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.wgsl"}]," first, so its feature switches and constants are defined, then the modules, then nothing — the hooks live in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.wgsl"}],") into the one file it ships. WGSL module-scope declarations are order-independent, so only the ",["$","strong",null,{"children":"preprocessor"}]," cares about order: every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#define"}]," must textually precede the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef"}]," that tests it."]}],"\n",["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L25",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":"$L26"}]}],"$L27"]}],"$L28"]}]]}],"\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b"]
+22:null
+4c:I[7976,["545","$a","765","$b","466","$c"],"CopyToClipboard"]
+4d:I[8500,["545","$a","765","$b","466","$c"],""]
+8:C
+26:["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]
+27:["$","$L4c",null,{"className":""}]
+28:["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"children":"pack.wgsl        feature switches (#define), tuning constants, the hooks"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"common.wgsl      hashes, softClip, sun/golden helpers — math only"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"waves.wgsl       the water surface: wave trains, layers, normals, rings"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"water.wgsl       water shading: sky mirror, glints, foam, depth"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"foam.wgsl        shore foam (behind-water geometry)"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"ice.wgsl         ice material: face lighting, glints, whitening"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"light.wgsl       the lighting pipeline: shadows, block light, grade"}]}],"\n",["$","span",null,{"children":["$","span",null,{"children":"clouds.wgsl      the cloud bake + the sky march"}]}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"Responsibility split."}]," Math lives in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"common"}],"; one ",["$","em",null,{"children":"material"}]," per file; the lighting pipeline — which every material calls — in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"light"}],"; geometry-independent atmosphere in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"clouds"}],"; and the hooks, the only code the engine has opinions about, in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack"}],". If a function is used by two materials, it moves down a level. The payoff is diff-ability and reuse: ice’s glints and water’s glints share ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hashCell"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hourCycle"}]," without either material knowing the other exists."]}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Keep your build step trivial and visible (a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"cat"}]," in a script, or the export function of your editor); a pack that can’t be reassembled from source in one command will drift from its source within a week."]}]
+2b:["$","h2",null,{"id":"feature-switches-define-your-own","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":[["Feature switches: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#define"}]," your own"],["$","$L23",null,{"id":"feature-switches-define-your-own"}]]}]
+2c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The reference’s pack starts with six switches:"}]
+2d:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L25",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L4c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// Switches: put // before one to turn it off, or remove it to turn it on."}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"SHADOWS"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"        // Real shadows, not shade under cover"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define SCENE_DEPTH"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"    // Water deepens over its floor, with shore foam"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"SPARKLES"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"       // Glitter in water's glint, and texels that catch light"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"RINGS"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"          // Rings spreading on water"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define ICE_GLINTS"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"     // Ice texels glint now and then"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"CLOUDS"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"         // Clouds as blocks in the sky"}]]}]]}]]}]]}]
+2e:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Everything downstream guards on them: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef RINGS"}]," around the ring function ",["$","em",null,{"children":"and"}]," the ring constants ",["$","em",null,{"children":"and"}]," the ring term in the normal. The point is ",["$","strong",null,{"children":"feature-level removal"}],": comment out one line and the whole feature — code, constants and cost — vanishes from every variant of the compiled pack."]}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Read the fine print before adopting this:"}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["These are ",["$","strong",null,{"children":"authoring switches"}],", not runtime options. Each combination compiles to a different pack; the shipped pack has them all fixed. The engine’s own macros (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_STRICT"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}],") are the runtime variant system — your switches nest ",["$","em",null,{"children":"inside"}]," it (",["$","$L4d",null,{"href":"/en/api/preprocessor/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Preprocessor"}],")."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["A switch that only removes an ",["$","em",null,{"children":"additive term"}]," is mostly cosmetic discipline — dead code is stripped by the compiler anyway. The switches that matter remove ",["$","strong",null,{"children":"loops and texture reads"}]," (rings’ noise loop, the shadow API) or whole hooks (CLOUDS removes ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," entirely, restoring the default sky)."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Constants behind a switch must be guarded too (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef RINGS const RING_STRENGTH ... #endif"}],") — the validator rejects unused-but-undefined references the moment you flip the switch off. Test-compile your pack with every switch off occasionally; a pack that only compiles with everything on has no switches, only decoration."]}],"\n"]}]
+31:["$","h2",null,{"id":"the-surface--light-handoff","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The surface → light handoff",["$","$L23",null,{"id":"the-surface--light-handoff"}]]}]
+32:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The pipeline calls your ",["$","strong",null,{"children":"surface hook mid-shader and your light hook at the end, in the same fragment"}]," (",["$","$L4d",null,{"href":"/en/internals/hook-invocation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Hook invocation internals"}],"). That makes a module-scope ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var<private>"}]," the natural channel for “what the surface learned, the light needs”:"]}]
+33:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L25",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L4c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#define "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"SPARKLES"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"   // (the pack's own feature switch, defined in pack.wgsl)"}]]}],"\n",["$","span",null,{"children":" "}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// What the surface hook leaves the light hook."}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"struct"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" PackWaterLayers"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    waves: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    rough: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    drift: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    chop: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"struct"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" PackWaterSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    layers: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"PackWaterLayers"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    rippled: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"   // the normal, tilted by the layers"}]]}],"\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n","$L53","\n","$L54","\n","$L55","\n","$L56"]}]]}]]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The rules that keep it safe:"}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Zero-init is guaranteed."}]," A ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var<private>"}]," starts zeroed; a variant whose surface hook is absent or early-returns reads sane zeros, never garbage."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Write before any early return."}]," Two reasons: your own light hook shouldn’t read last fragment’s values, and — sharper — ",["$","strong",null,{"children":"derivatives read neighbouring pixels"}],": if helper invocations early-out before the line that computes ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind()"}],"-based values, the quad’s shared ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdx"}],"/",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dpdy"}]," is poison (",["$","$L4d",null,{"href":"/en/recipes/water/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Water recipes W11"}]," has the full story)."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Conditional fields mirror the engine’s pattern."}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef"}]," inside your own structs is exactly how ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdSurface.alpha"}]," exists; it keeps feature-off variants compiling."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"It is per-fragment state, not memory."}]," Nothing survives between fragments, draws or frames. If you need per-fragment data in the ",["$","em",null,{"children":"vertex"}]," hook too — that is a different invocation; recompute."]}],"\n"]}]
+36:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The same mechanism passes data the API doesn’t: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind()"}]," is callable from both hooks, but the ",["$","em",null,{"children":"reconstructed behind-normal"}]," (a derivative trick) is computed once, in the surface hook, and handed over."]}]
+37:["$","h2",null,{"id":"one-lighting-pipeline-many-materials","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["One lighting pipeline, many materials",["$","$L23",null,{"id":"one-lighting-pipeline-many-materials"}]]}]
+38:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"The reference’s light hooks are three thin adapters over one pipeline:"}]
+39:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L25",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L4c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// The pipeline's shared analysis (Lighting recipes L4): day, sunlit,"}]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// block light and the composed world light, computed once per fragment."}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"struct"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" PackLighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    day: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    sunlit: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    block"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":": "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    world: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" pack_lighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(light: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdLightIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" PackLighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    let"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" day "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" smoothstep"}],"$L57","$L58","$L59","$L5a","$L5b"]}],"\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66","\n","$L67","\n","$L68","\n","$L69","\n","$L6a","\n","$L6b","\n","$L6c","\n","$L6d","\n","$L6e","\n","$L6f","\n","$L70","\n","$L71","\n","$L72","\n","$L73","\n","$L74"]}]]}]]}]
+3a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The material branch point is ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"textureId"}]," (terrain only — model faces carry 0) or ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.flags.emissive"}]," routes lava and glowing blocks out of the water path entirely). Everything material-independent — day/night, shadows, block light, the grade, fog — lives in the pipeline; everything material-specific lives behind a function with the same shape: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(surface, light, lit) -> vec3f"}],"."]}]
+3b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"The memo is the point."}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack_lighting(light)"}]," returns a struct (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"day"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sunlit"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"block"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"world"}],") that ice, water and terrain all consume; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadow()"}]," is read exactly once per fragment, inside it. Without the struct, a pack re-derives day/night three times per fragment and reads the shadow map three times."]}]
+3c:["$","h2",null,{"id":"constants-as-a-tuning-table","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Constants as a tuning table",["$","$L23",null,{"id":"constants-as-a-tuning-table"}]]}]
+3d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The reference’s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.wgsl"}]," is a third constants, each with a line comment naming what it does and (where it isn’t obvious) its rough range:"]}]
+3e:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L25",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L4c",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"const"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" WHITECAP_STRENGTH "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":" 0.08"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"         // On tall, rough crests."}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"const"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" CREST_GLOW_STRENGTH "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":" 0.5"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"        // Sunlight through wave tops."}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"const"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" DRIFT_FOAM_STRENGTH "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":" 0.32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"const"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" FOAM_WIDTH "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":" 0.7"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"                 // Blocks out from the shore,"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"const"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" FOAM_SOLID "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":" 0.45"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"                // solid this share, then fading."}]]}]]}]]}]]}]
+3f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Treat these as ",["$","strong",null,{"children":"that pack’s calibration"}],", not as standard values: they were tuned against that pack’s sky colours, wave heights and grade. When you lift a technique, lift its ",["$","em",null,{"children":"structure"}]," and re-tune the numbers against your own sky and grade — the ",["$","$L4d",null,{"href":"/en/recipes/water/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Water"}],", ",["$","$L4d",null,{"href":"/en/recipes/ice/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Ice"}]," and ",["$","$L4d",null,{"href":"/en/recipes/clouds/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Cloud"}]," recipes list each constant with its working range for exactly this reason. Two disciplines keep a constant table honest:"]}]
+40:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"One constant, one meaning."}]," If ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"WIND_STRENGTH"}]," scales rings, drift foam ",["$","em",null,{"children":"and"}]," the sky’s haze, tuning the wind means retuning the sky — keep orthogonal dials orthogonal, or document the coupling."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Derived constants derive visibly."}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"SHADE_COLOUR = vec3f(...) / (SUN_TINT * 1.25)"}]," states its relationship to the sun’s tint; a magic number there breaks silently when you retune the sun."]}],"\n"]}]
+41:["$","h2",null,{"id":"strict--allow-in-a-big-pack","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["strict / allow in a big pack",["$","$L23",null,{"id":"strict--allow-in-a-big-pack"}]]}]
+42:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The variant matrix (",["$","$L4d",null,{"href":"/en/api/preprocessor/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Preprocessor"}],") means one pack compiles eight ways. In practice, in a pack of this shape:"]}]
+43:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vertex hooks"}],": none at all (the reference moves its waves into normals, not geometry) — the strictest rule satisfied by not playing."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}]}],": only the liquid surface hook writes alpha; it guards the strict floor: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_STRICT alpha = max(alpha, surface.alpha)"}]," — strict games never get water more see-through than the engine’s own."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}]}],": every ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind()"}]," call, and the foam that depends on it, sits behind ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_SCENE_DEPTH"}]," with an ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#else"}]," path (assumed depth, no foam) — so the terrain-side variants compile with the same source."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Feature switches compose with variant macros."}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef SPARKLES"}]," inside ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_ALPHA"}]," is fine; what you cannot do is test a variant macro to ",["$","em",null,{"children":"decide behaviour"}]," beyond the documented field-visibility facts — the macros say which fields exist, not which game you’re in."]}],"\n"]}]
+44:["$","h2",null,{"id":"what-each-feature-costs","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["What each feature costs",["$","$L23",null,{"id":"what-each-feature-costs"}]]}]
+45:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["No measurements here — cost ",["$","em",null,{"children":"shape"}],", to guide where to reach first when FPS drops (see ",["$","$L4d",null,{"href":"/en/guides/performance/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Performance"}]," for method):"]}]
+46:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Feature","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Per-fragment cost","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Notes","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"The lighting pipeline (L-sections)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["~2 luma dots, a ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pow"}]," chain, one shadow read"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["runs on ",["$","em",null,{"children":"every"}]," fragment — the floor cost"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Water layers","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"4–6 noise-slopes (16–24 hashes), 6 sines","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"no texture reads; distance-gate the extras","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Texel glints / sparkles","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"1 PCG3D + 1–2 value noise, ice only / water tops","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the second hash only on lit texels","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Shore foam","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"geometry math + 2 PCG3D","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["only where ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"behind.hit"}]," under water tops"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Rings","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"3 noise-slopes in a loop","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the most cuttable water feature","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L75","$L76"]}]]}]
+47:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Two structural wins bigger than any micro-optimisation: the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fogAlpha"}]," early-out (skip all liquid shading when fog has won — free horizon water) and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSetCloudCover"}]," only from the sky hook (it is a no-op elsewhere, so don’t waste other hooks’ time computing it)."]}]
+48:["$","h2",null,{"id":"checklist-for-growing-a-pack","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Checklist for growing a pack",["$","$L23",null,{"id":"checklist-for-growing-a-pack"}]]}]
+49:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"Start from the hooks outward: defaults first, one effect, measure."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Introduce ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack_lighting()"}]," the moment a second material wants day/night."]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Add a feature switch per feature, with its constants, and test-compile with it off."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Move any function used twice into the shared layer; name constants for what they tune."}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Keep the single-file assembly one command; verify the shipped file compiles in all 8 variants before distributing (",["$","$L4d",null,{"href":"/en/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Testing"}],")."]}],"\n"]}]
+4a:["$","h2",null,{"id":"related","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Related",["$","$L23",null,{"id":"related"}]]}]
+4b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L4d",null,{"href":"/en/api/hooks/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shader hooks"}]," · ",["$","$L4d",null,{"href":"/en/api/preprocessor/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Preprocessor"}]," · ",["$","$L4d",null,{"href":"/en/internals/hook-invocation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Hook invocation internals"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L4d",null,{"href":"/en/recipes/water/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Water recipes"}]," — the handoff and derivative rules in context"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L4d",null,{"href":"/en/guides/performance/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Performance"}]," · ",["$","$L4d",null,{"href":"/en/guides/testing/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Testing"}]]}],"\n"]}]
+4e:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    thickness: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"   // of the water the eye looks through"}]]}]
+4f:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    foam: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"        // with BLOXD_SCENE_DEPTH, else 0"}]]}]
+50:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#ifdef "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"SPARKLES"}]]}]
+51:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    glint: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec2f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"     // texelGlint()"}]]}]
+52:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"else"}]]}]
+53:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    sheen: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"       // sheenTowards()"}]]}]
+54:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"#endif"}]}]
+55:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}]
+56:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"var"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"<"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"private"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"> packWater: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"PackWaterSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}]]}]
+57:["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"("}]
+58:["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.35"}]
+59:["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", "}]
+5a:["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.85"}]
+5b:["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":","}]
+5c:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"        dot"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(light"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"skyLightColour, "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"("}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.2126"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", "}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.7152"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", "}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.0722"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":")));"}]]}]
+5d:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    return"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" PackLighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(day, "}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"1.0"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"("}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"0.0"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"), "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"("}],["$","span",null,{"style":{"--shiki-light":"#005CC5","--shiki-dark":"#79B8FF"},"children":"1.0"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"));"}]]}]
+5e:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}]
+5f:["$","span",null,{"children":" "}]
+60:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// The hooks are thin adapters over it."}]}]
+61:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdTerrainLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", light: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdLightIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}]
+62:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    var"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface, light);"}]]}]
+63:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    let"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" lit "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" pack_lighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(light);"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"          // once per fragment"}]]}]
+64:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    var"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" colour: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":";"}]]}]
+65:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    if"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" (light"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"textureId "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"=="}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" bloxdTextureIdIce) {"}]]}]
+66:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"        colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" surface"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"*"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" lit"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"world;"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":" // (material branch: ice)"}]]}]
+67:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    } "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"else"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}]
+68:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"        colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" surface"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"*"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" lit"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"world;"}],["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":" // (the solid path)"}]]}]
+69:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    }"}]}]
+6a:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    out"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdApplyFog"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(colour, light);"}]]}]
+6b:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    return"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out;"}]]}]
+6c:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}]
+6d:["$","span",null,{"children":" "}]
+6e:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdModelLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", light: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdLightIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}]
+6f:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"    // Models: the same solid path."}]}]
+70:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    var"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface, light);"}]]}]
+71:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    let"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" lit "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" pack_lighting"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(light);"}]]}]
+72:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"    out"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdApplyFog"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"colour "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"*"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" lit"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"."}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"world, light);"}]]}]
+73:["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    return"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out;"}]]}]
+74:["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}]
+75:["$","tr",null,{"children":[["$","td",null,{"children":"The cloud march","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["2–4 signed-distance reads per ",["$","em",null,{"children":"sky"}]," pixel"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"skip-ahead does the heavy lifting","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+76:["$","tr",null,{"children":[["$","td",null,{"children":"The cloud bake","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"once, off the frame path","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"spend freely","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

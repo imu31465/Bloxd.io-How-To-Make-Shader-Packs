@@ -1,0 +1,71 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+19:"ViewportBoundary"
+1a:I[484,[],"$19"]
+1b:"MetadataBoundary"
+1c:I[484,[],"$1b"]
+1d:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T5c1,---
+title: 'Debugging tips'
+---
+
+# Debugging tips
+
+> Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
+- Caves too bright → missing nonlinear `skyLight` curve (R2 cave recipe / R9.9)
+- Blown-out days → lower pre-ACES exposure
+- Nights too dark to see → secure minimum ambient (night `skyLightColour` is nearly black by premise)
+- Over-hazed distance → lower aerial coefficients
+- Torch surroundings all orange → lower the warm blend ratio (keep some raw tinted light)
+- Blocks almost all white → light hook output total exceeds 1.0 (no clamp downstream). End with `clamp(col, vec3f(0.0), vec3f(1.0))`
+- White without additions → un-fog inversion via fog division. Drop un-fog; rebuild from `s.colour` and `mix` fog once at the end
+- Emissive blocks don't glow → missing emission re-add in rebuild recipes. Add `+ s.emission * (1.0 - l.fogAlpha)`
+- Night looks wrong only on lit faces → don't darken just shadow colors; decay the whole engine finished color (`engineColour`) at night. To keep local lamps, weaken decay with `blockLight` / `heldLight` ([Designing night looks](/en/guides/night/))
+- Shade won't deepen no matter the `pow(skyLight, γ)` → `l.skyLight` is post-lift (section 10). Switch to R9.12 inversion + threshold cut
+- Tuning shadow area/density → see the R9.12 tuning guide (area = threshold `shTh` / edge = `shSoft` / core darkness = two-point shift of minimum ambient and sky scatter)13:T5c1,---
+title: 'Debugging tips'
+---
+
+# Debugging tips
+
+> Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)
+- Caves too bright → missing nonlinear `skyLight` curve (R2 cave recipe / R9.9)
+- Blown-out days → lower pre-ACES exposure
+- Nights too dark to see → secure minimum ambient (night `skyLightColour` is nearly black by premise)
+- Over-hazed distance → lower aerial coefficients
+- Torch surroundings all orange → lower the warm blend ratio (keep some raw tinted light)
+- Blocks almost all white → light hook output total exceeds 1.0 (no clamp downstream). End with `clamp(col, vec3f(0.0), vec3f(1.0))`
+- White without additions → un-fog inversion via fog division. Drop un-fog; rebuild from `s.colour` and `mix` fog once at the end
+- Emissive blocks don't glow → missing emission re-add in rebuild recipes. Add `+ s.emission * (1.0 - l.fogAlpha)`
+- Night looks wrong only on lit faces → don't darken just shadow colors; decay the whole engine finished color (`engineColour`) at night. To keep local lamps, weaken decay with `blockLight` / `heldLight` ([Designing night looks](/en/guides/night/))
+- Shade won't deepen no matter the `pow(skyLight, γ)` → `l.skyLight` is post-lift (section 10). Switch to R9.12 inversion + threshold cut
+- Tuning shadow area/density → see the R9.12 tuning guide (area = threshold `shTh` / edge = `shSoft` / core darkness = two-point shift of minimum ambient and sky scatter)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Debugging tips","filePath":"content/en/guides/debugging.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],["$L14","\n","$L15","\n","$L16"]]}]]}]]}]}],null,"$L17"]}],"p":"$@18","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides/debugging","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Debugging tips"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1e","v":null,"s":"$8"}},"a":"$@1f","u":"$@20","b":"A1TUuccypro6u16a2m4xM"}
+21:I[8500,["545","$a","765","$b","466","$c"],""]
+22:I[484,[],"OutletBoundary"]
+14:["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Debugging tips","$undefined"]}]
+15:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified (ported to the current API — on-device re-check recommended)"}],"\n"]}]
+16:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Caves too bright → missing nonlinear ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]," curve (R2 cave recipe / R9.9)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Blown-out days → lower pre-ACES exposure"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Nights too dark to see → secure minimum ambient (night ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLightColour"}]," is nearly black by premise)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Over-hazed distance → lower aerial coefficients"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Torch surroundings all orange → lower the warm blend ratio (keep some raw tinted light)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Blocks almost all white → light hook output total exceeds 1.0 (no clamp downstream). End with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"clamp(col, vec3f(0.0), vec3f(1.0))"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["White without additions → un-fog inversion via fog division. Drop un-fog; rebuild from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"s.colour"}]," and ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mix"}]," fog once at the end"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Emissive blocks don’t glow → missing emission re-add in rebuild recipes. Add ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"+ s.emission * (1.0 - l.fogAlpha)"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Night looks wrong only on lit faces → don’t darken just shadow colors; decay the whole engine finished color (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"engineColour"}],") at night. To keep local lamps, weaken decay with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}]," (",["$","$L21",null,{"href":"/en/guides/night/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Designing night looks"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Shade won’t deepen no matter the ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pow(skyLight, γ)"}]," → ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.skyLight"}]," is post-lift (section 10). Switch to R9.12 inversion + threshold cut"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Tuning shadow area/density → see the R9.12 tuning guide (area = threshold ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shTh"}]," / edge = ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shSoft"}]," / core darkness = two-point shift of minimum ambient and sky scatter)"]}],"\n"]}]
+17:["$","$L22",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@23"}]}]
+20:true
+8:300
+23:null
+8:C
+1f:0
+6:"$undefined"
+1e:"$undefined"
+18:"$undefined"

@@ -1,0 +1,161 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tbd3,---
+title: 'Distribution'
+---
+
+# Distribution
+
+> Target API: 5 · Status: Verified
+
+## Release format
+
+1. Zip with `pack.json` at the root, within the size limits ([Pack structure](/en/getting-started/pack-structure/))
+2. Verify `pack.json` sits at the zip root (a single common root folder is stripped automatically)
+3. Polish `name` / `author` / `description` for release
+
+## The in-game Shader Packs listing
+
+Open **Shader Packs** from the settings' Shader Pack screen to browse and use published packs.
+
+- **Sorting**: Popular / Updated / Newest
+- **Filters**: Terrain / Water / Sky / Models / Shadows / All Games
+- **Preview**: before/after comparison screenshots (Forest / Desert / Water / Night / Cave scenes), lag rate, size, file count, updated date
+- **Using**: the Use Pack button installs a pack as yours instantly (the game handles the download)
+- **Favourites**: packs you favourite show up under "My Packs"
+
+### Publishing a pack (Publish Pack)
+
+You can publish your own pack from the same screen. The main rules:
+
+| Item | Limit |
+|---|---|
+| Upload size | **512 KB** (the JSON payload including every file) |
+| Pack name | 3–32 characters |
+| Description | up to 300 characters |
+
+- A published pack appears in the listing immediately, and its **screenshots are generated automatically** (full size 3840×2160, thumbnail 640×360; generation can take a few minutes, and re-generation at most once every 30 minutes)
+- A version whose screenshots failed to generate is visible only to you until you upload a fixed version
+- **Unlist** removes the pack from the listing (players already using it keep it)
+- Uploading a new version (Upload New Version) also handles renaming and description edits, all from the same screen
+- Publishing requires being logged in
+- Packs broken by a game update (those failing validation after an API change) are hidden from the listing until the author uploads a fix
+
+## Pre-release checklist
+
+- [ ] `apiVersion: 5` (number, not string)
+- [ ] All 8 variants pass validation (empty error list on the loader screen)
+- [ ] Verified visually in both an allow game and a strict game
+- [ ] Vertex-animation / `discard` packs clearly marked allow-only
+- [ ] Tested games and date noted in the release notes (builds change)
+- [ ] If publishing to the in-game listing, checked the look in every screenshot scene (Forest / Desert / Water / Night / Cave)
+
+## After release
+
+- Player-saved packs re-validate automatically when engine header or texture registry change with a game update
+- **Packs distributed as v1–v4 become silently inactive** on v5 (see [pack.json](/en/getting-started/manifest/)) — players only see the status line, so publish and announce an updated version
+- A pack published to the in-game listing that a game update breaks gets a status line telling players it "stopped working after a Bloxd update — wait for the author to fix it or delete it" — upload a fix
+- When the API updates, follow [Version History](/en/history/) migration steps, bump, and re-release9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Release format","id":"release-format","depth":2},{"value":"The in-game Shader Packs listing","id":"the-in-game-shader-packs-listing","depth":2},{"value":"Publishing a pack (Publish Pack)","id":"publishing-a-pack-publish-pack","depth":3},{"value":"Pre-release checklist","id":"pre-release-checklist","depth":2},{"value":"After release","id":"after-release","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Distribution","filePath":"content/en/getting-started/distribution.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"getting-started/distribution","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Distribution"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+2e:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tbd3,---
+title: 'Distribution'
+---
+
+# Distribution
+
+> Target API: 5 · Status: Verified
+
+## Release format
+
+1. Zip with `pack.json` at the root, within the size limits ([Pack structure](/en/getting-started/pack-structure/))
+2. Verify `pack.json` sits at the zip root (a single common root folder is stripped automatically)
+3. Polish `name` / `author` / `description` for release
+
+## The in-game Shader Packs listing
+
+Open **Shader Packs** from the settings' Shader Pack screen to browse and use published packs.
+
+- **Sorting**: Popular / Updated / Newest
+- **Filters**: Terrain / Water / Sky / Models / Shadows / All Games
+- **Preview**: before/after comparison screenshots (Forest / Desert / Water / Night / Cave scenes), lag rate, size, file count, updated date
+- **Using**: the Use Pack button installs a pack as yours instantly (the game handles the download)
+- **Favourites**: packs you favourite show up under "My Packs"
+
+### Publishing a pack (Publish Pack)
+
+You can publish your own pack from the same screen. The main rules:
+
+| Item | Limit |
+|---|---|
+| Upload size | **512 KB** (the JSON payload including every file) |
+| Pack name | 3–32 characters |
+| Description | up to 300 characters |
+
+- A published pack appears in the listing immediately, and its **screenshots are generated automatically** (full size 3840×2160, thumbnail 640×360; generation can take a few minutes, and re-generation at most once every 30 minutes)
+- A version whose screenshots failed to generate is visible only to you until you upload a fixed version
+- **Unlist** removes the pack from the listing (players already using it keep it)
+- Uploading a new version (Upload New Version) also handles renaming and description edits, all from the same screen
+- Publishing requires being logged in
+- Packs broken by a game update (those failing validation after an API change) are hidden from the listing until the author uploads a fix
+
+## Pre-release checklist
+
+- [ ] `apiVersion: 5` (number, not string)
+- [ ] All 8 variants pass validation (empty error list on the loader screen)
+- [ ] Verified visually in both an allow game and a strict game
+- [ ] Vertex-animation / `discard` packs clearly marked allow-only
+- [ ] Tested games and date noted in the release notes (builds change)
+- [ ] If publishing to the in-game listing, checked the look in every screenshot scene (Forest / Desert / Water / Night / Cave)
+
+## After release
+
+- Player-saved packs re-validate automatically when engine header or texture registry change with a game update
+- **Packs distributed as v1–v4 become silently inactive** on v5 (see [pack.json](/en/getting-started/manifest/)) — players only see the status line, so publish and announce an updated version
+- A pack published to the in-game listing that a game update breaks gets a status line telling players it "stopped working after a Bloxd update — wait for the author to fix it or delete it" — upload a fix
+- When the API updates, follow [Version History](/en/history/) migration steps, bump, and re-release12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Distribution","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n","$L20","\n"]}],"\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d"]]}]
+13:["$","$L2e",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@2f"}]}]
+1c:true
+30:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+31:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified"}]
+21:["$","h2",null,{"id":"release-format","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Release format",["$","$L30",null,{"id":"release-format"}]]}]
+22:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Zip with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json"}]," at the root, within the size limits (",["$","$L31",null,{"href":"/en/getting-started/pack-structure/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Pack structure"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Verify ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack.json"}]," sits at the zip root (a single common root folder is stripped automatically)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Polish ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"name"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"author"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"description"}]," for release"]}],"\n"]}]
+23:["$","h2",null,{"id":"the-in-game-shader-packs-listing","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["The in-game Shader Packs listing",["$","$L30",null,{"id":"the-in-game-shader-packs-listing"}]]}]
+24:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Open ",["$","strong",null,{"children":"Shader Packs"}]," from the settings’ Shader Pack screen to browse and use published packs."]}]
+25:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Sorting"}],": Popular / Updated / Newest"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Filters"}],": Terrain / Water / Sky / Models / Shadows / All Games"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Preview"}],": before/after comparison screenshots (Forest / Desert / Water / Night / Cave scenes), lag rate, size, file count, updated date"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Using"}],": the Use Pack button installs a pack as yours instantly (the game handles the download)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Favourites"}],": packs you favourite show up under “My Packs”"]}],"\n"]}]
+26:["$","h3",null,{"id":"publishing-a-pack-publish-pack","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Publishing a pack (Publish Pack)",["$","$L30",null,{"id":"publishing-a-pack-publish-pack"}]]}]
+27:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"You can publish your own pack from the same screen. The main rules:"}]
+28:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Item","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Limit","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Upload size","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","strong",null,{"children":"512 KB"}]," (the JSON payload including every file)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Pack name","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"3–32 characters","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"Description","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"up to 300 characters","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+29:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["A published pack appears in the listing immediately, and its ",["$","strong",null,{"children":"screenshots are generated automatically"}]," (full size 3840×2160, thumbnail 640×360; generation can take a few minutes, and re-generation at most once every 30 minutes)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"A version whose screenshots failed to generate is visible only to you until you upload a fixed version"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Unlist"}]," removes the pack from the listing (players already using it keep it)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Uploading a new version (Upload New Version) also handles renaming and description edits, all from the same screen"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Publishing requires being logged in"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Packs broken by a game update (those failing validation after an API change) are hidden from the listing until the author uploads a fix"}],"\n"]}]
+2a:["$","h2",null,{"id":"pre-release-checklist","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Pre-release checklist",["$","$L30",null,{"id":"pre-release-checklist"}]]}]
+2b:["$","ul",null,{"className":"contains-task-list","children":["\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"apiVersion: 5"}]," (number, not string)"]}],"\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," All 8 variants pass validation (empty error list on the loader screen)"]}],"\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," Verified visually in both an allow game and a strict game"]}],"\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," Vertex-animation / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}]," packs clearly marked allow-only"]}],"\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," Tested games and date noted in the release notes (builds change)"]}],"\n",["$","li",null,{"className":"task-list-item","children":[["$","input",null,{"type":"checkbox","disabled":true}]," If publishing to the in-game listing, checked the look in every screenshot scene (Forest / Desert / Water / Night / Cave)"]}],"\n"]}]
+2c:["$","h2",null,{"id":"after-release","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["After release",["$","$L30",null,{"id":"after-release"}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"Player-saved packs re-validate automatically when engine header or texture registry change with a game update"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Packs distributed as v1–v4 become silently inactive"}]," on v5 (see ",["$","$L31",null,{"href":"/en/getting-started/manifest/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"pack.json"}],") — players only see the status line, so publish and announce an updated version"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"A pack published to the in-game listing that a game update breaks gets a status line telling players it “stopped working after a Bloxd update — wait for the author to fix it or delete it” — upload a fix"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["When the API updates, follow ",["$","$L31",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]," migration steps, bump, and re-release"]}],"\n"]}]
+2f:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

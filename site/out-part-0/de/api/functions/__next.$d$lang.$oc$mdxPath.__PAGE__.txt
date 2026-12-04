@@ -1,0 +1,661 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T37b1,---
+title: 'Funktionen'
+---
+
+# Funktionen
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Jede Funktion, die der Header bereitstellt. Die Textur-API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) steht samt der Spezialfunktion `bloxdOpaqueBehind` in der [Textur-API](/de/api/texture-api/).
+
+## Frame-Funktionen (für das ganze Frame derselbe Wert)
+
+Die Notiz des Headers selbst: *"These functions return the same value for the entire frame."* Sie lesen das `bloxdPackInputs`-Uniform und sind daher auch aus Vertex-Hooks und Modul-Funktionen aufrufbar.
+
+### bloxdEyePosition
+
+```wgsl
+fn bloxdEyePosition() -> vec3f
+```
+
+- **Rückgabe**: die Render-Position der Kamera
+- **Aufrufbar von**: allen Hooks + Modul-Funktionen
+- **Einsatz**: Sichtvektoren (`normalize(l.position - bloxdEyePosition())`), Rim-Light, Abstandsberechnungen
+
+### bloxdRenderOffset
+
+```wgsl
+fn bloxdRenderOffset() -> vec3i
+```
+
+- **Rückgabe**: ein Offset in ganzen Blöcken. **Render-Position + dieser Offset = Weltposition**
+- **Bedeutung**: ändert sich, während der Spieler unterwegs ist; der Mechanismus, der Render-Positionen nahe 0,0,0 hält
+- **Einsatz**: `bloxdWorldPosition()` liest ihn intern
+
+### bloxdSunDirection
+
+```wgsl
+fn bloxdSunDirection() -> vec3f
+```
+
+- **Rückgabe**: Einheitsvektor zur Sonne (Welt-Ausrichtung); **Nullvektor, wenn es keine Sonne gibt**
+- **Fakten**:
+  - gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung `-bloxdSunDirection()`; bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen
+  - **den Nullvektor nie an `normalize` übergeben** — mit `dot(d, d) < 1e-8` auf das Fehlen der Sonne prüfen und auf eine konstante Richtung zurückfallen
+  - die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Erde-Himmel bleibt die Sonne nahe `(−0.56, 0.81, −0.18)` (≈ 54° Elevation) stehen; eine Welt kann einen eigenen Zyklus implementieren, indem sie `inclination` aktualisiert, wodurch sich Sonnen- und Mondrichtung ändern
+- **Einsatz**: Farbtemperatur, Lichtrichtung, Sonnen-Erkennung, Pseudo-Mondlicht
+
+### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **Rückgabe**: Einheitsvektor der Richtung, in der das Licht reist, das `bloxdShadow`s Schatten wirft (Welt-Ausrichtung). Tagsüber von der Sonne (oder der Skybox), nachts vom Mond. **Zeigt nie nach oben** (0, wenn die Sonne am Horizont steht)
+- **Einsatz**: Beleuchtung, die Schatten und Licht ausgerichtet hält — [Schatten](/de/guides/shadows/)
+
+### bloxdSeconds
+
+```wgsl
+fn bloxdSeconds() -> f32
+```
+
+- **Rückgabe**: Sekunden seit dem Laden der Seite
+- **Präzision**: als f32 sub-millisekundengenau über die ersten 4,5 Stunden
+- **Einsatz**: Animation; wiederkehrende Timer per `bloxdSeconds() % period`
+- **Hinweis**: anders als das `bloxdTime()` von v2 (wrappt bei 3600 s) läuft der Wert nie über
+
+### bloxdLit
+
+```wgsl
+// Whether block and sky lighting is on. When it's off, BloxdLightIn's
+// blockLight and heldLight are 0, and its skyLight and light colours are 1.
+fn bloxdLit() -> bool
+```
+
+- **Rückgabe**: ob Block- und Himmels-Beleuchtung aktiviert ist
+- **Neu in v5**: die Laufzeitprüfung, die v4s `#ifdef BLOXD_LIGHTING`-Compile-Zeit-Verzweigung ersetzt
+- **Garantien bei ausgeschaltetem Licht** (Header-Notiz): `blockLight` und `heldLight` sind 0, `skyLight` und die Lichtfarben (`ambientLightColour` / `skyLightColour`) sind 1
+- **Einsatz**: beleuchtungsabhängigen Code gaten:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
+    var out = bloxdDefaultLight(surface, light);
+    // ... lighting-enabled processing
+    return out;
+}
+```
+
+`BLOXD_LIGHTING` zu benutzen erzeugt *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
+
+## Koordinaten-Transformationen
+
+### bloxdWorldPosition
+
+```wgsl
+// Convert a render position to a world position, with possible f32 inaccuracy.
+fn bloxdWorldPosition(position: vec3f) -> vec3f
+```
+
+- **Argument**: eine Render-Position
+- **Rückgabe**: die Weltposition (`position + vec3f(bloxdRenderOffset())`)
+- **Hinweis**: f32 hat endliche Präzision, daher können ferne Koordinaten Fehler tragen (Header-Notiz: *"with possible f32 inaccuracy"*)
+
+### `bloxdFragmentBlockPosition`
+
+```wgsl
+fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
+```
+
+Diese Funktion ist **nicht mehr Teil des dokumentierten Headers** (bis v4 war sie es), aber die Engine akzeptiert sie weiterhin und injiziert nach wie vor eine Definition:
+
+- **Validator**: sie steht weiterhin auf der Live-Signaturentabelle, also besteht die Namensvalidierung in jedem Hook (einschließlich Vertex-Hooks)
+- **Laufzeit**: der Codegenerator injiziert weiterhin eine Definition in die Terrain-/Liquid-Module und in beide Model-Programme — Terrain/Liquid bekommen `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`, Modelle eine 1/64-Block-Offset-Variante, die platzierte Block-Modelle auf ihre Zelle snappt
+- **Vorsicht**: sie ist eine private interne Funktion und kann in einer künftigen Version ohne Ankündigung verschwinden — für kontinuierliche Werte `bloxdWorldPosition()` benutzen und für „welcher Block ist das“ `flags` (zur Entfernung aus dem Header siehe [Versionsgeschichte: v5](/de/history/v5/))
+
+V4-Pakete, die sie aufrufen, laufen weiter. In neuem Code nicht übernehmen.
+
+## Default-Funktionen (das Verhalten der Engine selbst)
+
+### bloxdDefaultVertex
+
+```wgsl
+fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
+// impl: return BloxdVertex(vertex.position);
+```
+
+### bloxdDefaultSurface
+
+```wgsl
+fn bloxdDefaultSurface(surface: BloxdSurfaceIn) -> BloxdSurface
+```
+
+Leitet `colour` durch, leitet `enchantColour` / `overlayColour` unverändert durch, nullt `emission` (und leitet `alpha` in `BLOXD_ALPHA`-Varianten durch). **Ausgabe-Strukturen lassen sich nur über diese Funktion bauen.**
+
+### bloxdDefaultLight
+
+```wgsl
+fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
+// impl:
+//   let lit = bloxdLitColour(surface, light);
+//   return BloxdLight(bloxdApplyFog(lit + surface.emission, light));
+```
+
+Wörtlich: „das Rezept der Engine anwenden, dann das emissiv erweiterte Ergebnis mit Fog versehen“.
+
+### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+Gibt die Farbe des Erde-Himmels an `sky.position` zurück, berechnet aus den Himmel-Einstellungen des Spiels (`luminance` bis `tint`), exakt wie die Engine sie zeichnet. Für einen eigenen Himmel startest du bei diesem Rückgabewert und überschreibst die Farbe ([Shader-Hooks: der Sky-Hook](/de/api/hooks/#der-sky-hook-bloxdskylight)).
+
+## Funktionen des Beleuchtungsrezepts
+
+Das eigene Beleuchtungsrezept der Engine, als aufrufbares WGSL dokumentiert — die Stufen einzeln komponieren oder überschreiben. Erklärungen und das Flussdiagramm: [Beleuchtung](/de/api/lighting/).
+
+| Funktion | Signatur | Rolle |
+|---|---|---|
+| `bloxdShading` | `(light: BloxdLightIn) -> vec3f` | wie Material & Winkel der Fläche sie beleuchten (Lambert × diffuse + emissive + ambient, geclampt 0–1) |
+| `bloxdWorldLight` | `(light: BloxdLightIn) -> vec3f` | das Licht der Welt an dieser Stelle (das hellste aus Block-/Himmel-/Handlicht, nach unten durch `ambientLightColour` abgefloort) |
+| `bloxdLitColour` | `(surface: BloxdSurface, light: BloxdLightIn) -> vec3f` | die Farbe der Fläche, beleuchtet wie es die Engine tut (vor Emission und Fog) |
+| `bloxdApplyFog` | `(colour: vec3f, light: BloxdLightIn) -> vec3f` | den Fog dieses Fragments anwenden (`mix(colour, fogColour, fogAlpha)`) |
+
+## Schattenfunktionen
+
+API v5 stellt das Sonnen-/Mondschattensystem der Engine bereit: projizierte, sonnenfolgende Schatten von Blöcken, Spielern, Mobs und Items. `bloxdShadow`, `bloxdAirShadow` und `bloxdAirShadowSteps` werden **in das kompilierte Modul jedes Packs injiziert** (wie `bloxdFragmentBlockPosition`) und stehen in der Funktionstabelle des Validators, nicht aber im lesbaren Headertext.
+
+### bloxdShadow
+
+```wgsl
+fn bloxdShadow() -> f32
+```
+
+- **Liefert**: das Sonnen- oder Mondlicht, das dieses Fragment erreicht — **0 im Schatten, 1 beleuchtet** — *neu in API v5*
+- Wer sie wirft: **Blöcke, Spieler, Mobs und Items** (der in der Ego-Perspektive gehaltene Gegenstand ist absichtlich ausgenommen)
+- Verhalten (wörtlich aus der Validatoren-Beschreibung): blendet auf 0 ab, wenn Sonne oder Mond sinken oder sich die Fläche abwendet; **1 auf `flags.emissive`-Flächen**; das Licht läuft entlang `bloxdShadowDirection()`, also gibt es Schatten selbst unter einem sonnenlosen Himmel
+- **Aufrufbar von**: surface-/light-Hooks
+- Rezept: `let sun = mix(shadowColour, litColour, bloxdShadow());` — siehe [Schatten](/de/guides/shadows/)
+
+### bloxdAirShadow
+
+```wgsl
+fn bloxdAirShadow(t: f32) -> f32
+```
+
+- **Liefert**: wie `bloxdShadow()`, aber an einem Punkt **zwischen Kamera (t = 0) und diesem Fragment (t = 1)** — *neu in API v5* — für Lichtsäulen
+- Nur Blöcke werfen sie (Spieler und Mobs nicht), auf ganze Blöcke weichgezeichnet; `t` ist auf 0–1 geklemmt
+- Rezept: mehrere `t` entlang des Sichtstrahls abtasten und akkumulieren — [Schatten](/de/guides/shadows/)
+
+### bloxdAirShadowSteps
+
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
+
+- **Liefert**: den Mittelwert von `bloxdAirShadow((i + offset) / count)` für `i = 0 bis count - 1`, **in einem einzigen Aufruf** — die Abkürzung für Lichtsäulen
+- Argument-Klemmung (wörtlich aus der Beschreibung des Validators): `offset` wird auf 0–1 geklemmt, `count` auf 1 bis 2²⁴
+- **Aufrufbar von**: Surface-/Light-Hooks
+- Rezept: den Sichtstrahl in `count` Schritte teilen und einen einzigen `bloxdAirShadowSteps`-Aufruf das Abtasten erledigen lassen — einfacher als mehrere `bloxdAirShadow`-Aufrufe
+
+## Himmel, Wolken und Noise
+
+### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **Rückgabe**: die Farbe des Himmels in einer Richtung — z. B. für Reflexionen. Das, was `bloxdSkyLight` unter dem Erde-Himmel zurückgibt, oder die Farbe der Skybox in Spielen mit einer. Enthält die kleine Sonnenscheibe des Erde-Himmels, aber nicht Sonne, Mond, Sterne oder Fog, die über den Himmel gezeichnet werden (in UI-Vorschauen eine einzige Tagesfarbe)
+- **Hinweis**: wo `bloxdSkyLight` discarded, discarded auch der Aufrufer
+- **Aufrufbar von**: Surface-/Light-Hooks (**außer `bloxdSkyLight`**) und den Funktionen, die diese Hooks aufrufen
+
+### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **Bedeutung**: legt fest, wie viel dieses Himmel-Pixels bedeckt ist, von 0 (klar, der Standard) bis 1; der letzte Aufruf zählt. Sterne, Sonne und Mond zeigen sich nur durch den Anteil, der frei bleibt
+- **Aufrufbar von**: nur der Sky-Hook (über `bloxdSky` bewirkt er nichts)
+- **Rezepte**: [die native Sonne hinter einem Ersatz verstecken](/de/recipes/sky/), [Wolken, die sich die Sonne nehmen](/de/recipes/clouds/)
+
+### Noise-Funktionen (8)
+
+Der Header stellt Noise-Funktionen bereit, die die Noise-Textur lesen (`bloxdNoiseTexture` / `bloxdNoiseSampler` — von der Engine gebunden). Aufrufbar aus jedem Hook und aus Modul-Funktionen:
+
+| Funktion | Signatur | Eigenschaften |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | glattes Value-Noise; 4 unabhängige Kanäle (jeder 0–1); wiederholt sich alle 256 in x und y |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | Zufallswerte an ganzzahligen Koordinaten (256 Stufen); ein billiger Hash; wiederholt sich alle 256 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D-Value-Noise; wiederholt sich alle 256 entlang x, y und z |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` und seine Steigung (d/dx, d/dy) in einem Rutsch |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | Simplex- (Gradient-)Noise, zentriert um 0,5, 0–1; wiederholt sich etwa alle 209 in schrägen Richtungen |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | 2D-Simplex, das sich alle `period` kachelt (beide > 0); 2 unabhängige Kanäle; nahtlose Schleifen |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D-Simplex; kürzeste Wiederholung etwa 34 in schrägen Richtungen |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D-Simplex; nahtlose 2D-Schleifen mit der Zeit auf einem Kreis in z und w |
+
+### Wolken-Textur auslesen (3)
+
+Diese Funktionen lesen die Wolken-Textur, die der `bloxdCloudTexture`-Hook definiert (ohne ihn sind sie unbrauchbar):
+
+| Funktion | Signatur | Rolle |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | der Wert der Wolken-Textur an diesem Texel (mit Wrap) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | vorzeichenbehafteter Abstand, in Texel, zum nächsten Texel der anderen Art (auf ±16 begrenzt) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, das nur die Texel vorwärts zählt — ein Marsch in diese Richtung kann seine nächsten `|r| - 1` Schritte überspringen |
+
+Funktionierende Rezepte für all das — Bake, Himmelsmalerei, Bodenschatten — leben in [Wolken-Rezepte](/de/recipes/clouds/).
+
+## Spezialfunktionen
+
+### bloxdOpaqueBehind
+
+```wgsl
+fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
+```
+
+- **Rückgabe**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
+- **Aufrufbar von**: nur Surface-/Light-Hooks (die Tiefentextur ist FRAGMENT-only)
+- **Guard**: in `#ifdef BLOXD_SCENE_DEPTH` einschließen (in Liquid-Varianten definiert)
+- **Bedeutung**: die opake Fläche hinter diesem Fragment (Terrain, durch Wasser gesehen); `hit == false` auf Himmel
+- **Umbenennung von v2**: `found` → `hit`
+- **Vertiefung**: [Versionsgeschichte: v3](/de/history/v3/), „bloxdOpaqueBehind: die exakte Implementierung“ und [Engine-Interna](/de/internals/rendering-pipeline/)
+
+## Verwandte Seiten
+
+- Die Beleuchtungsfunktionen und ihre Reihenfolge benutzen → [Beleuchtung](/de/api/lighting/)
+- Textur-Funktionen → [Textur-API](/de/api/texture-api/)
+- Das Layout des `bloxdPackInputs`-Uniforms → [Packformat](/de/api/pack-format/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Frame-Funktionen (für das ganze Frame derselbe Wert)","id":"frame-funktionen-für-das-ganze-frame-derselbe-wert","depth":2},{"value":"bloxdEyePosition","id":"bloxdeyeposition","depth":3},{"value":"bloxdRenderOffset","id":"bloxdrenderoffset","depth":3},{"value":"bloxdSunDirection","id":"bloxdsundirection","depth":3},{"value":"bloxdShadowDirection","id":"bloxdshadowdirection","depth":3},{"value":"bloxdSeconds","id":"bloxdseconds","depth":3},{"value":"bloxdLit","id":"bloxdlit","depth":3},{"value":"Koordinaten-Transformationen","id":"koordinaten-transformationen","depth":2},{"value":"bloxdWorldPosition","id":"bloxdworldposition","depth":3},{"value":[["$","$3",".0",{"children":[["$","code",".0",{"className":"nextra-code","dir":"ltr","children":"bloxdFragmentBlockPosition"}]]}]],"id":"bloxdfragmentblockposition","depth":3},{"value":"Default-Funktionen (das Verhalten der Engine selbst)","id":"default-funktionen-das-verhalten-der-engine-selbst","depth":2},{"value":"bloxdDefaultVertex","id":"bloxddefaultvertex","depth":3},{"value":"bloxdDefaultSurface","id":"bloxddefaultsurface","depth":3},{"value":"bloxdDefaultLight","id":"bloxddefaultlight","depth":3},{"value":"bloxdDefaultSkyLight","id":"bloxddefaultskylight","depth":3},{"value":"Funktionen des Beleuchtungsrezepts","id":"funktionen-des-beleuchtungsrezepts","depth":2},{"value":"Schattenfunktionen","id":"schattenfunktionen","depth":2},{"value":"bloxdShadow","id":"bloxdshadow","depth":3},{"value":"bloxdAirShadow","id":"bloxdairshadow","depth":3},{"value":"bloxdAirShadowSteps","id":"bloxdairshadowsteps","depth":3},{"value":"Himmel, Wolken und Noise","id":"himmel-wolken-und-noise","depth":2},{"value":"bloxdSky","id":"bloxdsky","depth":3},{"value":"bloxdSetCloudCover","id":"bloxdsetcloudcover","depth":3},{"value":"Noise-Funktionen (8)","id":"noise-funktionen-8","depth":3},{"value":"Wolken-Textur auslesen (3)","id":"wolken-textur-auslesen-3","depth":3},{"value":"Spezialfunktionen","id":"spezialfunktionen","depth":2},{"value":"bloxdOpaqueBehind","id":"bloxdopaquebehind","depth":3},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Funktionen","filePath":"content/de/api/functions.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"api/functions","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Funktionen"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:T37b1,---
+title: 'Funktionen'
+---
+
+# Funktionen
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Jede Funktion, die der Header bereitstellt. Die Textur-API (`bloxdTexel` / `bloxdTextureSize` / `bloxdTexelNeighbourhood` / `bloxdTextureId*`) steht samt der Spezialfunktion `bloxdOpaqueBehind` in der [Textur-API](/de/api/texture-api/).
+
+## Frame-Funktionen (für das ganze Frame derselbe Wert)
+
+Die Notiz des Headers selbst: *"These functions return the same value for the entire frame."* Sie lesen das `bloxdPackInputs`-Uniform und sind daher auch aus Vertex-Hooks und Modul-Funktionen aufrufbar.
+
+### bloxdEyePosition
+
+```wgsl
+fn bloxdEyePosition() -> vec3f
+```
+
+- **Rückgabe**: die Render-Position der Kamera
+- **Aufrufbar von**: allen Hooks + Modul-Funktionen
+- **Einsatz**: Sichtvektoren (`normalize(l.position - bloxdEyePosition())`), Rim-Light, Abstandsberechnungen
+
+### bloxdRenderOffset
+
+```wgsl
+fn bloxdRenderOffset() -> vec3i
+```
+
+- **Rückgabe**: ein Offset in ganzen Blöcken. **Render-Position + dieser Offset = Weltposition**
+- **Bedeutung**: ändert sich, während der Spieler unterwegs ist; der Mechanismus, der Render-Positionen nahe 0,0,0 hält
+- **Einsatz**: `bloxdWorldPosition()` liest ihn intern
+
+### bloxdSunDirection
+
+```wgsl
+fn bloxdSunDirection() -> vec3f
+```
+
+- **Rückgabe**: Einheitsvektor zur Sonne (Welt-Ausrichtung); **Nullvektor, wenn es keine Sonne gibt**
+- **Fakten**:
+  - gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung `-bloxdSunDirection()`; bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen
+  - **den Nullvektor nie an `normalize` übergeben** — mit `dot(d, d) < 1e-8` auf das Fehlen der Sonne prüfen und auf eine konstante Richtung zurückfallen
+  - die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Erde-Himmel bleibt die Sonne nahe `(−0.56, 0.81, −0.18)` (≈ 54° Elevation) stehen; eine Welt kann einen eigenen Zyklus implementieren, indem sie `inclination` aktualisiert, wodurch sich Sonnen- und Mondrichtung ändern
+- **Einsatz**: Farbtemperatur, Lichtrichtung, Sonnen-Erkennung, Pseudo-Mondlicht
+
+### bloxdShadowDirection
+
+```wgsl
+fn bloxdShadowDirection() -> vec3f
+```
+
+- **Rückgabe**: Einheitsvektor der Richtung, in der das Licht reist, das `bloxdShadow`s Schatten wirft (Welt-Ausrichtung). Tagsüber von der Sonne (oder der Skybox), nachts vom Mond. **Zeigt nie nach oben** (0, wenn die Sonne am Horizont steht)
+- **Einsatz**: Beleuchtung, die Schatten und Licht ausgerichtet hält — [Schatten](/de/guides/shadows/)
+
+### bloxdSeconds
+
+```wgsl
+fn bloxdSeconds() -> f32
+```
+
+- **Rückgabe**: Sekunden seit dem Laden der Seite
+- **Präzision**: als f32 sub-millisekundengenau über die ersten 4,5 Stunden
+- **Einsatz**: Animation; wiederkehrende Timer per `bloxdSeconds() % period`
+- **Hinweis**: anders als das `bloxdTime()` von v2 (wrappt bei 3600 s) läuft der Wert nie über
+
+### bloxdLit
+
+```wgsl
+// Whether block and sky lighting is on. When it's off, BloxdLightIn's
+// blockLight and heldLight are 0, and its skyLight and light colours are 1.
+fn bloxdLit() -> bool
+```
+
+- **Rückgabe**: ob Block- und Himmels-Beleuchtung aktiviert ist
+- **Neu in v5**: die Laufzeitprüfung, die v4s `#ifdef BLOXD_LIGHTING`-Compile-Zeit-Verzweigung ersetzt
+- **Garantien bei ausgeschaltetem Licht** (Header-Notiz): `blockLight` und `heldLight` sind 0, `skyLight` und die Lichtfarben (`ambientLightColour` / `skyLightColour`) sind 1
+- **Einsatz**: beleuchtungsabhängigen Code gaten:
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }
+    var out = bloxdDefaultLight(surface, light);
+    // ... lighting-enabled processing
+    return out;
+}
+```
+
+`BLOXD_LIGHTING` zu benutzen erzeugt *"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."*
+
+## Koordinaten-Transformationen
+
+### bloxdWorldPosition
+
+```wgsl
+// Convert a render position to a world position, with possible f32 inaccuracy.
+fn bloxdWorldPosition(position: vec3f) -> vec3f
+```
+
+- **Argument**: eine Render-Position
+- **Rückgabe**: die Weltposition (`position + vec3f(bloxdRenderOffset())`)
+- **Hinweis**: f32 hat endliche Präzision, daher können ferne Koordinaten Fehler tragen (Header-Notiz: *"with possible f32 inaccuracy"*)
+
+### `bloxdFragmentBlockPosition`
+
+```wgsl
+fn bloxdFragmentBlockPosition(position: vec3f, normal: vec3f) -> vec3i
+```
+
+Diese Funktion ist **nicht mehr Teil des dokumentierten Headers** (bis v4 war sie es), aber die Engine akzeptiert sie weiterhin und injiziert nach wie vor eine Definition:
+
+- **Validator**: sie steht weiterhin auf der Live-Signaturentabelle, also besteht die Namensvalidierung in jedem Hook (einschließlich Vertex-Hooks)
+- **Laufzeit**: der Codegenerator injiziert weiterhin eine Definition in die Terrain-/Liquid-Module und in beide Model-Programme — Terrain/Liquid bekommen `vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()`, Modelle eine 1/64-Block-Offset-Variante, die platzierte Block-Modelle auf ihre Zelle snappt
+- **Vorsicht**: sie ist eine private interne Funktion und kann in einer künftigen Version ohne Ankündigung verschwinden — für kontinuierliche Werte `bloxdWorldPosition()` benutzen und für „welcher Block ist das“ `flags` (zur Entfernung aus dem Header siehe [Versionsgeschichte: v5](/de/history/v5/))
+
+V4-Pakete, die sie aufrufen, laufen weiter. In neuem Code nicht übernehmen.
+
+## Default-Funktionen (das Verhalten der Engine selbst)
+
+### bloxdDefaultVertex
+
+```wgsl
+fn bloxdDefaultVertex(vertex: BloxdVertexIn) -> BloxdVertex
+// impl: return BloxdVertex(vertex.position);
+```
+
+### bloxdDefaultSurface
+
+```wgsl
+fn bloxdDefaultSurface(surface: BloxdSurfaceIn) -> BloxdSurface
+```
+
+Leitet `colour` durch, leitet `enchantColour` / `overlayColour` unverändert durch, nullt `emission` (und leitet `alpha` in `BLOXD_ALPHA`-Varianten durch). **Ausgabe-Strukturen lassen sich nur über diese Funktion bauen.**
+
+### bloxdDefaultLight
+
+```wgsl
+fn bloxdDefaultLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight
+// impl:
+//   let lit = bloxdLitColour(surface, light);
+//   return BloxdLight(bloxdApplyFog(lit + surface.emission, light));
+```
+
+Wörtlich: „das Rezept der Engine anwenden, dann das emissiv erweiterte Ergebnis mit Fog versehen“.
+
+### bloxdDefaultSkyLight
+
+```wgsl
+fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
+```
+
+Gibt die Farbe des Erde-Himmels an `sky.position` zurück, berechnet aus den Himmel-Einstellungen des Spiels (`luminance` bis `tint`), exakt wie die Engine sie zeichnet. Für einen eigenen Himmel startest du bei diesem Rückgabewert und überschreibst die Farbe ([Shader-Hooks: der Sky-Hook](/de/api/hooks/#der-sky-hook-bloxdskylight)).
+
+## Funktionen des Beleuchtungsrezepts
+
+Das eigene Beleuchtungsrezept der Engine, als aufrufbares WGSL dokumentiert — die Stufen einzeln komponieren oder überschreiben. Erklärungen und das Flussdiagramm: [Beleuchtung](/de/api/lighting/).
+
+| Funktion | Signatur | Rolle |
+|---|---|---|
+| `bloxdShading` | `(light: BloxdLightIn) -> vec3f` | wie Material & Winkel der Fläche sie beleuchten (Lambert × diffuse + emissive + ambient, geclampt 0–1) |
+| `bloxdWorldLight` | `(light: BloxdLightIn) -> vec3f` | das Licht der Welt an dieser Stelle (das hellste aus Block-/Himmel-/Handlicht, nach unten durch `ambientLightColour` abgefloort) |
+| `bloxdLitColour` | `(surface: BloxdSurface, light: BloxdLightIn) -> vec3f` | die Farbe der Fläche, beleuchtet wie es die Engine tut (vor Emission und Fog) |
+| `bloxdApplyFog` | `(colour: vec3f, light: BloxdLightIn) -> vec3f` | den Fog dieses Fragments anwenden (`mix(colour, fogColour, fogAlpha)`) |
+
+## Schattenfunktionen
+
+API v5 stellt das Sonnen-/Mondschattensystem der Engine bereit: projizierte, sonnenfolgende Schatten von Blöcken, Spielern, Mobs und Items. `bloxdShadow`, `bloxdAirShadow` und `bloxdAirShadowSteps` werden **in das kompilierte Modul jedes Packs injiziert** (wie `bloxdFragmentBlockPosition`) und stehen in der Funktionstabelle des Validators, nicht aber im lesbaren Headertext.
+
+### bloxdShadow
+
+```wgsl
+fn bloxdShadow() -> f32
+```
+
+- **Liefert**: das Sonnen- oder Mondlicht, das dieses Fragment erreicht — **0 im Schatten, 1 beleuchtet** — *neu in API v5*
+- Wer sie wirft: **Blöcke, Spieler, Mobs und Items** (der in der Ego-Perspektive gehaltene Gegenstand ist absichtlich ausgenommen)
+- Verhalten (wörtlich aus der Validatoren-Beschreibung): blendet auf 0 ab, wenn Sonne oder Mond sinken oder sich die Fläche abwendet; **1 auf `flags.emissive`-Flächen**; das Licht läuft entlang `bloxdShadowDirection()`, also gibt es Schatten selbst unter einem sonnenlosen Himmel
+- **Aufrufbar von**: surface-/light-Hooks
+- Rezept: `let sun = mix(shadowColour, litColour, bloxdShadow());` — siehe [Schatten](/de/guides/shadows/)
+
+### bloxdAirShadow
+
+```wgsl
+fn bloxdAirShadow(t: f32) -> f32
+```
+
+- **Liefert**: wie `bloxdShadow()`, aber an einem Punkt **zwischen Kamera (t = 0) und diesem Fragment (t = 1)** — *neu in API v5* — für Lichtsäulen
+- Nur Blöcke werfen sie (Spieler und Mobs nicht), auf ganze Blöcke weichgezeichnet; `t` ist auf 0–1 geklemmt
+- Rezept: mehrere `t` entlang des Sichtstrahls abtasten und akkumulieren — [Schatten](/de/guides/shadows/)
+
+### bloxdAirShadowSteps
+
+```wgsl
+fn bloxdAirShadowSteps(offset: f32, count: u32) -> f32
+```
+
+- **Liefert**: den Mittelwert von `bloxdAirShadow((i + offset) / count)` für `i = 0 bis count - 1`, **in einem einzigen Aufruf** — die Abkürzung für Lichtsäulen
+- Argument-Klemmung (wörtlich aus der Beschreibung des Validators): `offset` wird auf 0–1 geklemmt, `count` auf 1 bis 2²⁴
+- **Aufrufbar von**: Surface-/Light-Hooks
+- Rezept: den Sichtstrahl in `count` Schritte teilen und einen einzigen `bloxdAirShadowSteps`-Aufruf das Abtasten erledigen lassen — einfacher als mehrere `bloxdAirShadow`-Aufrufe
+
+## Himmel, Wolken und Noise
+
+### bloxdSky
+
+```wgsl
+fn bloxdSky(direction: vec3f) -> vec3f
+```
+
+- **Rückgabe**: die Farbe des Himmels in einer Richtung — z. B. für Reflexionen. Das, was `bloxdSkyLight` unter dem Erde-Himmel zurückgibt, oder die Farbe der Skybox in Spielen mit einer. Enthält die kleine Sonnenscheibe des Erde-Himmels, aber nicht Sonne, Mond, Sterne oder Fog, die über den Himmel gezeichnet werden (in UI-Vorschauen eine einzige Tagesfarbe)
+- **Hinweis**: wo `bloxdSkyLight` discarded, discarded auch der Aufrufer
+- **Aufrufbar von**: Surface-/Light-Hooks (**außer `bloxdSkyLight`**) und den Funktionen, die diese Hooks aufrufen
+
+### bloxdSetCloudCover
+
+```wgsl
+fn bloxdSetCloudCover(cover: f32)
+```
+
+- **Bedeutung**: legt fest, wie viel dieses Himmel-Pixels bedeckt ist, von 0 (klar, der Standard) bis 1; der letzte Aufruf zählt. Sterne, Sonne und Mond zeigen sich nur durch den Anteil, der frei bleibt
+- **Aufrufbar von**: nur der Sky-Hook (über `bloxdSky` bewirkt er nichts)
+- **Rezepte**: [die native Sonne hinter einem Ersatz verstecken](/de/recipes/sky/), [Wolken, die sich die Sonne nehmen](/de/recipes/clouds/)
+
+### Noise-Funktionen (8)
+
+Der Header stellt Noise-Funktionen bereit, die die Noise-Textur lesen (`bloxdNoiseTexture` / `bloxdNoiseSampler` — von der Engine gebunden). Aufrufbar aus jedem Hook und aus Modul-Funktionen:
+
+| Funktion | Signatur | Eigenschaften |
+|---|---|---|
+| `bloxdValueNoise2d` | `(p: vec2f) -> vec4f` | glattes Value-Noise; 4 unabhängige Kanäle (jeder 0–1); wiederholt sich alle 256 in x und y |
+| `bloxdValueNoise2dLattice` | `(point: vec2i) -> vec4f` | Zufallswerte an ganzzahligen Koordinaten (256 Stufen); ein billiger Hash; wiederholt sich alle 256 |
+| `bloxdValueNoise3d` | `(p: vec3f) -> vec4f` | 3D-Value-Noise; wiederholt sich alle 256 entlang x, y und z |
+| `bloxdValueNoise2dSlope` | `(p: vec2f) -> vec3f` | `bloxdValueNoise2d(p).x` und seine Steigung (d/dx, d/dy) in einem Rutsch |
+| `bloxdGradientNoise2d` | `(p: vec2f) -> f32` | Simplex- (Gradient-)Noise, zentriert um 0,5, 0–1; wiederholt sich etwa alle 209 in schrägen Richtungen |
+| `bloxdGradientNoise2dPeriodic` | `(p: vec2f, period: vec2f, seed: vec2i) -> vec2f` | 2D-Simplex, das sich alle `period` kachelt (beide > 0); 2 unabhängige Kanäle; nahtlose Schleifen |
+| `bloxdGradientNoise3d` | `(p: vec3f) -> f32` | 3D-Simplex; kürzeste Wiederholung etwa 34 in schrägen Richtungen |
+| `bloxdGradientNoise4d` | `(p: vec4f) -> f32` | 4D-Simplex; nahtlose 2D-Schleifen mit der Zeit auf einem Kreis in z und w |
+
+### Wolken-Textur auslesen (3)
+
+Diese Funktionen lesen die Wolken-Textur, die der `bloxdCloudTexture`-Hook definiert (ohne ihn sind sie unbrauchbar):
+
+| Funktion | Signatur | Rolle |
+|---|---|---|
+| `bloxdCloudTexel` | `(texel: vec2i) -> f32` | der Wert der Wolken-Textur an diesem Texel (mit Wrap) |
+| `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | vorzeichenbehafteter Abstand, in Texel, zum nächsten Texel der anderen Art (auf ±16 begrenzt) |
+| `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance`, das nur die Texel vorwärts zählt — ein Marsch in diese Richtung kann seine nächsten `|r| - 1` Schritte überspringen |
+
+Funktionierende Rezepte für all das — Bake, Himmelsmalerei, Bodenschatten — leben in [Wolken-Rezepte](/de/recipes/clouds/).
+
+## Spezialfunktionen
+
+### bloxdOpaqueBehind
+
+```wgsl
+fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
+```
+
+- **Rückgabe**: `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
+- **Aufrufbar von**: nur Surface-/Light-Hooks (die Tiefentextur ist FRAGMENT-only)
+- **Guard**: in `#ifdef BLOXD_SCENE_DEPTH` einschließen (in Liquid-Varianten definiert)
+- **Bedeutung**: die opake Fläche hinter diesem Fragment (Terrain, durch Wasser gesehen); `hit == false` auf Himmel
+- **Umbenennung von v2**: `found` → `hit`
+- **Vertiefung**: [Versionsgeschichte: v3](/de/history/v3/), „bloxdOpaqueBehind: die exakte Implementierung“ und [Engine-Interna](/de/internals/rendering-pipeline/)
+
+## Verwandte Seiten
+
+- Die Beleuchtungsfunktionen und ihre Reihenfolge benutzen → [Beleuchtung](/de/api/lighting/)
+- Textur-Funktionen → [Textur-API](/de/api/texture-api/)
+- Das Layout des `bloxdPackInputs`-Uniforms → [Packformat](/de/api/pack-format/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[8500,["545","$a","765","$b","466","$c"],""]
+24:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+25:"ToggleWordWrapButton"
+26:I[9023,["545","$a","765","$b","466","$c"],"$25"]
+27:I[7976,["545","$a","765","$b","466","$c"],"CopyToClipboard"]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Funktionen","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Typ: technische Referenz"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Jede Funktion, die der Header bereitstellt. Die Textur-API (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexel"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureSize"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTexelNeighbourhood"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureId*"}],") steht samt der Spezialfunktion ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind"}]," in der ",["$","$L23",null,{"href":"/de/api/texture-api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-API"}],"."]}],"\n",["$","h2",null,{"id":"frame-funktionen-für-das-ganze-frame-derselbe-wert","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Frame-Funktionen (für das ganze Frame derselbe Wert)",["$","$L24",null,{"id":"frame-funktionen-für-das-ganze-frame-derselbe-wert"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die Notiz des Headers selbst: ",["$","em",null,{"children":"“These functions return the same value for the entire frame.”"}]," Sie lesen das ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdPackInputs"}],"-Uniform und sind daher auch aus Vertex-Hooks und Modul-Funktionen aufrufbar."]}],"\n",["$","h3",null,{"id":"bloxdeyeposition","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdEyePosition",["$","$L24",null,{"id":"bloxdeyeposition"}]]}],"\n",["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdEyePosition"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3f"}]]}]}]]}]]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n","$L28","\n","$L29","\n","$L2a","\n"]}],"\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d","\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L53","\n","$L54","\n","$L55","\n","$L56","\n","$L57","\n","$L58","\n","$L59","\n","$L5a","\n","$L5b","\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66","\n","$L67","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L68","\n","$L69","\n","$L6a","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L6b","\n","$L6c","\n","$L6d","\n","$L6e","\n","$L6f","\n","$L70","\n","$L71","\n","$L72"]
+22:null
+8:C
+28:["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": die Render-Position der Kamera"]}]
+29:["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": allen Hooks + Modul-Funktionen"]}]
+2a:["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": Sichtvektoren (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"normalize(l.position - bloxdEyePosition())"}],"), Rim-Light, Abstandsberechnungen"]}]
+2b:["$","h3",null,{"id":"bloxdrenderoffset","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdRenderOffset",["$","$L24",null,{"id":"bloxdrenderoffset"}]]}]
+2c:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdRenderOffset"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3i"}]]}]}]]}]]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": ein Offset in ganzen Blöcken. ",["$","strong",null,{"children":"Render-Position + dieser Offset = Weltposition"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Bedeutung"}],": ändert sich, während der Spieler unterwegs ist; der Mechanismus, der Render-Positionen nahe 0,0,0 hält"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldPosition()"}]," liest ihn intern"]}],"\n"]}]
+2e:["$","h3",null,{"id":"bloxdsundirection","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdSunDirection",["$","$L24",null,{"id":"bloxdsundirection"}]]}]
+2f:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdSunDirection"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3f"}]]}]}]]}]]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": Einheitsvektor zur Sonne (Welt-Ausrichtung); ",["$","strong",null,{"children":"Nullvektor, wenn es keine Sonne gibt"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fakten"}],":\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-bloxdSunDirection()"}],"; bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["den Nullvektor nie an ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"normalize"}]," übergeben"]}]," — mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dot(d, d) < 1e-8"}]," auf das Fehlen der Sonne prüfen und auf eine konstante Richtung zurückfallen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Erde-Himmel bleibt die Sonne nahe ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(−0.56, 0.81, −0.18)"}]," (≈ 54° Elevation) stehen; eine Welt kann einen eigenen Zyklus implementieren, indem sie ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"inclination"}]," aktualisiert, wodurch sich Sonnen- und Mondrichtung ändern"]}],"\n"]}],"\n"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": Farbtemperatur, Lichtrichtung, Sonnen-Erkennung, Pseudo-Mondlicht"]}],"\n"]}]
+31:["$","h3",null,{"id":"bloxdshadowdirection","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdShadowDirection",["$","$L24",null,{"id":"bloxdshadowdirection"}]]}]
+32:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdShadowDirection"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3f"}]]}]}]]}]]}]
+33:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": Einheitsvektor der Richtung, in der das Licht reist, das ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadow"}],"s Schatten wirft (Welt-Ausrichtung). Tagsüber von der Sonne (oder der Skybox), nachts vom Mond. ",["$","strong",null,{"children":"Zeigt nie nach oben"}]," (0, wenn die Sonne am Horizont steht)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": Beleuchtung, die Schatten und Licht ausgerichtet hält — ",["$","$L23",null,{"href":"/de/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Schatten"}]]}],"\n"]}]
+34:["$","h3",null,{"id":"bloxdseconds","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdSeconds",["$","$L24",null,{"id":"bloxdseconds"}]]}]
+35:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdSeconds"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" f32"}]]}]}]]}]]}]
+36:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": Sekunden seit dem Laden der Seite"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Präzision"}],": als f32 sub-millisekundengenau über die ersten 4,5 Stunden"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": Animation; wiederkehrende Timer per ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSeconds() % period"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Hinweis"}],": anders als das ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTime()"}]," von v2 (wrappt bei 3600 s) läuft der Wert nie über"]}],"\n"]}]
+37:["$","h3",null,{"id":"bloxdlit","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdLit",["$","$L24",null,{"id":"bloxdlit"}]]}]
+38:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// Whether block and sky lighting is on. When it's off, BloxdLightIn's"}]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// blockLight and heldLight are 0, and its skyLight and light colours are 1."}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdLit"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" bool"}]]}]]}]]}]]}]
+39:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": ob Block- und Himmels-Beleuchtung aktiviert ist"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Neu in v5"}],": die Laufzeitprüfung, die v4s ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}],"-Compile-Zeit-Verzweigung ersetzt"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Garantien bei ausgeschaltetem Licht"}]," (Header-Notiz): ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}]," sind 0, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]," und die Lichtfarben (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ambientLightColour"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLightColour"}],") sind 1"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Einsatz"}],": beleuchtungsabhängigen Code gaten:"]}],"\n"]}]
+3a:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdTerrainLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", light: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdLightIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" {"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    if"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" ("}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"!"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"bloxdLit"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"()) { "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"return"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface, light); }"}]]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    var"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"="}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface, light);"}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"    // ... lighting-enabled processing"}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"    return"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":" out;"}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"}"}]}]]}]]}]]}]
+3b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_LIGHTING"}]," zu benutzen erzeugt ",["$","em",null,{"children":"“BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead.”"}]]}]
+3c:["$","h2",null,{"id":"koordinaten-transformationen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Koordinaten-Transformationen",["$","$L24",null,{"id":"koordinaten-transformationen"}]]}]
+3d:["$","h3",null,{"id":"bloxdworldposition","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdWorldPosition",["$","$L24",null,{"id":"bloxdworldposition"}]]}]
+3e:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// Convert a render position to a world position, with possible f32 inaccuracy."}]}],"\n",["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdWorldPosition"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(position: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3f"}]]}]]}]]}]]}]
+3f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Argument"}],": eine Render-Position"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": die Weltposition (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"position + vec3f(bloxdRenderOffset())"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Hinweis"}],": f32 hat endliche Präzision, daher können ferne Koordinaten Fehler tragen (Header-Notiz: ",["$","em",null,{"children":"“with possible f32 inaccuracy”"}],")"]}],"\n"]}]
+40:["$","h3",null,{"id":"bloxdfragmentblockposition","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdFragmentBlockPosition"}],["$","$L24",null,{"id":"bloxdfragmentblockposition"}]]}]
+41:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdFragmentBlockPosition"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(position: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", normal: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3i"}]]}]}]]}]]}]
+42:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Diese Funktion ist ",["$","strong",null,{"children":"nicht mehr Teil des dokumentierten Headers"}]," (bis v4 war sie es), aber die Engine akzeptiert sie weiterhin und injiziert nach wie vor eine Definition:"]}]
+43:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Validator"}],": sie steht weiterhin auf der Live-Signaturentabelle, also besteht die Namensvalidierung in jedem Hook (einschließlich Vertex-Hooks)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Laufzeit"}],": der Codegenerator injiziert weiterhin eine Definition in die Terrain-/Liquid-Module und in beide Model-Programme — Terrain/Liquid bekommen ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vec3i(floor(position - normal * 0.5)) + bloxdRenderOffset()"}],", Modelle eine 1/64-Block-Offset-Variante, die platzierte Block-Modelle auf ihre Zelle snappt"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vorsicht"}],": sie ist eine private interne Funktion und kann in einer künftigen Version ohne Ankündigung verschwinden — für kontinuierliche Werte ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldPosition()"}]," benutzen und für „welcher Block ist das“ ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}]," (zur Entfernung aus dem Header siehe ",["$","$L23",null,{"href":"/de/history/v5/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Versionsgeschichte: v5"}],")"]}],"\n"]}]
+44:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"V4-Pakete, die sie aufrufen, laufen weiter. In neuem Code nicht übernehmen."}]
+45:["$","h2",null,{"id":"default-funktionen-das-verhalten-der-engine-selbst","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Default-Funktionen (das Verhalten der Engine selbst)",["$","$L24",null,{"id":"default-funktionen-das-verhalten-der-engine-selbst"}]]}]
+46:["$","h3",null,{"id":"bloxddefaultvertex","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdDefaultVertex",["$","$L24",null,{"id":"bloxddefaultvertex"}]]}]
+47:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultVertex"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(vertex: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdVertexIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdVertex"}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// impl: return BloxdVertex(vertex.position);"}]}]]}]]}]]}]
+48:["$","h3",null,{"id":"bloxddefaultsurface","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdDefaultSurface",["$","$L24",null,{"id":"bloxddefaultsurface"}]]}]
+49:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSurfaceIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdSurface"}]]}]}]]}]]}]
+4a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Leitet ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"colour"}]," durch, leitet ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantColour"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," unverändert durch, nullt ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"emission"}]," (und leitet ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"alpha"}]," in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}],"-Varianten durch). ",["$","strong",null,{"children":"Ausgabe-Strukturen lassen sich nur über diese Funktion bauen."}]]}]
+4b:["$","h3",null,{"id":"bloxddefaultlight","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdDefaultLight",["$","$L24",null,{"id":"bloxddefaultlight"}]]}]
+4c:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":[["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(surface: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSurface"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", light: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdLightIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdLight"}]]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"// impl:"}]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"//   let lit = bloxdLitColour(surface, light);"}]}],"\n",["$","span",null,{"children":["$","span",null,{"style":{"--shiki-light":"#6A737D","--shiki-dark":"#6A737D"},"children":"//   return BloxdLight(bloxdApplyFog(lit + surface.emission, light));"}]}]]}]]}]]}]
+4d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Wörtlich: „das Rezept der Engine anwenden, dann das emissiv erweiterte Ergebnis mit Fog versehen“."}]
+4e:["$","h3",null,{"id":"bloxddefaultskylight","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdDefaultSkyLight",["$","$L24",null,{"id":"bloxddefaultskylight"}]]}]
+4f:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdDefaultSkyLight"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(sky: "}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":"BloxdSkyIn"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdSky"}]]}]}]]}]]}]
+50:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Gibt die Farbe des Erde-Himmels an ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"sky.position"}]," zurück, berechnet aus den Himmel-Einstellungen des Spiels (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"luminance"}]," bis ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"tint"}],"), exakt wie die Engine sie zeichnet. Für einen eigenen Himmel startest du bei diesem Rückgabewert und überschreibst die Farbe (",["$","$L23",null,{"href":"/de/api/hooks/#der-sky-hook-bloxdskylight","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shader-Hooks: der Sky-Hook"}],")."]}]
+51:["$","h2",null,{"id":"funktionen-des-beleuchtungsrezepts","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Funktionen des Beleuchtungsrezepts",["$","$L24",null,{"id":"funktionen-des-beleuchtungsrezepts"}]]}]
+52:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Das eigene Beleuchtungsrezept der Engine, als aufrufbares WGSL dokumentiert — die Stufen einzeln komponieren oder überschreiben. Erklärungen und das Flussdiagramm: ",["$","$L23",null,{"href":"/de/api/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}],"."]}]
+53:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Funktion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Signatur","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Rolle","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShading"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(light: BloxdLightIn) -> vec3f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"wie Material & Winkel der Fläche sie beleuchten (Lambert × diffuse + emissive + ambient, geclampt 0–1)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldLight"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(light: BloxdLightIn) -> vec3f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["das Licht der Welt an dieser Stelle (das hellste aus Block-/Himmel-/Handlicht, nach unten durch ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"ambientLightColour"}]," abgefloort)"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(surface: BloxdSurface, light: BloxdLightIn) -> vec3f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die Farbe der Fläche, beleuchtet wie es die Engine tut (vor Emission und Fog)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdApplyFog"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(colour: vec3f, light: BloxdLightIn) -> vec3f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["den Fog dieses Fragments anwenden (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mix(colour, fogColour, fogAlpha)"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+54:["$","h2",null,{"id":"schattenfunktionen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Schattenfunktionen",["$","$L24",null,{"id":"schattenfunktionen"}]]}]
+55:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["API v5 stellt das Sonnen-/Mondschattensystem der Engine bereit: projizierte, sonnenfolgende Schatten von Blöcken, Spielern, Mobs und Items. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadow"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadow"}]," und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadowSteps"}]," werden ",["$","strong",null,{"children":"in das kompilierte Modul jedes Packs injiziert"}]," (wie ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdFragmentBlockPosition"}],") und stehen in der Funktionstabelle des Validators, nicht aber im lesbaren Headertext."]}]
+56:["$","h3",null,{"id":"bloxdshadow","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdShadow",["$","$L24",null,{"id":"bloxdshadow"}]]}]
+57:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdShadow"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" f32"}]]}]}]]}]]}]
+58:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Liefert"}],": das Sonnen- oder Mondlicht, das dieses Fragment erreicht — ",["$","strong",null,{"children":"0 im Schatten, 1 beleuchtet"}]," — ",["$","em",null,{"children":"neu in API v5"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Wer sie wirft: ",["$","strong",null,{"children":"Blöcke, Spieler, Mobs und Items"}]," (der in der Ego-Perspektive gehaltene Gegenstand ist absichtlich ausgenommen)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Verhalten (wörtlich aus der Validatoren-Beschreibung): blendet auf 0 ab, wenn Sonne oder Mond sinken oder sich die Fläche abwendet; ",["$","strong",null,{"children":["1 auf ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.emissive"}],"-Flächen"]}],"; das Licht läuft entlang ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadowDirection()"}],", also gibt es Schatten selbst unter einem sonnenlosen Himmel"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": surface-/light-Hooks"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Rezept: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"let sun = mix(shadowColour, litColour, bloxdShadow());"}]," — siehe ",["$","$L23",null,{"href":"/de/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Schatten"}]]}],"\n"]}]
+59:["$","h3",null,{"id":"bloxdairshadow","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdAirShadow",["$","$L24",null,{"id":"bloxdairshadow"}]]}]
+5a:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdAirShadow"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(t: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" f32"}]]}]}]]}]]}]
+5b:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Liefert"}],": wie ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdShadow()"}],", aber an einem Punkt ",["$","strong",null,{"children":"zwischen Kamera (t = 0) und diesem Fragment (t = 1)"}]," — ",["$","em",null,{"children":"neu in API v5"}]," — für Lichtsäulen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Nur Blöcke werfen sie (Spieler und Mobs nicht), auf ganze Blöcke weichgezeichnet; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"t"}]," ist auf 0–1 geklemmt"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Rezept: mehrere ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"t"}]," entlang des Sichtstrahls abtasten und akkumulieren — ",["$","$L23",null,{"href":"/de/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Schatten"}]]}],"\n"]}]
+5c:["$","h3",null,{"id":"bloxdairshadowsteps","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdAirShadowSteps",["$","$L24",null,{"id":"bloxdairshadowsteps"}]]}]
+5d:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdAirShadowSteps"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(offset: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":", count: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"u32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" f32"}]]}]}]]}]]}]
+5e:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Liefert"}],": den Mittelwert von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadow((i + offset) / count)"}]," für ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"i = 0 bis count - 1"}],", ",["$","strong",null,{"children":"in einem einzigen Aufruf"}]," — die Abkürzung für Lichtsäulen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Argument-Klemmung (wörtlich aus der Beschreibung des Validators): ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"offset"}]," wird auf 0–1 geklemmt, ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"count"}]," auf 1 bis 2²⁴"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": Surface-/Light-Hooks"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Rezept: den Sichtstrahl in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"count"}]," Schritte teilen und einen einzigen ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadowSteps"}],"-Aufruf das Abtasten erledigen lassen — einfacher als mehrere ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdAirShadow"}],"-Aufrufe"]}],"\n"]}]
+5f:["$","h2",null,{"id":"himmel-wolken-und-noise","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Himmel, Wolken und Noise",["$","$L24",null,{"id":"himmel-wolken-und-noise"}]]}]
+60:["$","h3",null,{"id":"bloxdsky","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdSky",["$","$L24",null,{"id":"bloxdsky"}]]}]
+61:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdSky"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(direction: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"vec3f"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":") "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":" vec3f"}]]}]}]]}]]}]
+62:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": die Farbe des Himmels in einer Richtung — z. B. für Reflexionen. Das, was ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," unter dem Erde-Himmel zurückgibt, oder die Farbe der Skybox in Spielen mit einer. Enthält die kleine Sonnenscheibe des Erde-Himmels, aber nicht Sonne, Mond, Sterne oder Fog, die über den Himmel gezeichnet werden (in UI-Vorschauen eine einzige Tagesfarbe)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Hinweis"}],": wo ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," discarded, discarded auch der Aufrufer"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": Surface-/Light-Hooks (",["$","strong",null,{"children":["außer ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]]}],") und den Funktionen, die diese Hooks aufrufen"]}],"\n"]}]
+63:["$","h3",null,{"id":"bloxdsetcloudcover","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdSetCloudCover",["$","$L24",null,{"id":"bloxdsetcloudcover"}]]}]
+64:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdSetCloudCover"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"(cover: "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"f32"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":")"}]]}]}]]}]]}]
+65:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Bedeutung"}],": legt fest, wie viel dieses Himmel-Pixels bedeckt ist, von 0 (klar, der Standard) bis 1; der letzte Aufruf zählt. Sterne, Sonne und Mond zeigen sich nur durch den Anteil, der frei bleibt"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": nur der Sky-Hook (über ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSky"}]," bewirkt er nichts)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rezepte"}],": ",["$","$L23",null,{"href":"/de/recipes/sky/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"die native Sonne hinter einem Ersatz verstecken"}],", ",["$","$L23",null,{"href":"/de/recipes/clouds/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Wolken, die sich die Sonne nehmen"}]]}],"\n"]}]
+66:["$","h3",null,{"id":"noise-funktionen-8","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Noise-Funktionen (8)",["$","$L24",null,{"id":"noise-funktionen-8"}]]}]
+67:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Der Header stellt Noise-Funktionen bereit, die die Noise-Textur lesen (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdNoiseTexture"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdNoiseSampler"}]," — von der Engine gebunden). Aufrufbar aus jedem Hook und aus Modul-Funktionen:"]}]
+68:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Funktion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Signatur","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Eigenschaften","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdValueNoise2d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec2f) -> vec4f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"glattes Value-Noise; 4 unabhängige Kanäle (jeder 0–1); wiederholt sich alle 256 in x und y","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdValueNoise2dLattice"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(point: vec2i) -> vec4f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Zufallswerte an ganzzahligen Koordinaten (256 Stufen); ein billiger Hash; wiederholt sich alle 256","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdValueNoise3d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec3f) -> vec4f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"3D-Value-Noise; wiederholt sich alle 256 entlang x, y und z","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdValueNoise2dSlope"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec2f) -> vec3f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdValueNoise2d(p).x"}]," und seine Steigung (d/dx, d/dy) in einem Rutsch"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdGradientNoise2d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L73","$L74"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L75","$L76","$L77"]}]]}]
+69:["$","h3",null,{"id":"wolken-textur-auslesen-3","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["Wolken-Textur auslesen (3)",["$","$L24",null,{"id":"wolken-textur-auslesen-3"}]]}]
+6a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Diese Funktionen lesen die Wolken-Textur, die der ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudTexture"}],"-Hook definiert (ohne ihn sind sie unbrauchbar):"]}]
+6b:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Funktion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Signatur","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Rolle","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudTexel"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(texel: vec2i) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"der Wert der Wolken-Textur an diesem Texel (mit Wrap)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudSignedDistance"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(texel: vec2i) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"vorzeichenbehafteter Abstand, in Texel, zum nächsten Texel der anderen Art (auf ±16 begrenzt)","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudSignedDistanceAhead"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(texel: vec2i, direction: vec2f) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudSignedDistance"}],", das nur die Texel vorwärts zählt — ein Marsch in diese Richtung kann seine nächsten `"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+6c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Funktionierende Rezepte für all das — Bake, Himmelsmalerei, Bodenschatten — leben in ",["$","$L23",null,{"href":"/de/recipes/clouds/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Wolken-Rezepte"}],"."]}]
+6d:["$","h2",null,{"id":"spezialfunktionen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Spezialfunktionen",["$","$L24",null,{"id":"spezialfunktionen"}]]}]
+6e:["$","h3",null,{"id":"bloxdopaquebehind","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-8 x:text-2xl","children":["bloxdOpaqueBehind",["$","$L24",null,{"id":"bloxdopaquebehind"}]]}]
+6f:["$","div",null,{"data-pagefind-ignore":"all","className":"nextra-code x:relative x:not-first:mt-[1.25em]","children":["$undefined",["$","pre",null,{"className":"x:group x:focus-visible:nextra-focus x:overflow-x-auto x:subpixel-antialiased x:text-[.9em] x:bg-white x:dark:bg-black x:py-4 x:ring-1 x:ring-inset x:ring-gray-300 x:dark:ring-neutral-700 x:contrast-more:ring-gray-900 x:contrast-more:dark:ring-gray-50 x:contrast-more:contrast-150 x:rounded-md not-prose","tabIndex":"0","children":[["$","div",null,{"className":"x:group-hover:opacity-100 x:group-focus:opacity-100 x:opacity-0 x:transition x:focus-within:opacity-100 x:flex x:gap-1 x:absolute x:right-4 x:top-2","children":[["$","$L26",null,{"children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"currentColor","height":"1em","children":["$","path",null,{"d":"M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3l3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z"}]}]}],["$","$L27",null,{"className":""}]]}],["$","code",null,{"className":"nextra-code","dir":"ltr","children":["$","span",null,{"children":[["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"fn"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" bloxdOpaqueBehind"}],["$","span",null,{"style":{"--shiki-light":"#24292E","--shiki-dark":"#E1E4E8"},"children":"() "}],["$","span",null,{"style":{"--shiki-light":"#D73A49","--shiki-dark":"#F97583"},"children":"->"}],["$","span",null,{"style":{"--shiki-light":"#6F42C1","--shiki-dark":"#B392F0"},"children":" BloxdOpaqueBehind"}]]}]}]]}]]}]
+70:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Rückgabe"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdOpaqueBehind"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hit: bool"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"position: vec3f"}],", ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"distance: f32"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Aufrufbar von"}],": nur Surface-/Light-Hooks (die Tiefentextur ist FRAGMENT-only)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Guard"}],": in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_SCENE_DEPTH"}]," einschließen (in Liquid-Varianten definiert)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Bedeutung"}],": die opake Fläche hinter diesem Fragment (Terrain, durch Wasser gesehen); ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hit == false"}]," auf Himmel"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Umbenennung von v2"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"found"}]," → ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"hit"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vertiefung"}],": ",["$","$L23",null,{"href":"/de/history/v3/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Versionsgeschichte: v3"}],", „bloxdOpaqueBehind: die exakte Implementierung“ und ",["$","$L23",null,{"href":"/de/internals/rendering-pipeline/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine-Interna"}]]}],"\n"]}]
+71:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L24",null,{"id":"verwandte-seiten"}]]}]
+72:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Die Beleuchtungsfunktionen und ihre Reihenfolge benutzen → ",["$","$L23",null,{"href":"/de/api/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Textur-Funktionen → ",["$","$L23",null,{"href":"/de/api/texture-api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-API"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Das Layout des ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdPackInputs"}],"-Uniforms → ",["$","$L23",null,{"href":"/de/api/pack-format/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Packformat"}]]}],"\n"]}]
+73:["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec2f) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+74:["$","td",null,{"children":"Simplex- (Gradient-)Noise, zentriert um 0,5, 0–1; wiederholt sich etwa alle 209 in schrägen Richtungen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+75:["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdGradientNoise2dPeriodic"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec2f, period: vec2f, seed: vec2i) -> vec2f"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["2D-Simplex, das sich alle ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"period"}]," kachelt (beide > 0); 2 unabhängige Kanäle; nahtlose Schleifen"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+76:["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdGradientNoise3d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec3f) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"3D-Simplex; kürzeste Wiederholung etwa 34 in schrägen Richtungen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+77:["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdGradientNoise4d"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(p: vec4f) -> f32"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"4D-Simplex; nahtlose 2D-Schleifen mit der Zeit auf einem Kreis in z und w","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

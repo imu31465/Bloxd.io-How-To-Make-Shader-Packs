@@ -1,0 +1,182 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T1442,---
+title: 'Interna reservierter Bezeichner'
+---
+
+# Interna reservierter Bezeichner
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Der `bloxdSp*`-Namensraum — Symbole, die die Generatoren injizieren können und die Pakete daher nicht neu deklarieren dürfen. Die Zusammenfassung für Paket-Autoren: [Einschränkungen](/de/api/restrictions/).
+
+## Die 88 Symbole
+
+`bloxdSpAcross` · `bloxdSpAt` · `bloxdSpBehind` · `bloxdSpCasterBlocks` · `bloxdSpCell` · `bloxdSpCellAt` · `bloxdSpCellFull` · `bloxdSpCellIndex` · `bloxdSpColour` · `bloxdSpCrossed` · `bloxdSpDdx` · `bloxdSpDdy` · `bloxdSpDown` · `bloxdSpEnchant` · `bloxdSpEntityLight` · `bloxdSpEntityRow` · `bloxdSpExitBox` · `bloxdSpEye` · `bloxdSpFacing` · `bloxdSpFacingDot` · `bloxdSpFlags` · `bloxdSpFrame` · `bloxdSpIndex` · `bloxdSpInside` · `bloxdSpItemLocalPosition` · `bloxdSpLayer` · `bloxdSpLevel` · `bloxdSpLight` · `bloxdSpLightIn` · `bloxdSpLit` · `bloxdSpLod` · `bloxdSpMarch` · `bloxdSpMaskBit` · `bloxdSpMaskEdge` · `bloxdSpMipLevel` · `bloxdSpNormal` · `bloxdSpNormalCode` · `bloxdSpOrigin` · `bloxdSpOut` · `bloxdSpOwnTexel` · `bloxdSpOwnTexture` · `bloxdSpPixel` · `bloxdSpPlaneTolerance` · `bloxdSpPosition` · `bloxdSpPositionW` · `bloxdSpQuarterTurns` · `bloxdSpRayFresh` · `bloxdSpScale` · `bloxdSpSceneDepth` · `bloxdSpShadowDz` · `bloxdSpShadowEmissive` · `bloxdSpShadowEntities` · `bloxdSpShadowEntityGrids` · `bloxdSpShadowFirstPerson` · `bloxdSpShadowLight` · `bloxdSpShadowMarch` · `bloxdSpShadowMask` · `bloxdSpShadowNormal` · `bloxdSpShadowPixel` · `bloxdSpShadowPosition` · `bloxdSpShadowSpecial` · `bloxdSpShadowVolume` · `bloxdSpShadowVolumeSampler` · `bloxdSpShadowVoxels` · `bloxdSpShadowZ` · `bloxdSpSize` · `bloxdSpSunShadow` · `bloxdSpSurface` · `bloxdSpSurfaceIn` · `bloxdSpT` · `bloxdSpTexelUV` · `bloxdSpTexture` · `bloxdSpTextureId` · `bloxdSpTextureLayers` · `bloxdSpTextureRotation` · `bloxdSpTurned` · `bloxdSpUv` · `bloxdSpVertex` · `bloxdSpVertexIn` · `bloxdSpVolumeAt` · `bloxdSpVolumeOpenLit` · `bloxdSpVolumeOut` · `bloxdSpVolumeTexel` · `bloxdSpVolumeWork` · `bloxdSpWindowHas` · `bloxdSpWindowSlot` · `bloxdSpWord` · `bloxdSpZ`
+
+Alle 42 neuen Symbole stammen aus der Sonnen-/Mondschatten-Implementierung der Engine, die \`bloxdShadow()\` / \`bloxdAirShadow()\` trägt:
+
+- \`bloxdSpSunShadow\` / \`bloxdSpShadowVolume\` / \`bloxdSpShadowVolumeSampler\` / \`bloxdSpShadowVoxels\` — das Sonnenschattenvolumen (eine 3D-Textur, die die Engine um den Spieler füllt) und sein Sampler
+- \`bloxdSpShadowMarch\` / \`bloxdSpMarch\` / \`bloxdSpOrigin\` / \`bloxdSpRayFresh\` / \`bloxdSpExitBox\` — der Ray March, der einen Schattenstrahl auflöst (64 Schritte, Stale-Box-Frischetest)
+- \`bloxdSpShadowMask\` / \`bloxdSpShadowPixel\` / \`bloxdSpMaskBit\` / \`bloxdSpMaskEdge\` — der Maskentextur-Pfad (kantenbewusstes Sampling)
+- \`bloxdSpEntityLight\` / \`bloxdSpShadowEntities\` / \`bloxdSpShadowEntityGrids\` / \`bloxdSpEntityRow\` / \`bloxdSpCasterBlocks\` — Entitätenschattenwurf (Spieler, Mobs, Items)
+- \`bloxdSpShadowPosition\` / \`bloxdSpShadowNormal\` / \`bloxdSpShadowEmissive\` / \`bloxdSpShadowFirstPerson\` / \`bloxdSpShadowLight\` / \`bloxdSpShadowDz\` / \`bloxdSpShadowZ\` / \`bloxdSpShadowSpecial\` — Schattenkontext pro Fragment (die Emissive- und First-Person-Ausschlüsse)
+- \`bloxdSpVolumeAt\` / \`bloxdSpVolumeOpenLit\` / \`bloxdSpVolumeTexel\` / \`bloxdSpVolumeOut\` / \`bloxdSpVolumeWork\` — Volumenabfragen (der Pfad von \`bloxdAirShadow\`: nur Blöcke, auf ganze Blöcke weichgezeichnet)
+- \`bloxdSpLit\` / \`bloxdSpFacing\` / \`bloxdSpFacingDot\` / \`bloxdSpT\` / \`bloxdSpCrossed\` / \`bloxdSpNormalCode\` / \`bloxdSpCellFull\` / \`bloxdSpWindowHas\` / \`bloxdSpWindowSlot\` / \`bloxdSpOwnTexture\` / \`bloxdSpPlaneTolerance\` — Stützwerte des Schatten- und Sampling-Codegens
+
+## Neue Namen ↔ v5-Features
+
+- `bloxdSpFlags` — Übergabe der `BloxdFlags`-Struktur
+- `bloxdSpEnchant` / `bloxdSpItemLocalPosition` — die neuen Eingaben (Enchant, modell-lokale Position)
+- `bloxdSpAcross` / `bloxdSpAt` / `bloxdSpCell` / `bloxdSpCellAt` / `bloxdSpCellIndex` / `bloxdSpSize` / `bloxdSpLevel` / `bloxdSpOwnTexel` — der Zell-Sampling-Pfad der Texturpakete
+- `bloxdSpQuarterTurns` — die Rotationskette ([Textur-Sampling](/de/internals/texture-sampling/))
+- `bloxdSpNormal` / `bloxdSpPosition` / `bloxdSpColour` / `bloxdSpOut` / `bloxdSpWord` / `bloxdSpIndex` / `bloxdSpDown` / `bloxdSpInside` — Locals erweiterter Hooks
+
+## Die Regel auf Paket-Ebene
+
+Breiter als dieser Namensraum: **alles, was auf `/^bloxd/i` (case-insensitive) passt**. Nur die Hook-Funktionsnamen `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` sowie `bloxdSkyLight` / `bloxdCloudTexture` dürfen deklariert werden ([Validierungsfehler](/de/troubleshooting/validation/)).
+
+Bezeichner mit `bloxdTextureId`-Präfix lösen als Texturnamen auf, mit ihrer eigenen Fehlerfamilie ([Textur-Probleme](/de/troubleshooting/textures/)).
+
+## Verwandte Seiten
+
+- [Einschränkungen](/de/api/restrictions/) · [Textur-Sampling](/de/internals/texture-sampling/) · [Versionsgeschichte: v5](/de/history/v5/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Die 88 Symbole","id":"die-88-symbole","depth":2},{"value":"Neue Namen ↔ v5-Features","id":"neue-namen--v5-features","depth":2},{"value":"Die Regel auf Paket-Ebene","id":"die-regel-auf-paket-ebene","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Interna reservierter Bezeichner","filePath":"content/de/internals/reserved-identifiers.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"internals/reserved-identifiers","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Interna reservierter Bezeichner"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:T1442,---
+title: 'Interna reservierter Bezeichner'
+---
+
+# Interna reservierter Bezeichner
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Der `bloxdSp*`-Namensraum — Symbole, die die Generatoren injizieren können und die Pakete daher nicht neu deklarieren dürfen. Die Zusammenfassung für Paket-Autoren: [Einschränkungen](/de/api/restrictions/).
+
+## Die 88 Symbole
+
+`bloxdSpAcross` · `bloxdSpAt` · `bloxdSpBehind` · `bloxdSpCasterBlocks` · `bloxdSpCell` · `bloxdSpCellAt` · `bloxdSpCellFull` · `bloxdSpCellIndex` · `bloxdSpColour` · `bloxdSpCrossed` · `bloxdSpDdx` · `bloxdSpDdy` · `bloxdSpDown` · `bloxdSpEnchant` · `bloxdSpEntityLight` · `bloxdSpEntityRow` · `bloxdSpExitBox` · `bloxdSpEye` · `bloxdSpFacing` · `bloxdSpFacingDot` · `bloxdSpFlags` · `bloxdSpFrame` · `bloxdSpIndex` · `bloxdSpInside` · `bloxdSpItemLocalPosition` · `bloxdSpLayer` · `bloxdSpLevel` · `bloxdSpLight` · `bloxdSpLightIn` · `bloxdSpLit` · `bloxdSpLod` · `bloxdSpMarch` · `bloxdSpMaskBit` · `bloxdSpMaskEdge` · `bloxdSpMipLevel` · `bloxdSpNormal` · `bloxdSpNormalCode` · `bloxdSpOrigin` · `bloxdSpOut` · `bloxdSpOwnTexel` · `bloxdSpOwnTexture` · `bloxdSpPixel` · `bloxdSpPlaneTolerance` · `bloxdSpPosition` · `bloxdSpPositionW` · `bloxdSpQuarterTurns` · `bloxdSpRayFresh` · `bloxdSpScale` · `bloxdSpSceneDepth` · `bloxdSpShadowDz` · `bloxdSpShadowEmissive` · `bloxdSpShadowEntities` · `bloxdSpShadowEntityGrids` · `bloxdSpShadowFirstPerson` · `bloxdSpShadowLight` · `bloxdSpShadowMarch` · `bloxdSpShadowMask` · `bloxdSpShadowNormal` · `bloxdSpShadowPixel` · `bloxdSpShadowPosition` · `bloxdSpShadowSpecial` · `bloxdSpShadowVolume` · `bloxdSpShadowVolumeSampler` · `bloxdSpShadowVoxels` · `bloxdSpShadowZ` · `bloxdSpSize` · `bloxdSpSunShadow` · `bloxdSpSurface` · `bloxdSpSurfaceIn` · `bloxdSpT` · `bloxdSpTexelUV` · `bloxdSpTexture` · `bloxdSpTextureId` · `bloxdSpTextureLayers` · `bloxdSpTextureRotation` · `bloxdSpTurned` · `bloxdSpUv` · `bloxdSpVertex` · `bloxdSpVertexIn` · `bloxdSpVolumeAt` · `bloxdSpVolumeOpenLit` · `bloxdSpVolumeOut` · `bloxdSpVolumeTexel` · `bloxdSpVolumeWork` · `bloxdSpWindowHas` · `bloxdSpWindowSlot` · `bloxdSpWord` · `bloxdSpZ`
+
+Alle 42 neuen Symbole stammen aus der Sonnen-/Mondschatten-Implementierung der Engine, die \`bloxdShadow()\` / \`bloxdAirShadow()\` trägt:
+
+- \`bloxdSpSunShadow\` / \`bloxdSpShadowVolume\` / \`bloxdSpShadowVolumeSampler\` / \`bloxdSpShadowVoxels\` — das Sonnenschattenvolumen (eine 3D-Textur, die die Engine um den Spieler füllt) und sein Sampler
+- \`bloxdSpShadowMarch\` / \`bloxdSpMarch\` / \`bloxdSpOrigin\` / \`bloxdSpRayFresh\` / \`bloxdSpExitBox\` — der Ray March, der einen Schattenstrahl auflöst (64 Schritte, Stale-Box-Frischetest)
+- \`bloxdSpShadowMask\` / \`bloxdSpShadowPixel\` / \`bloxdSpMaskBit\` / \`bloxdSpMaskEdge\` — der Maskentextur-Pfad (kantenbewusstes Sampling)
+- \`bloxdSpEntityLight\` / \`bloxdSpShadowEntities\` / \`bloxdSpShadowEntityGrids\` / \`bloxdSpEntityRow\` / \`bloxdSpCasterBlocks\` — Entitätenschattenwurf (Spieler, Mobs, Items)
+- \`bloxdSpShadowPosition\` / \`bloxdSpShadowNormal\` / \`bloxdSpShadowEmissive\` / \`bloxdSpShadowFirstPerson\` / \`bloxdSpShadowLight\` / \`bloxdSpShadowDz\` / \`bloxdSpShadowZ\` / \`bloxdSpShadowSpecial\` — Schattenkontext pro Fragment (die Emissive- und First-Person-Ausschlüsse)
+- \`bloxdSpVolumeAt\` / \`bloxdSpVolumeOpenLit\` / \`bloxdSpVolumeTexel\` / \`bloxdSpVolumeOut\` / \`bloxdSpVolumeWork\` — Volumenabfragen (der Pfad von \`bloxdAirShadow\`: nur Blöcke, auf ganze Blöcke weichgezeichnet)
+- \`bloxdSpLit\` / \`bloxdSpFacing\` / \`bloxdSpFacingDot\` / \`bloxdSpT\` / \`bloxdSpCrossed\` / \`bloxdSpNormalCode\` / \`bloxdSpCellFull\` / \`bloxdSpWindowHas\` / \`bloxdSpWindowSlot\` / \`bloxdSpOwnTexture\` / \`bloxdSpPlaneTolerance\` — Stützwerte des Schatten- und Sampling-Codegens
+
+## Neue Namen ↔ v5-Features
+
+- `bloxdSpFlags` — Übergabe der `BloxdFlags`-Struktur
+- `bloxdSpEnchant` / `bloxdSpItemLocalPosition` — die neuen Eingaben (Enchant, modell-lokale Position)
+- `bloxdSpAcross` / `bloxdSpAt` / `bloxdSpCell` / `bloxdSpCellAt` / `bloxdSpCellIndex` / `bloxdSpSize` / `bloxdSpLevel` / `bloxdSpOwnTexel` — der Zell-Sampling-Pfad der Texturpakete
+- `bloxdSpQuarterTurns` — die Rotationskette ([Textur-Sampling](/de/internals/texture-sampling/))
+- `bloxdSpNormal` / `bloxdSpPosition` / `bloxdSpColour` / `bloxdSpOut` / `bloxdSpWord` / `bloxdSpIndex` / `bloxdSpDown` / `bloxdSpInside` — Locals erweiterter Hooks
+
+## Die Regel auf Paket-Ebene
+
+Breiter als dieser Namensraum: **alles, was auf `/^bloxd/i` (case-insensitive) passt**. Nur die Hook-Funktionsnamen `bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` sowie `bloxdSkyLight` / `bloxdCloudTexture` dürfen deklariert werden ([Validierungsfehler](/de/troubleshooting/validation/)).
+
+Bezeichner mit `bloxdTextureId`-Präfix lösen als Texturnamen auf, mit ihrer eigenen Fehlerfamilie ([Textur-Probleme](/de/troubleshooting/textures/)).
+
+## Verwandte Seiten
+
+- [Einschränkungen](/de/api/restrictions/) · [Textur-Sampling](/de/internals/texture-sampling/) · [Versionsgeschichte: v5](/de/history/v5/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[8500,["545","$a","765","$b","466","$c"],""]
+24:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Interna reservierter Bezeichner","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Typ: technische Referenz"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Der ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSp*"}],"-Namensraum — Symbole, die die Generatoren injizieren können und die Pakete daher nicht neu deklarieren dürfen. Die Zusammenfassung für Paket-Autoren: ",["$","$L23",null,{"href":"/de/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Einschränkungen"}],"."]}],"\n",["$","h2",null,{"id":"die-88-symbole","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Die 88 Symbole",["$","$L24",null,{"id":"die-88-symbole"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpAcross"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpAt"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpBehind"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCasterBlocks"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCell"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCellAt"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCellFull"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCellIndex"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpColour"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCrossed"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpDdx"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpDdy"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpDown"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEnchant"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEntityLight"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEntityRow"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpExitBox"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEye"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFacing"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFacingDot"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFlags"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFrame"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpIndex"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpInside"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpItemLocalPosition"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLayer"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLevel"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLight"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLightIn"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLit"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLod"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpMarch"}]," · ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpMaskBit"}]," · ","$L25"," · ","$L26"," · ","$L27"," · ","$L28"," · ","$L29"," · ","$L2a"," · ","$L2b"," · ","$L2c"," · ","$L2d"," · ","$L2e"," · ","$L2f"," · ","$L30"," · ","$L31"," · ","$L32"," · ","$L33"," · ","$L34"," · ","$L35"," · ","$L36"," · ","$L37"," · ","$L38"," · ","$L39"," · ","$L3a"," · ","$L3b"," · ","$L3c"," · ","$L3d"," · ","$L3e"," · ","$L3f"," · ","$L40"," · ","$L41"," · ","$L42"," · ","$L43"," · ","$L44"," · ","$L45"," · ","$L46"," · ","$L47"," · ","$L48"," · ","$L49"," · ","$L4a"," · ","$L4b"," · ","$L4c"," · ","$L4d"," · ","$L4e"," · ","$L4f"," · ","$L50"," · ","$L51"," · ","$L52"," · ","$L53"," · ","$L54"," · ","$L55"," · ","$L56"," · ","$L57"," · ","$L58"," · ","$L59"," · ","$L5a"," · ","$L5b"]}],"\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64"]
+22:null
+8:C
+25:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpMaskEdge"}]
+26:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpMipLevel"}]
+27:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpNormal"}]
+28:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpNormalCode"}]
+29:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOrigin"}]
+2a:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOut"}]
+2b:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOwnTexel"}]
+2c:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOwnTexture"}]
+2d:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpPixel"}]
+2e:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpPlaneTolerance"}]
+2f:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpPosition"}]
+30:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpPositionW"}]
+31:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpQuarterTurns"}]
+32:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpRayFresh"}]
+33:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpScale"}]
+34:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSceneDepth"}]
+35:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowDz"}]
+36:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowEmissive"}]
+37:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowEntities"}]
+38:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowEntityGrids"}]
+39:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowFirstPerson"}]
+3a:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowLight"}]
+3b:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowMarch"}]
+3c:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowMask"}]
+3d:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowNormal"}]
+3e:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowPixel"}]
+3f:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowPosition"}]
+40:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowSpecial"}]
+41:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowVolume"}]
+42:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowVolumeSampler"}]
+43:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowVoxels"}]
+44:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpShadowZ"}]
+45:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSize"}]
+46:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSunShadow"}]
+47:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSurface"}]
+48:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSurfaceIn"}]
+49:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpT"}]
+4a:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTexelUV"}]
+4b:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTexture"}]
+4c:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTextureId"}]
+4d:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTextureLayers"}]
+4e:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTextureRotation"}]
+4f:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpTurned"}]
+50:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpUv"}]
+51:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVertex"}]
+52:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVertexIn"}]
+53:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVolumeAt"}]
+54:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVolumeOpenLit"}]
+55:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVolumeOut"}]
+56:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVolumeTexel"}]
+57:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpVolumeWork"}]
+58:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpWindowHas"}]
+59:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpWindowSlot"}]
+5a:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpWord"}]
+5b:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpZ"}]
+5c:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Alle 42 neuen Symbole stammen aus der Sonnen-/Mondschatten-Implementierung der Engine, die `bloxdShadow()` / `bloxdAirShadow()` trägt:"}]
+5d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpSunShadow` / `bloxdSpShadowVolume` / `bloxdSpShadowVolumeSampler` / `bloxdSpShadowVoxels` — das Sonnenschattenvolumen (eine 3D-Textur, die die Engine um den Spieler füllt) und sein Sampler"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpShadowMarch` / `bloxdSpMarch` / `bloxdSpOrigin` / `bloxdSpRayFresh` / `bloxdSpExitBox` — der Ray March, der einen Schattenstrahl auflöst (64 Schritte, Stale-Box-Frischetest)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpShadowMask` / `bloxdSpShadowPixel` / `bloxdSpMaskBit` / `bloxdSpMaskEdge` — der Maskentextur-Pfad (kantenbewusstes Sampling)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpEntityLight` / `bloxdSpShadowEntities` / `bloxdSpShadowEntityGrids` / `bloxdSpEntityRow` / `bloxdSpCasterBlocks` — Entitätenschattenwurf (Spieler, Mobs, Items)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpShadowPosition` / `bloxdSpShadowNormal` / `bloxdSpShadowEmissive` / `bloxdSpShadowFirstPerson` / `bloxdSpShadowLight` / `bloxdSpShadowDz` / `bloxdSpShadowZ` / `bloxdSpShadowSpecial` — Schattenkontext pro Fragment (die Emissive- und First-Person-Ausschlüsse)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpVolumeAt` / `bloxdSpVolumeOpenLit` / `bloxdSpVolumeTexel` / `bloxdSpVolumeOut` / `bloxdSpVolumeWork` — Volumenabfragen (der Pfad von `bloxdAirShadow`: nur Blöcke, auf ganze Blöcke weichgezeichnet)"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"`bloxdSpLit` / `bloxdSpFacing` / `bloxdSpFacingDot` / `bloxdSpT` / `bloxdSpCrossed` / `bloxdSpNormalCode` / `bloxdSpCellFull` / `bloxdSpWindowHas` / `bloxdSpWindowSlot` / `bloxdSpOwnTexture` / `bloxdSpPlaneTolerance` — Stützwerte des Schatten- und Sampling-Codegens"}],"\n"]}]
+5e:["$","h2",null,{"id":"neue-namen--v5-features","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Neue Namen ↔ v5-Features",["$","$L24",null,{"id":"neue-namen--v5-features"}]]}]
+5f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFlags"}]," — Übergabe der ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdFlags"}],"-Struktur"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEnchant"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpItemLocalPosition"}]," — die neuen Eingaben (Enchant, modell-lokale Position)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpAcross"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpAt"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCell"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCellAt"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpCellIndex"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpSize"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLevel"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOwnTexel"}]," — der Zell-Sampling-Pfad der Texturpakete"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpQuarterTurns"}]," — die Rotationskette (",["$","$L23",null,{"href":"/de/internals/texture-sampling/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Sampling"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpNormal"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpPosition"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpColour"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpOut"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpWord"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpIndex"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpDown"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpInside"}]," — Locals erweiterter Hooks"]}],"\n"]}]
+60:["$","h2",null,{"id":"die-regel-auf-paket-ebene","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Die Regel auf Paket-Ebene",["$","$L24",null,{"id":"die-regel-auf-paket-ebene"}]]}]
+61:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Breiter als dieser Namensraum: ",["$","strong",null,{"children":["alles, was auf ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"/^bloxd/i"}]," (case-insensitive) passt"]}],". Nur die Hook-Funktionsnamen ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"}]," sowie ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudTexture"}]," dürfen deklariert werden (",["$","$L23",null,{"href":"/de/troubleshooting/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Validierungsfehler"}],")."]}]
+62:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Bezeichner mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdTextureId"}],"-Präfix lösen als Texturnamen auf, mit ihrer eigenen Fehlerfamilie (",["$","$L23",null,{"href":"/de/troubleshooting/textures/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Probleme"}],")."]}]
+63:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L24",null,{"id":"verwandte-seiten"}]]}]
+64:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L23",null,{"href":"/de/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Einschränkungen"}]," · ",["$","$L23",null,{"href":"/de/internals/texture-sampling/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Sampling"}]," · ",["$","$L23",null,{"href":"/de/history/v5/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Versionsgeschichte: v5"}]]}],"\n"]}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

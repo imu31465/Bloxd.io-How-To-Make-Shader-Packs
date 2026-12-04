@@ -9,6 +9,8 @@
   "coordinates": "Coordonnées",
   "animation": "Temps et animation",
   "liquids": "Liquides",
+  "water": "Eau",
+  "ice": "Glace",
   "clouds": "Nuages",
   "sky": "Ciel, soleil et lune",
   "vertices": "Sommets (allow seul)",

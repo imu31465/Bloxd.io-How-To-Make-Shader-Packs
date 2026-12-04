@@ -1,0 +1,76 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T86f,---
+title: 'Realism: two schools'
+---
+
+# Realism: two schools
+
+> Target API: 5 · Type: technical reference
+**School A: additive fixes (from defaultLight)** — use `engineColour` (finished color) as the base and add warm glow or rim. Easy and safe, but the lighting model stays default.
+
+**School B: full relighting (from s.colour)** — discard `l.engineColour` and rebuild lighting from `s.colour` (albedo) and raw LightIn materials. The real path to realism. Four rules:
+
+1. **Re-apply fog**: the light hook runs post-fog, so apply `mix(l.fogColour, col, (1.0 - l.fogAlpha))` yourself (R9.10). When fog is too dense, floor it with `min(l.fogAlpha, 0.70)`. Conversely, mixing more fog color onto engineColour-based packs double-fogs into white distance
+2. **Unlit fallback**: pass through to `defaultLight` outside `#ifdef BLOXD_LIGHTING`
+3. **Guard whole shared functions**: wrap shared functions taking `BloxdLightIn` in `#ifdef BLOXD_LIGHTING` as entire functions (guarding only call sites is not enough)
+4. **When there is no sun direction**: if `bloxdSunDirection()` is zero, don't compute directional specular. `l.directional` is a light-amount scalar, not a direction vector, so it cannot restore highlight direction. Switch to weak directionless ambient as needed. Moon direction is available via `-bloxdSunDirection()` (only moves in day/night-cycle worlds — [The sun and the moon](/en/internals/sun-and-moon/))
+
+## School S: the sky
+
+The sky is its own school because its canvas is different: `bloxdSkyLight` paints a colour per pixel, and the engine composes fog, stars and the sun/moon billboards on top of it. Realism there means three commitments — repaint the horizon with atmospheric logic, replace or hide the square billboard bodies behind `bloxdSetCloudCover`, and paint clouds from a baked cloud texture that the light hooks read too, so terrain shadows agree with the sky. The complete playbooks with working code live in [Sky, sun and moon recipes](/en/recipes/sky/) and [Cloud recipes](/en/recipes/clouds/); the engine-side facts (sizes, draw order, the cover pipeline) are in [The sun and the moon](/en/internals/sun-and-moon/).13:T86f,---
+title: 'Realism: two schools'
+---
+
+# Realism: two schools
+
+> Target API: 5 · Type: technical reference
+**School A: additive fixes (from defaultLight)** — use `engineColour` (finished color) as the base and add warm glow or rim. Easy and safe, but the lighting model stays default.
+
+**School B: full relighting (from s.colour)** — discard `l.engineColour` and rebuild lighting from `s.colour` (albedo) and raw LightIn materials. The real path to realism. Four rules:
+
+1. **Re-apply fog**: the light hook runs post-fog, so apply `mix(l.fogColour, col, (1.0 - l.fogAlpha))` yourself (R9.10). When fog is too dense, floor it with `min(l.fogAlpha, 0.70)`. Conversely, mixing more fog color onto engineColour-based packs double-fogs into white distance
+2. **Unlit fallback**: pass through to `defaultLight` outside `#ifdef BLOXD_LIGHTING`
+3. **Guard whole shared functions**: wrap shared functions taking `BloxdLightIn` in `#ifdef BLOXD_LIGHTING` as entire functions (guarding only call sites is not enough)
+4. **When there is no sun direction**: if `bloxdSunDirection()` is zero, don't compute directional specular. `l.directional` is a light-amount scalar, not a direction vector, so it cannot restore highlight direction. Switch to weak directionless ambient as needed. Moon direction is available via `-bloxdSunDirection()` (only moves in day/night-cycle worlds — [The sun and the moon](/en/internals/sun-and-moon/))
+
+## School S: the sky
+
+The sky is its own school because its canvas is different: `bloxdSkyLight` paints a colour per pixel, and the engine composes fog, stars and the sun/moon billboards on top of it. Realism there means three commitments — repaint the horizon with atmospheric logic, replace or hide the square billboard bodies behind `bloxdSetCloudCover`, and paint clouds from a baked cloud texture that the light hooks read too, so terrain shadows agree with the sky. The complete playbooks with working code live in [Sky, sun and moon recipes](/en/recipes/sky/) and [Cloud recipes](/en/recipes/clouds/); the engine-side facts (sizes, draw order, the cover pipeline) are in [The sun and the moon](/en/internals/sun-and-moon/).9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"School S: the sky","id":"school-s-the-sky","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Realism: two schools","filePath":"content/en/guides/realism.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides/realism","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Realism: two schools"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[8500,["545","$a","765","$b","466","$c"],""]
+20:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+25:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Realism: two schools","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Target API: 5 · Type: technical reference\n",["$","strong",null,{"children":"School A: additive fixes (from defaultLight)"}]," — use ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"engineColour"}]," (finished color) as the base and add warm glow or rim. Easy and safe, but the lighting model stays default."]}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","strong",null,{"children":"School B: full relighting (from s.colour)"}]," — discard ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.engineColour"}]," and rebuild lighting from ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"s.colour"}]," (albedo) and raw LightIn materials. The real path to realism. Four rules:"]}],"\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Re-apply fog"}],": the light hook runs post-fog, so apply ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mix(l.fogColour, col, (1.0 - l.fogAlpha))"}]," yourself (R9.10). When fog is too dense, floor it with ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"min(l.fogAlpha, 0.70)"}],". Conversely, mixing more fog color onto engineColour-based packs double-fogs into white distance"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Unlit fallback"}],": pass through to ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"defaultLight"}]," outside ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Guard whole shared functions"}],": wrap shared functions taking ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdLightIn"}]," in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," as entire functions (guarding only call sites is not enough)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"When there is no sun direction"}],": if ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSunDirection()"}]," is zero, don’t compute directional specular. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.directional"}]," is a light-amount scalar, not a direction vector, so it cannot restore highlight direction. Switch to weak directionless ambient as needed. Moon direction is available via ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-bloxdSunDirection()"}]," (only moves in day/night-cycle worlds — ",["$","$L1f",null,{"href":"/en/internals/sun-and-moon/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"The sun and the moon"}],")"]}],"\n"]}],"\n",["$","h2",null,{"id":"school-s-the-sky","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["School S: the sky",["$","$L20",null,{"id":"school-s-the-sky"}]]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["The sky is its own school because its canvas is different: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," paints a colour per pixel, and the engine composes fog, stars and the sun/moon billboards on top of it. Realism there means three commitments — repaint the horizon with atmospheric logic, replace or hide the square billboard bodies behind ","$L21",", and paint clouds from a baked cloud texture that the light hooks read too, so terrain shadows agree with the sky. The complete playbooks with working code live in ","$L22"," and ","$L23","; the engine-side facts (sizes, draw order, the cover pipeline) are in ","$L24","."]}]]
+15:["$","$L25",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@26"}]}]
+1e:true
+8:300
+21:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSetCloudCover"}]
+22:["$","$L1f",null,{"href":"/en/recipes/sky/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Sky, sun and moon recipes"}]
+23:["$","$L1f",null,{"href":"/en/recipes/clouds/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Cloud recipes"}]
+24:["$","$L1f",null,{"href":"/en/internals/sun-and-moon/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"The sun and the moon"}]
+26:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

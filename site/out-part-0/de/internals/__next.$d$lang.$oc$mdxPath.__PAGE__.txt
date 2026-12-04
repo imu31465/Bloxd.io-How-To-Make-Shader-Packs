@@ -1,0 +1,109 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T86a,---
+title: 'Interne Abläufe der Engine'
+---
+
+# Interne Abläufe der Engine
+
+Diese Kategorie erläutert das interne Verhalten der Engine, damit sich die Ausführung von Shader-Packs besser verstehen lässt. Diese Implementierungsdetails können sich ändern; stabile Nutzungsregeln und verfügbare APIs stehen in der [API-Referenz](/de/api/).
+
+## Übersicht
+
+| Seite | Inhalt |
+|---|---|
+| [Rendering-Pipeline](/de/internals/rendering-pipeline/) | alphaTest-Position, 2-Licht-Setup, Uniform-Realität, Greedy Meshing |
+| [Hook-Aufruf](/de/internals/hook-invocation/) | wie Hooks in den WGSL-Code der Engine eingefügt werden |
+| [Engine-Header](/de/internals/engine-header/) | WGSL-Deklarationen, die Shader-Packs vorangestellt werden |
+| [Shader-Validierung](/de/internals/shader-validation/) | interne Abläufe des Analysators, die Signaturentabelle, HEADER_VERSION |
+| [WGSL-Kompilierung](/de/internals/wgsl-compilation/) | die echte Stufe-2-Kompilierung und Validierungs-Stubs |
+| [Reservierte Bezeichner](/de/internals/reserved-identifiers/) | die 46 `bloxdSp*`-Symbole |
+| [interne Beleuchtungsabläufe](/de/internals/lighting-internals/) | blockLight / heldLight-Struktur |
+| [Nebelverarbeitung](/de/internals/fog-internals/) | rein linear mit einem 32 Blöcke breiten Übergangsbereich |
+| [Textur-Sampling](/de/internals/texture-sampling/) | die Textur-Codegenerierung für drei Varianten |
+| [Textur-Registry](/de/internals/texture-registry/) | Namensauflösung sowie Animations- und Rotationsnamen |
+| [Model-Rendering](/de/internals/model-rendering/) | das v5-Model-Programm |
+| [Engine-Daten](/de/internals/engine-data/) | API-v5-Funktionen und Pack-Grenzen |
+| [Testfaktoren](/de/internals/testing-factors/) | welche Welt-/Spielereinstellungen paket-sichtbare Werte ändern |
+| [Policy](/de/internals/policy/) | shaderPackPolicy — die 12 allow-Titel |
+| [Sonne & Mond](/de/internals/sun-and-moon/) | was bloxdSunDirection speist |
+| [Debugging](/de/internals/debugging/) | URL-Parameter, Statistik-Panels |
+
+Interne Implementierungsdetails sind kein stabiler API-Vertrag. Beim Erstellen von Packs hat die [API-Referenz](/de/api/) Vorrang.13:T86a,---
+title: 'Interne Abläufe der Engine'
+---
+
+# Interne Abläufe der Engine
+
+Diese Kategorie erläutert das interne Verhalten der Engine, damit sich die Ausführung von Shader-Packs besser verstehen lässt. Diese Implementierungsdetails können sich ändern; stabile Nutzungsregeln und verfügbare APIs stehen in der [API-Referenz](/de/api/).
+
+## Übersicht
+
+| Seite | Inhalt |
+|---|---|
+| [Rendering-Pipeline](/de/internals/rendering-pipeline/) | alphaTest-Position, 2-Licht-Setup, Uniform-Realität, Greedy Meshing |
+| [Hook-Aufruf](/de/internals/hook-invocation/) | wie Hooks in den WGSL-Code der Engine eingefügt werden |
+| [Engine-Header](/de/internals/engine-header/) | WGSL-Deklarationen, die Shader-Packs vorangestellt werden |
+| [Shader-Validierung](/de/internals/shader-validation/) | interne Abläufe des Analysators, die Signaturentabelle, HEADER_VERSION |
+| [WGSL-Kompilierung](/de/internals/wgsl-compilation/) | die echte Stufe-2-Kompilierung und Validierungs-Stubs |
+| [Reservierte Bezeichner](/de/internals/reserved-identifiers/) | die 46 `bloxdSp*`-Symbole |
+| [interne Beleuchtungsabläufe](/de/internals/lighting-internals/) | blockLight / heldLight-Struktur |
+| [Nebelverarbeitung](/de/internals/fog-internals/) | rein linear mit einem 32 Blöcke breiten Übergangsbereich |
+| [Textur-Sampling](/de/internals/texture-sampling/) | die Textur-Codegenerierung für drei Varianten |
+| [Textur-Registry](/de/internals/texture-registry/) | Namensauflösung sowie Animations- und Rotationsnamen |
+| [Model-Rendering](/de/internals/model-rendering/) | das v5-Model-Programm |
+| [Engine-Daten](/de/internals/engine-data/) | API-v5-Funktionen und Pack-Grenzen |
+| [Testfaktoren](/de/internals/testing-factors/) | welche Welt-/Spielereinstellungen paket-sichtbare Werte ändern |
+| [Policy](/de/internals/policy/) | shaderPackPolicy — die 12 allow-Titel |
+| [Sonne & Mond](/de/internals/sun-and-moon/) | was bloxdSunDirection speist |
+| [Debugging](/de/internals/debugging/) | URL-Parameter, Statistik-Panels |
+
+Interne Implementierungsdetails sind kein stabiler API-Vertrag. Beim Erstellen von Packs hat die [API-Referenz](/de/api/) Vorrang.9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Übersicht","id":"übersicht","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Interne Abläufe der Engine","filePath":"content/de/internals/index.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"internals","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Interne Abläufe der Engine"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[8500,["545","$a","765","$b","466","$c"],""]
+20:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+30:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Interne Abläufe der Engine","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Diese Kategorie erläutert das interne Verhalten der Engine, damit sich die Ausführung von Shader-Packs besser verstehen lässt. Diese Implementierungsdetails können sich ändern; stabile Nutzungsregeln und verfügbare APIs stehen in der ",["$","$L1f",null,{"href":"/de/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API-Referenz"}],"."]}],"\n",["$","h2",null,{"id":"übersicht","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Übersicht",["$","$L20",null,{"id":"übersicht"}]]}],"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Seite","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Inhalt","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/rendering-pipeline/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Rendering-Pipeline"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"alphaTest-Position, 2-Licht-Setup, Uniform-Realität, Greedy Meshing","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/hook-invocation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Hook-Aufruf"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"wie Hooks in den WGSL-Code der Engine eingefügt werden","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/engine-header/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine-Header"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"WGSL-Deklarationen, die Shader-Packs vorangestellt werden","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":"$L21","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],"$L22"],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e"]}]]}],"\n","$L2f"]
+15:["$","$L30",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@31"}]}]
+1e:true
+8:300
+21:["$","$L1f",null,{"href":"/de/internals/shader-validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shader-Validierung"}]
+22:["$","td",null,{"children":"interne Abläufe des Analysators, die Signaturentabelle, HEADER_VERSION","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/wgsl-compilation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"WGSL-Kompilierung"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die echte Stufe-2-Kompilierung und Validierungs-Stubs","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/reserved-identifiers/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Reservierte Bezeichner"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["die 46 ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSp*"}],"-Symbole"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/lighting-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"interne Beleuchtungsabläufe"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"blockLight / heldLight-Struktur","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/fog-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Nebelverarbeitung"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"rein linear mit einem 32 Blöcke breiten Übergangsbereich","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/texture-sampling/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Sampling"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"die Textur-Codegenerierung für drei Varianten","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+28:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/texture-registry/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Registry"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"Namensauflösung sowie Animations- und Rotationsnamen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+29:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/model-rendering/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Model-Rendering"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"das v5-Model-Programm","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2a:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/engine-data/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine-Daten"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"API-v5-Funktionen und Pack-Grenzen","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2b:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/testing-factors/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Testfaktoren"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"welche Welt-/Spielereinstellungen paket-sichtbare Werte ändern","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2c:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/policy/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Policy"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"shaderPackPolicy — die 12 allow-Titel","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2d:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/sun-and-moon/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Sonne & Mond"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"was bloxdSunDirection speist","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2e:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/de/internals/debugging/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Debugging"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"URL-Parameter, Statistik-Panels","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2f:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Interne Implementierungsdetails sind kein stabiler API-Vertrag. Beim Erstellen von Packs hat die ",["$","$L1f",null,{"href":"/de/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API-Referenz"}]," Vorrang."]}]
+31:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

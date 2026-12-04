@@ -1,0 +1,6 @@
+:HL["/Bloxd.io-How-To-Make-Shader-Packs/_next/static/css/11c59cc40cabfed8.css","style"]
+:HL["/Bloxd.io-How-To-Make-Shader-Packs/_next/static/css/552b437af2a8ac8d.css","style"]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"guides/water","s":[]},"h":64,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"b":"A1TUuccypro6u16a2m4xM","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

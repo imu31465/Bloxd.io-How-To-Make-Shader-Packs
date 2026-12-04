@@ -1,0 +1,182 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tb19,---
+title: 'Modell-Probleme'
+---
+
+# Modell-Probleme
+
+> Ziel-API: 5 · Status: Analyzed (neues v5-Territorium)
+
+Probleme rund um die neuen v5-Model-Hooks.
+
+## Spieler/Mobs unbeeinflusst
+
+- **Ursache**: Entities (Spieler, Mobs, NPCs, Rüstung, Kosmetik) zeichnet das **Model-Programm** — Terrain-Hooks fassen sie nie an
+- **Fix**: Model-Hooks hinzufügen ([der Modelle-Leitfaden](/de/guides/models/))
+
+## Stufen, Treppen, Pflanzen unbeeinflusst
+
+- **Ursache**: Block-Modelle (`slab` / `stairs` / `flat`) sind ebenfalls Model-Programm-Geometrie, nie Terrain
+- **Fix**: Model-Hooks mit `flags.slab` / `flags.stairs` / `flags.flat` benutzen ([Flags](/de/api/flags/))
+
+## Wasser unbeeinflusst
+
+- **Ursache**: Wasser ist Liquid-Hook-only; **ohne Liquid-Hooks läuft auf Wasser auch kein Terrain-Hook** (v5-Änderung)
+- **Fix**: `bloxdLiquidSurface` / `bloxdLiquidLight` definieren ([Varianten-Probleme](/de/troubleshooting/variants/))
+
+## Nur gehaltene Items ändern wollen, aber alles ändert sich
+
+- **Fix**: mit `surface.flags.held` auswählen ([Modell-Shader-Rezepte](/de/recipes/model-shaders/))
+
+## Flag-Prüfungen verhalten sich falsch
+
+- **Wahrscheinliche Ursachen**:
+  1. **Flags als Single-Choice-Enumeration behandelt** — sie kombinieren sich frei („sandstone is sand and rock“, „possibly even none“) ([Flags](/de/api/flags/#flags-kombinieren-sich-frei))
+  2. `else` als „alles Übrige“ gelesen — das else von `flags.rock` ist bloß „kein Gestein“, möglicherweise weiterhin Sand
+- **Fix**: Material-Flags (`opaque`…) unabhängig von Form-/Zustands-Flags (`slab`/`held`…) kombinieren
+
+## Enchant-Glint verschwunden
+
+- **Fix**: `enchantColour` durchreichen oder `bloxdLitColour()` benutzen ([Enchant-Effekte](/de/recipes/enchant-effects/))
+
+## Schadens-Blitz verschwunden / zu stark
+
+- **Fix**: `overlayColour` durchreichen oder `out.overlayColour.a` justieren ([Enchant-Effekte](/de/recipes/enchant-effects/))
+
+## localPosition liest immer 0
+
+- **Absicht**: `localPosition` ist auf Terrain- und Liquid-Flächen `vec3f(0.0)` — **kein Modell dort**
+- **Fix**: in Model-Hooks lesen ([Modell-Rezepte](/de/recipes/model-shaders/))
+
+## bloxdTexel liefert auf Modellen weiß
+
+- **Absicht**: `textureId: 0` (Skins) sampelt weiß
+- **Fix**: mit `surface.textureId != 0u` auswählen oder von `surface.colour` ausgehen ([Textur-Probleme](/de/troubleshooting/textures/))
+
+## Nur-Rüstungs- / Nur-Kosmetik-Änderungen wollen
+
+- **Grenze**: kein Flag sagt „Rüstung“; `flags.lifeform` schließt Rüstung und Kosmetik ein
+- **Näherung**: mit `localPosition` (Platzierung) oder dem Vorhandensein von `overlayColour` kombinieren ([Modell-Rezepte](/de/recipes/model-shaders/))
+
+## Verwandte Seiten
+
+- [Modelle-Leitfaden](/de/guides/models/) · [Modell-Shader-Rezepte](/de/recipes/model-shaders/) · [Flags](/de/api/flags/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Spieler/Mobs unbeeinflusst","id":"spielermobs-unbeeinflusst","depth":2},{"value":"Stufen, Treppen, Pflanzen unbeeinflusst","id":"stufen-treppen-pflanzen-unbeeinflusst","depth":2},{"value":"Wasser unbeeinflusst","id":"wasser-unbeeinflusst","depth":2},{"value":"Nur gehaltene Items ändern wollen, aber alles ändert sich","id":"nur-gehaltene-items-ändern-wollen-aber-alles-ändert-sich","depth":2},{"value":"Flag-Prüfungen verhalten sich falsch","id":"flag-prüfungen-verhalten-sich-falsch","depth":2},{"value":"Enchant-Glint verschwunden","id":"enchant-glint-verschwunden","depth":2},{"value":"Schadens-Blitz verschwunden / zu stark","id":"schadens-blitz-verschwunden--zu-stark","depth":2},{"value":"localPosition liest immer 0","id":"localposition-liest-immer-0","depth":2},{"value":"bloxdTexel liefert auf Modellen weiß","id":"bloxdtexel-liefert-auf-modellen-weiß","depth":2},{"value":"Nur-Rüstungs- / Nur-Kosmetik-Änderungen wollen","id":"nur-rüstungs---nur-kosmetik-änderungen-wollen","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Modell-Probleme","filePath":"content/de/troubleshooting/models.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/models","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Modell-Probleme"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+37:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tb19,---
+title: 'Modell-Probleme'
+---
+
+# Modell-Probleme
+
+> Ziel-API: 5 · Status: Analyzed (neues v5-Territorium)
+
+Probleme rund um die neuen v5-Model-Hooks.
+
+## Spieler/Mobs unbeeinflusst
+
+- **Ursache**: Entities (Spieler, Mobs, NPCs, Rüstung, Kosmetik) zeichnet das **Model-Programm** — Terrain-Hooks fassen sie nie an
+- **Fix**: Model-Hooks hinzufügen ([der Modelle-Leitfaden](/de/guides/models/))
+
+## Stufen, Treppen, Pflanzen unbeeinflusst
+
+- **Ursache**: Block-Modelle (`slab` / `stairs` / `flat`) sind ebenfalls Model-Programm-Geometrie, nie Terrain
+- **Fix**: Model-Hooks mit `flags.slab` / `flags.stairs` / `flags.flat` benutzen ([Flags](/de/api/flags/))
+
+## Wasser unbeeinflusst
+
+- **Ursache**: Wasser ist Liquid-Hook-only; **ohne Liquid-Hooks läuft auf Wasser auch kein Terrain-Hook** (v5-Änderung)
+- **Fix**: `bloxdLiquidSurface` / `bloxdLiquidLight` definieren ([Varianten-Probleme](/de/troubleshooting/variants/))
+
+## Nur gehaltene Items ändern wollen, aber alles ändert sich
+
+- **Fix**: mit `surface.flags.held` auswählen ([Modell-Shader-Rezepte](/de/recipes/model-shaders/))
+
+## Flag-Prüfungen verhalten sich falsch
+
+- **Wahrscheinliche Ursachen**:
+  1. **Flags als Single-Choice-Enumeration behandelt** — sie kombinieren sich frei („sandstone is sand and rock“, „possibly even none“) ([Flags](/de/api/flags/#flags-kombinieren-sich-frei))
+  2. `else` als „alles Übrige“ gelesen — das else von `flags.rock` ist bloß „kein Gestein“, möglicherweise weiterhin Sand
+- **Fix**: Material-Flags (`opaque`…) unabhängig von Form-/Zustands-Flags (`slab`/`held`…) kombinieren
+
+## Enchant-Glint verschwunden
+
+- **Fix**: `enchantColour` durchreichen oder `bloxdLitColour()` benutzen ([Enchant-Effekte](/de/recipes/enchant-effects/))
+
+## Schadens-Blitz verschwunden / zu stark
+
+- **Fix**: `overlayColour` durchreichen oder `out.overlayColour.a` justieren ([Enchant-Effekte](/de/recipes/enchant-effects/))
+
+## localPosition liest immer 0
+
+- **Absicht**: `localPosition` ist auf Terrain- und Liquid-Flächen `vec3f(0.0)` — **kein Modell dort**
+- **Fix**: in Model-Hooks lesen ([Modell-Rezepte](/de/recipes/model-shaders/))
+
+## bloxdTexel liefert auf Modellen weiß
+
+- **Absicht**: `textureId: 0` (Skins) sampelt weiß
+- **Fix**: mit `surface.textureId != 0u` auswählen oder von `surface.colour` ausgehen ([Textur-Probleme](/de/troubleshooting/textures/))
+
+## Nur-Rüstungs- / Nur-Kosmetik-Änderungen wollen
+
+- **Grenze**: kein Flag sagt „Rüstung“; `flags.lifeform` schließt Rüstung und Kosmetik ein
+- **Näherung**: mit `localPosition` (Platzierung) oder dem Vorhandensein von `overlayColour` kombinieren ([Modell-Rezepte](/de/recipes/model-shaders/))
+
+## Verwandte Seiten
+
+- [Modelle-Leitfaden](/de/guides/models/) · [Modell-Shader-Rezepte](/de/recipes/model-shaders/) · [Flags](/de/api/flags/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Modell-Probleme","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Analyzed (neues v5-Territorium)"}],"\n"]}],"\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36"]]}]
+13:["$","$L37",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@38"}]}]
+1c:true
+39:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+3a:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Probleme rund um die neuen v5-Model-Hooks."}]
+21:["$","h2",null,{"id":"spielermobs-unbeeinflusst","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Spieler/Mobs unbeeinflusst",["$","$L39",null,{"id":"spielermobs-unbeeinflusst"}]]}]
+22:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": Entities (Spieler, Mobs, NPCs, Rüstung, Kosmetik) zeichnet das ",["$","strong",null,{"children":"Model-Programm"}]," — Terrain-Hooks fassen sie nie an"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Model-Hooks hinzufügen (",["$","$L3a",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"der Modelle-Leitfaden"}],")"]}],"\n"]}]
+23:["$","h2",null,{"id":"stufen-treppen-pflanzen-unbeeinflusst","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Stufen, Treppen, Pflanzen unbeeinflusst",["$","$L39",null,{"id":"stufen-treppen-pflanzen-unbeeinflusst"}]]}]
+24:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": Block-Modelle (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"slab"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"stairs"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flat"}],") sind ebenfalls Model-Programm-Geometrie, nie Terrain"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Model-Hooks mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.slab"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.stairs"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.flat"}]," benutzen (",["$","$L3a",null,{"href":"/de/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"]}],"\n"]}]
+25:["$","h2",null,{"id":"wasser-unbeeinflusst","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Wasser unbeeinflusst",["$","$L39",null,{"id":"wasser-unbeeinflusst"}]]}]
+26:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": Wasser ist Liquid-Hook-only; ",["$","strong",null,{"children":"ohne Liquid-Hooks läuft auf Wasser auch kein Terrain-Hook"}]," (v5-Änderung)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidSurface"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLiquidLight"}]," definieren (",["$","$L3a",null,{"href":"/de/troubleshooting/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten-Probleme"}],")"]}],"\n"]}]
+27:["$","h2",null,{"id":"nur-gehaltene-items-ändern-wollen-aber-alles-ändert-sich","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Nur gehaltene Items ändern wollen, aber alles ändert sich",["$","$L39",null,{"id":"nur-gehaltene-items-ändern-wollen-aber-alles-ändert-sich"}]]}]
+28:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.flags.held"}]," auswählen (",["$","$L3a",null,{"href":"/de/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Shader-Rezepte"}],")"]}],"\n"]}]
+29:["$","h2",null,{"id":"flag-prüfungen-verhalten-sich-falsch","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Flag-Prüfungen verhalten sich falsch",["$","$L39",null,{"id":"flag-prüfungen-verhalten-sich-falsch"}]]}]
+2a:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Wahrscheinliche Ursachen"}],":\n",["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Flags als Single-Choice-Enumeration behandelt"}]," — sie kombinieren sich frei („sandstone is sand and rock“, „possibly even none“) (",["$","$L3a",null,{"href":"/de/api/flags/#flags-kombinieren-sich-frei","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"else"}]," als „alles Übrige“ gelesen — das else von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.rock"}]," ist bloß „kein Gestein“, möglicherweise weiterhin Sand"]}],"\n"]}],"\n"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Material-Flags (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"opaque"}],"…) unabhängig von Form-/Zustands-Flags (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"slab"}],"/",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"held"}],"…) kombinieren"]}],"\n"]}]
+2b:["$","h2",null,{"id":"enchant-glint-verschwunden","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Enchant-Glint verschwunden",["$","$L39",null,{"id":"enchant-glint-verschwunden"}]]}]
+2c:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantColour"}]," durchreichen oder ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour()"}]," benutzen (",["$","$L3a",null,{"href":"/de/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant-Effekte"}],")"]}],"\n"]}]
+2d:["$","h2",null,{"id":"schadens-blitz-verschwunden--zu-stark","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Schadens-Blitz verschwunden / zu stark",["$","$L39",null,{"id":"schadens-blitz-verschwunden--zu-stark"}]]}]
+2e:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," durchreichen oder ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"out.overlayColour.a"}]," justieren (",["$","$L3a",null,{"href":"/de/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant-Effekte"}],")"]}],"\n"]}]
+2f:["$","h2",null,{"id":"localposition-liest-immer-0","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["localPosition liest immer 0",["$","$L39",null,{"id":"localposition-liest-immer-0"}]]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Absicht"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"localPosition"}]," ist auf Terrain- und Liquid-Flächen ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vec3f(0.0)"}]," — ",["$","strong",null,{"children":"kein Modell dort"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": in Model-Hooks lesen (",["$","$L3a",null,{"href":"/de/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Rezepte"}],")"]}],"\n"]}]
+31:["$","h2",null,{"id":"bloxdtexel-liefert-auf-modellen-weiß","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["bloxdTexel liefert auf Modellen weiß",["$","$L39",null,{"id":"bloxdtexel-liefert-auf-modellen-weiß"}]]}]
+32:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Absicht"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"textureId: 0"}]," (Skins) sampelt weiß"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.textureId != 0u"}]," auswählen oder von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.colour"}]," ausgehen (",["$","$L3a",null,{"href":"/de/troubleshooting/textures/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Probleme"}],")"]}],"\n"]}]
+33:["$","h2",null,{"id":"nur-rüstungs---nur-kosmetik-änderungen-wollen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Nur-Rüstungs- / Nur-Kosmetik-Änderungen wollen",["$","$L39",null,{"id":"nur-rüstungs---nur-kosmetik-änderungen-wollen"}]]}]
+34:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Grenze"}],": kein Flag sagt „Rüstung“; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.lifeform"}]," schließt Rüstung und Kosmetik ein"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Näherung"}],": mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"localPosition"}]," (Platzierung) oder dem Vorhandensein von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," kombinieren (",["$","$L3a",null,{"href":"/de/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Rezepte"}],")"]}],"\n"]}]
+35:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L39",null,{"id":"verwandte-seiten"}]]}]
+36:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L3a",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modelle-Leitfaden"}]," · ",["$","$L3a",null,{"href":"/de/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Shader-Rezepte"}]," · ",["$","$L3a",null,{"href":"/de/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}]]}],"\n"]}]
+38:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

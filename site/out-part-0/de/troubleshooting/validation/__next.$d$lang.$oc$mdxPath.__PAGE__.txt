@@ -1,0 +1,199 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tee6,---
+title: 'Validierungsfehler'
+---
+
+# Validierungsfehler
+
+> Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator aufgezeichnet)
+
+Fehler der statischen Validierung (Analyzer, Stufe 1) — meist reservierte Namen, der strict-Vertrag und hook-übergreifende Aufrufbeschränkungen.
+
+## Ausgabestrukturen nicht direkt erzeugen
+
+> `„Packs can't construct BloxdSurface directly" / „Packs can't construct BloxdLight directly, since header structs gain fields; ...`
+
+- **Ursache**: Konstruktoren wie `BloxdSurface(...)` aufgerufen
+- **Fix**: bei `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` beginnen und Felder mutieren (`var out = s;` funktioniert in Light-Hooks)
+
+## Reservierte Bezeichner
+
+> `„Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`
+
+- **Ursache**: ein Bezeichner, der mit `bloxd` beginnt (case-insensitive)
+- **Fix**: umbenennen (z. B. `packTint`). Nur die Hook-Namen (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) sind erlaubt
+- **Vorbeugen**: eigene Namen mit `pack` / `my` etc. prefixen
+
+## Unbekannte Uniform-Eingabe
+
+> `„bloxdPackInputs isn't part of the bloxd_ header`
+
+- **Ursache**: das Uniform direkt referenziert
+- **Fix**: über die Header-Funktionen benutzen ([Packformat](/de/api/pack-format/#pack-uniform))
+
+## Texturzugriff aus Vertex-Hooks
+
+> `„... reaches bloxdTexel, which only surface and light hooks can use.`
+
+- **Ursache**: aus einem Vertex-Hook (oder einer von dort erreichbaren Funktion) aufgerufen — „reaches“ meint **den Aufrufpfad**
+- **Fix**: den Aufruf in einen Surface-/Light-Hook verschieben
+
+## Tiefenzugriff nur mit Bedingung
+
+> `„... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ...`
+
+- **Ursache**: `bloxdOpaqueBehind()` braucht `BLOXD_SCENE_DEPTH`, nur in allen Liquid-Varianten definiert; den Aufruf aus Terrain-/Model-Hook-Code zu teilen erzeugt unkompilierbare Varianten
+- **Fix**: den Aufruf in `#ifdef BLOXD_SCENE_DEPTH` einpacken
+- **Vorbeugen**: Tiefen-Lesezugriffe als Liquid-only-Verarbeitung isolieren
+
+## Der strict-Vertrag
+
+| Meldung | Bedeutung |
+|---|---|
+| `<hook> moves terrain, which strict games prevent.` | ungeschützter Vertex-Hook |
+| `discard makes terrain see-through, which strict games prevent.` | erreichbares `discard` |
+
+- **Wichtig**: das sind keine Kompilierfehler — strict-Spiele **schalten das ganze Paket automatisch ab** (`shaderPack:offInStrict`)
+- **Fix**: Vertex-Hooks und `discard` in `#ifndef BLOXD_STRICT` einpacken ([Varianten](/de/getting-started/variants/))
+
+## Meldungen der aktuellen Version
+
+| Meldung | Aktion |
+|---|---|
+| `BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead.` | `#ifdef BLOXD_LIGHTING` → `if (bloxdLit())` migrieren ([Beleuchtung](/de/api/lighting/#bloxdlit--das-gate)) |
+| `bloxdBlockFlagRock isn't part of the shader pack API...` | übrig gebliebene Bitkonstante → `flags.rock` ([Flags](/de/api/flags/)) |
+| `bloxdSpLitColour isn't part of the shader pack API...` | v4-internes Symbol → die öffentliche `bloxdLitColour()` benutzen |
+
+Der Analyzer gibt Paketen, die weiterhin `blockFlags` lesen oder Light-Hooks in `#ifdef BLOXD_LIGHTING` verpacken, **eigene Meldungen**, sodass nichts still falsch läuft (die Migrationsschritte: [v5-Migration](/de/history/v5/)).
+
+Fehler der Texturnamen-Auflösung (Schreibweisen-Vorschläge, Rahmen-/Rotations-Schreibweisen) leben in [Textur-Probleme](/de/troubleshooting/textures/).
+
+## Verwandte Seiten
+
+- [Einschränkungen & reservierte Namen](/de/api/restrictions/) · [Engine-Interna: Shader-Validierung](/de/internals/shader-validation/) · [Varianten-spezifische Probleme](/de/troubleshooting/variants/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Ausgabestrukturen nicht direkt erzeugen","id":"ausgabestrukturen-nicht-direkt-erzeugen","depth":2},{"value":"Reservierte Bezeichner","id":"reservierte-bezeichner","depth":2},{"value":"Unbekannte Uniform-Eingabe","id":"unbekannte-uniform-eingabe","depth":2},{"value":"Texturzugriff aus Vertex-Hooks","id":"texturzugriff-aus-vertex-hooks","depth":2},{"value":"Tiefenzugriff nur mit Bedingung","id":"tiefenzugriff-nur-mit-bedingung","depth":2},{"value":"Der strict-Vertrag","id":"der-strict-vertrag","depth":2},{"value":"Meldungen der aktuellen Version","id":"meldungen-der-aktuellen-version","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Validierungsfehler","filePath":"content/de/troubleshooting/validation.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/validation","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Validierungsfehler"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tee6,---
+title: 'Validierungsfehler'
+---
+
+# Validierungsfehler
+
+> Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator aufgezeichnet)
+
+Fehler der statischen Validierung (Analyzer, Stufe 1) — meist reservierte Namen, der strict-Vertrag und hook-übergreifende Aufrufbeschränkungen.
+
+## Ausgabestrukturen nicht direkt erzeugen
+
+> `„Packs can't construct BloxdSurface directly" / „Packs can't construct BloxdLight directly, since header structs gain fields; ...`
+
+- **Ursache**: Konstruktoren wie `BloxdSurface(...)` aufgerufen
+- **Fix**: bei `bloxdDefaultSurface(s)` / `bloxdDefaultLight(s, l)` beginnen und Felder mutieren (`var out = s;` funktioniert in Light-Hooks)
+
+## Reservierte Bezeichner
+
+> `„Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>`
+
+- **Ursache**: ein Bezeichner, der mit `bloxd` beginnt (case-insensitive)
+- **Fix**: umbenennen (z. B. `packTint`). Nur die Hook-Namen (`bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>` / `bloxdSkyLight` / `bloxdCloudTexture`) sind erlaubt
+- **Vorbeugen**: eigene Namen mit `pack` / `my` etc. prefixen
+
+## Unbekannte Uniform-Eingabe
+
+> `„bloxdPackInputs isn't part of the bloxd_ header`
+
+- **Ursache**: das Uniform direkt referenziert
+- **Fix**: über die Header-Funktionen benutzen ([Packformat](/de/api/pack-format/#pack-uniform))
+
+## Texturzugriff aus Vertex-Hooks
+
+> `„... reaches bloxdTexel, which only surface and light hooks can use.`
+
+- **Ursache**: aus einem Vertex-Hook (oder einer von dort erreichbaren Funktion) aufgerufen — „reaches“ meint **den Aufrufpfad**
+- **Fix**: den Aufruf in einen Surface-/Light-Hook verschieben
+
+## Tiefenzugriff nur mit Bedingung
+
+> `„... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ...`
+
+- **Ursache**: `bloxdOpaqueBehind()` braucht `BLOXD_SCENE_DEPTH`, nur in allen Liquid-Varianten definiert; den Aufruf aus Terrain-/Model-Hook-Code zu teilen erzeugt unkompilierbare Varianten
+- **Fix**: den Aufruf in `#ifdef BLOXD_SCENE_DEPTH` einpacken
+- **Vorbeugen**: Tiefen-Lesezugriffe als Liquid-only-Verarbeitung isolieren
+
+## Der strict-Vertrag
+
+| Meldung | Bedeutung |
+|---|---|
+| `<hook> moves terrain, which strict games prevent.` | ungeschützter Vertex-Hook |
+| `discard makes terrain see-through, which strict games prevent.` | erreichbares `discard` |
+
+- **Wichtig**: das sind keine Kompilierfehler — strict-Spiele **schalten das ganze Paket automatisch ab** (`shaderPack:offInStrict`)
+- **Fix**: Vertex-Hooks und `discard` in `#ifndef BLOXD_STRICT` einpacken ([Varianten](/de/getting-started/variants/))
+
+## Meldungen der aktuellen Version
+
+| Meldung | Aktion |
+|---|---|
+| `BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead.` | `#ifdef BLOXD_LIGHTING` → `if (bloxdLit())` migrieren ([Beleuchtung](/de/api/lighting/#bloxdlit--das-gate)) |
+| `bloxdBlockFlagRock isn't part of the shader pack API...` | übrig gebliebene Bitkonstante → `flags.rock` ([Flags](/de/api/flags/)) |
+| `bloxdSpLitColour isn't part of the shader pack API...` | v4-internes Symbol → die öffentliche `bloxdLitColour()` benutzen |
+
+Der Analyzer gibt Paketen, die weiterhin `blockFlags` lesen oder Light-Hooks in `#ifdef BLOXD_LIGHTING` verpacken, **eigene Meldungen**, sodass nichts still falsch läuft (die Migrationsschritte: [v5-Migration](/de/history/v5/)).
+
+Fehler der Texturnamen-Auflösung (Schreibweisen-Vorschläge, Rahmen-/Rotations-Schreibweisen) leben in [Textur-Probleme](/de/troubleshooting/textures/).
+
+## Verwandte Seiten
+
+- [Einschränkungen & reservierte Namen](/de/api/restrictions/) · [Engine-Interna: Shader-Validierung](/de/internals/shader-validation/) · [Varianten-spezifische Probleme](/de/troubleshooting/variants/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Validierungsfehler","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified (Meldungen wortwörtlich aus dem Live-Validator aufgezeichnet)"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Fehler der statischen Validierung (Analyzer, Stufe 1) — meist reservierte Namen, der strict-Vertrag und hook-übergreifende Aufrufbeschränkungen."}],"\n",["$","h2",null,{"id":"ausgabestrukturen-nicht-direkt-erzeugen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Ausgabestrukturen nicht direkt erzeugen",["$","$L23",null,{"id":"ausgabestrukturen-nicht-direkt-erzeugen"}]]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"„Packs can't construct BloxdSurface directly\" / „Packs can't construct BloxdLight directly, since header structs gain fields; ..."}]}],"\n"]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": Konstruktoren wie ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdSurface(...)"}]," aufgerufen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": bei ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdDefaultSurface(s)"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdDefaultLight(s, l)"}]," beginnen und Felder mutieren (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"var out = s;"}]," funktioniert in Light-Hooks)"]}],"\n"]}],"\n",["$","h2",null,{"id":"reservierte-bezeichner","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Reservierte Bezeichner",["$","$L23",null,{"id":"reservierte-bezeichner"}]]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"„Packs can't declare names starting with bloxd, other than the hook functions bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"}]}],"\n"]}],"\n",["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ein Bezeichner, der mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxd"}]," beginnt (case-insensitive)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": umbenennen (z. B. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"packTint"}],"). Nur die Hook-Namen (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxd<Terrain|Liquid|Model><Vertex|Surface|Light>"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSkyLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdCloudTexture"}],") sind erlaubt"]}],"\n","$L24","\n"]}],"\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L2f","\n","$L30","\n","$L31","\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36"]
+22:null
+37:I[8500,["545","$a","765","$b","466","$c"],""]
+8:C
+24:["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vorbeugen"}],": eigene Namen mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"pack"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"my"}]," etc. prefixen"]}]
+25:["$","h2",null,{"id":"unbekannte-uniform-eingabe","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Unbekannte Uniform-Eingabe",["$","$L23",null,{"id":"unbekannte-uniform-eingabe"}]]}]
+26:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"„bloxdPackInputs isn't part of the bloxd_ header"}]}],"\n"]}]
+27:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": das Uniform direkt referenziert"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": über die Header-Funktionen benutzen (",["$","$L37",null,{"href":"/de/api/pack-format/#pack-uniform","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Packformat"}],")"]}],"\n"]}]
+28:["$","h2",null,{"id":"texturzugriff-aus-vertex-hooks","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Texturzugriff aus Vertex-Hooks",["$","$L23",null,{"id":"texturzugriff-aus-vertex-hooks"}]]}]
+29:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"„... reaches bloxdTexel, which only surface and light hooks can use."}]}],"\n"]}]
+2a:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": aus einem Vertex-Hook (oder einer von dort erreichbaren Funktion) aufgerufen — „reaches“ meint ",["$","strong",null,{"children":"den Aufrufpfad"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": den Aufruf in einen Surface-/Light-Hook verschieben"]}],"\n"]}]
+2b:["$","h2",null,{"id":"tiefenzugriff-nur-mit-bedingung","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Tiefenzugriff nur mit Bedingung",["$","$L23",null,{"id":"tiefenzugriff-nur-mit-bedingung"}]]}]
+2c:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"„... reaches bloxdOpaqueBehind, which needs BLOXD_SCENE_DEPTH, and <program> doesn't define it; ..."}]}],"\n"]}]
+2d:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdOpaqueBehind()"}]," braucht ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_SCENE_DEPTH"}],", nur in allen Liquid-Varianten definiert; den Aufruf aus Terrain-/Model-Hook-Code zu teilen erzeugt unkompilierbare Varianten"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": den Aufruf in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_SCENE_DEPTH"}]," einpacken"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Vorbeugen"}],": Tiefen-Lesezugriffe als Liquid-only-Verarbeitung isolieren"]}],"\n"]}]
+2e:["$","h2",null,{"id":"der-strict-vertrag","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Der strict-Vertrag",["$","$L23",null,{"id":"der-strict-vertrag"}]]}]
+2f:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Meldung","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Bedeutung","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"<hook> moves terrain, which strict games prevent."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"ungeschützter Vertex-Hook","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard makes terrain see-through, which strict games prevent."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["erreichbares ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}]],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+30:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Wichtig"}],": das sind keine Kompilierfehler — strict-Spiele ",["$","strong",null,{"children":"schalten das ganze Paket automatisch ab"}]," (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"shaderPack:offInStrict"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Vertex-Hooks und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"discard"}]," in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifndef BLOXD_STRICT"}]," einpacken (",["$","$L37",null,{"href":"/de/getting-started/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten"}],")"]}],"\n"]}]
+31:["$","h2",null,{"id":"meldungen-der-aktuellen-version","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Meldungen der aktuellen Version",["$","$L23",null,{"id":"meldungen-der-aktuellen-version"}]]}]
+32:["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Meldung","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Aktion","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_LIGHTING was removed in apiVersion 5; test bloxdLit() in code instead."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," → ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"if (bloxdLit())"}]," migrieren (",["$","$L37",null,{"href":"/de/api/lighting/#bloxdlit--das-gate","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdBlockFlagRock isn't part of the shader pack API..."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["übrig gebliebene Bitkonstante → ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags.rock"}]," (",["$","$L37",null,{"href":"/de/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}],")"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpLitColour isn't part of the shader pack API..."}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":["v4-internes Symbol → die öffentliche ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour()"}]," benutzen"],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]]}]]}]
+33:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Der Analyzer gibt Paketen, die weiterhin ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockFlags"}]," lesen oder Light-Hooks in ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," verpacken, ",["$","strong",null,{"children":"eigene Meldungen"}],", sodass nichts still falsch läuft (die Migrationsschritte: ",["$","$L37",null,{"href":"/de/history/v5/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"v5-Migration"}],")."]}]
+34:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Fehler der Texturnamen-Auflösung (Schreibweisen-Vorschläge, Rahmen-/Rotations-Schreibweisen) leben in ",["$","$L37",null,{"href":"/de/troubleshooting/textures/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Textur-Probleme"}],"."]}]
+35:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L23",null,{"id":"verwandte-seiten"}]]}]
+36:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L37",null,{"href":"/de/api/restrictions/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Einschränkungen & reservierte Namen"}]," · ",["$","$L37",null,{"href":"/de/internals/shader-validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine-Interna: Shader-Validierung"}]," · ",["$","$L37",null,{"href":"/de/troubleshooting/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Varianten-spezifische Probleme"}]]}],"\n"]}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

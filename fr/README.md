@@ -31,8 +31,8 @@ Vous débutez avec les shader packs ? Commencez par [Premiers pas](getting-start
 
 - **[Premiers pas](getting-started/)** — vue d'ensemble, démarrage rapide, structure du pack, pack.json, les 10 hooks, variantes, validation, distribution.
 - **[Référence de l’API](api/)** — la spécification systématique de la v5 : hooks, flags, structures d'entrée/sortie, toutes les fonctions (ciel, nuages et bruit compris), éclairage, API de textures, constantes, préprocesseur, restrictions, compatibilité, et le catalogue de 1,018 noms de textures.
-- **[Guides](guides/)** — comment fonctionne l'éclairage, les ombres, l'eau, la nuit, le rendu des modèles, les performances, les concepts de réalisme.
-- **[Recettes](recipes/)** — exemples de code orientés objectif : couleurs, éclairage, émission, coordonnées, animation, liquides, sommets, maths, réalisme, shaders de modèle, effets d'enchantement.
+- **[Guides](guides/)** — comment fonctionne l'éclairage, les ombres, l'eau, la nuit, le rendu des modèles, les performances, les concepts de réalisme, l'architecture d'un pack.
+- **[Recettes](recipes/)** — exemples de code orientés objectif : couleurs, éclairage, émission, coordonnées, animation, liquides, eau, glace, sommets, maths, réalisme, shaders de modèle, effets d'enchantement.
 - **[Dépannage](troubleshooting/)** — résolution d'erreurs par symptôme : chargement, version d'API, compilation, validation, variantes, visuel, textures, éclairage, modèles, performances.
 - **[Fonctionnement interne du moteur](internals/)** — pipeline de rendu, invocation des hooks, en-tête du moteur, mécanismes internes du validateur et du compilateur, identifiants réservés, mécanismes internes d’éclairage et de brouillard, échantillonnage et registre des textures, rendu des modèles, données mesurées.
 - **[Historique des versions](history/)** — de v1 à v5 : changements par version, étapes de migration, API retirées.

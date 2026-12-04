@@ -3135,9 +3135,10 @@ Cette section explique le fonctionnement des shader packs et les principes qui l
 
 | Page | Contenu |
 |---|---|
+| [Architecture d'un pack](guides/architecture.md) | interrupteurs de fonctionnalités, découpage des sources, le passage de relais surface→light, un pipeline pour plusieurs matériaux |
 | [Comment fonctionne l'éclairage](guides/lighting.md) | ce que fait l'éclairage par défaut du moteur, et jusqu'où vous pouvez le reconstruire |
 | [Ombres](guides/shadows.md) | skyLight comme carte d'ombres par voxel ; l'inversion du lift |
-| [Rendre l'eau d'aspect naturel](guides/water.md) | la recette d'eau intégrée et la réalité sous-marine en 3 couches |
+| [Rendre l'eau d'aspect naturel](guides/water.md) | la recette d'eau intégrée et la réalité sous-marine en 3 couches (le système complet : [Recettes d'eau](recipes/water.md)) |
 | [Concevoir des looks nocturnes](guides/night.md) | le problème « ombres sombres mais surfaces brillantes » |
 | [Modèles et textures](guides/models.md) | ce que le programme Model dessine et lit |
 | [Réalisme : deux écoles](guides/realism.md) | les écoles additive et de rééclairage complet |
@@ -3148,6 +3149,194 @@ Cette section explique le fonctionnement des shader packs et les principes qui l
 | [Astuces de débogage](guides/debugging.md) | diagnostics symptôme → cause |
 
 > API cible : 5
+
+
+---
+
+## Architecture d'un pack
+> API cible : 5 · Type : référence technique
+
+Comment tient ensemble un pack de shaders *volumineux* : interrupteurs de fonctionnalités, découpage des sources, fonctions partagées, le passage de relais surface→light, et ce que coûte chaque choix. Écrit depuis la structure du pack de référence « Ultra » (`preset_ultra`) — un pack complet avec de vraies ombres, de l'eau et de la glace qui reflètent, de l'écume de rivage et des nuages 3D — mais les motifs valent pour tout pack qui dépasse quelques écrans de code.
+
+### Un pack, un fichier, plusieurs sources
+
+Le chargeur lit un **unique `pack.wgsl`** (plus `pack.json`). C'est le format du pack ; rien en lui ne charge un second fichier WGSL. Un gros pack se *rédige* en morceaux — la référence garde `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` et `common.wgsl` à côté de `pack.wgsl` — et les concatène (dans le cas de la référence : `pack.wgsl` d'abord, pour que ses interrupteurs et constantes soient définis, puis les modules, puis rien — les hooks vivent dans `pack.wgsl`) dans l'unique fichier qu'il livre. Les déclarations à portée de module du WGSL sont indépendantes de l'ordre, donc seul le **préprocesseur** s'en soucie : chaque `#define` doit précéder textuellement le `#ifdef` qui le teste.
+
+```
+pack.wgsl        interrupteurs de fonctionnalités (#define), constantes de réglage, les hooks
+common.wgsl      hashs, softClip, utilitaires soleil/golden — mathématiques pures
+waves.wgsl       la surface de l'eau : trains de vagues, couches, normales, anneaux
+water.wgsl       l'ombrage de l'eau : miroir du ciel, reflets, écume, profondeur
+foam.wgsl        l'écume de rivage (la géométrie derrière l'eau)
+ice.wgsl         le matériau glace : éclairage des faces, reflets, blanchiment
+light.wgsl       le pipeline d'éclairage : ombres, lumière de bloc, étalonnage
+clouds.wgsl      le précalcul des nuages + la marche du ciel
+```
+
+**Répartition des responsabilités.** Les mathématiques vivent dans `common` ; un *matériau* par fichier ; le pipeline d'éclairage — que chaque matériau appelle — dans `light` ; l'atmosphère indépendante de la géométrie dans `clouds` ; et les hooks, le seul code sur lequel le moteur a des opinions, dans `pack`. Si une fonction sert à deux matériaux, elle descend d'un niveau. Le gain, c'est la lisibilité des diffs et la réutilisation : les reflets de la glace et ceux de l'eau partagent `hashCell` et `hourCycle` sans qu'aucun des deux matériaux sache que l'autre existe.
+
+Gardez votre étape de build triviale et visible (un `cat` dans un script, ou la fonction d'export de votre éditeur) ; un pack qui ne peut pas être réassemblé depuis sa source en une commande dérivera de sa source en une semaine.
+
+### Interrupteurs de fonctionnalités : vos propres `#define`
+
+Le pack de la référence commence par six interrupteurs :
+
+```wgsl
+// Switches: put // before one to turn it off, or remove it to turn it on.
+#define SHADOWS        // Real shadows, not shade under cover
+#define SCENE_DEPTH    // Water deepens over its floor, with shore foam
+#define SPARKLES       // Glitter in water's glint, and texels that catch light
+#define RINGS          // Rings spreading on water
+#define ICE_GLINTS     // Ice texels glint now and then
+#define CLOUDS         // Clouds as blocks in the sky
+```
+
+Tout ce qui est en aval s'y fie : `#ifdef RINGS` autour de la fonction d'anneaux *et* les constantes d'anneaux *et* le terme d'anneaux dans la normale. L'intérêt, c'est **la suppression au niveau fonctionnalité** : commentez une ligne et la fonctionnalité entière — code, constantes et coût — disparaît de toutes les variantes du pack compilé.
+
+Lisez les petites lignes avant d'adopter ceci :
+
+- Ce sont des **interrupteurs de rédaction**, pas des options d'exécution. Chaque combinaison compile vers un pack différent ; le pack livré les a tous fixés. Les macros du moteur (`BLOXD_STRICT` / `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`) sont le système de variantes à l'exécution — vos interrupteurs s'emboîtent *à l'intérieur* ([Préprocesseur](api/preprocessor.md)).
+- Un interrupteur qui ne retire qu'un *terme additif* tient surtout de la discipline décorative — le compilateur retire de toute façon le code mort. Les interrupteurs qui comptent suppriment **des boucles et des lectures de texture** (la boucle de bruit des anneaux, l'API d'ombres) ou des hooks entiers (CLOUDS retire `bloxdSkyLight` complètement, restaurant le ciel par défaut).
+- Les constantes derrière un interrupteur doivent être gardées aussi (`#ifdef RINGS const RING_STRENGTH ... #endif`) — le validateur rejette les références inutilisées-mais-indéfinies dès que vous coupez l'interrupteur. Recompilez votre pack de test avec tous les interrupteurs coupés de temps en temps ; un pack qui ne compile que tout allumé n'a pas d'interrupteurs, seulement de la décoration.
+
+### Le passage de relais surface → light
+
+Le pipeline appelle **votre hook surface au milieu du shader et votre hook light à la fin, dans le même fragment** ([Intérieurs de l'invocation des hooks](internals/hook-invocation.md)). Cela fait d'une `var<private>` à portée de module le canal naturel pour « ce que la surface a appris, la lumière en a besoin » :
+
+```wgsl
+#define SPARKLES   // (the pack's own feature switch, defined in pack.wgsl)
+
+// What the surface hook leaves the light hook.
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+#ifdef SPARKLES
+    glint: vec2f,     // texelGlint()
+#else
+    sheen: f32,       // sheenTowards()
+#endif
+}
+var<private> packWater: PackWaterSurface;
+```
+
+Les règles qui le gardent sûr :
+
+- **L'initialisation à zéro est garantie.** Une `var<private>` démarre à zéro ; une variante dont le hook surface est absent ou rend la main tôt lit des zéros sains, jamais des déchets.
+- **Écrivez avant tout `return` anticipé.** Deux raisons : votre propre hook light ne doit pas lire les valeurs du fragment précédent, et — plus pointu — **les dérivées lisent les pixels voisins** : si des invocations helper rendent la main avant la ligne qui calcule les valeurs fondées sur `bloxdOpaqueBehind()`, le `dpdx`/`dpdy` partagé du quad est un poison ([Recettes d'eau W11](recipes/water.md) raconte tout).
+- **Les champs conditionnels reflètent le motif du moteur.** Un `#ifdef` dans vos propres structures, c'est exactement ainsi qu'existe `BloxdSurface.alpha` ; cela garde compilables les variantes fonctions-coupées.
+- **C'est un état par fragment, pas de la mémoire.** Rien ne survit d'un fragment, d'un draw ou d'une image à l'autre. Si vous avez aussi besoin de données par fragment dans le hook de *sommets* — c'est une invocation différente ; recalculez.
+
+Le même mécanisme fait passer des données que l'API ne fournit pas : `bloxdOpaqueBehind()` est appelable depuis les deux hooks, mais la *normale arrière reconstruite* (une astuce de dérivées) est calculée une fois, dans le hook surface, et passée.
+
+### Un pipeline d'éclairage, plusieurs matériaux
+
+Les hooks light de la référence sont trois adaptateurs minces sur un seul pipeline :
+
+```wgsl
+// The pipeline's shared analysis (Lighting recipes L4): day, sunlit,
+// block light and the composed world light, computed once per fragment.
+struct PackLighting {
+    day: f32,
+    sunlit: f32,
+    block: vec3f,
+    world: vec3f,
+}
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85,
+        dot(light.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+    return PackLighting(day, 1.0, vec3f(0.0), vec3f(1.0));
+}
+
+// The hooks are thin adapters over it.
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);          // once per fragment
+    var colour: vec3f;
+    if (light.textureId == bloxdTextureIdIce) {
+        colour = surface.colour * lit.world; // (material branch: ice)
+    } else {
+        colour = surface.colour * lit.world; // (the solid path)
+    }
+    out.colour = bloxdApplyFog(colour, light);
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    // Models: the same solid path.
+    var out = bloxdDefaultLight(surface, light);
+    let lit = pack_lighting(light);
+    out.colour = bloxdApplyFog(surface.colour * lit.world, light);
+    return out;
+}
+```
+
+Le point de branchement des matériaux est `textureId` (terrain seulement — les faces de modèle portent 0) ou `flags` (`surface.flags.emissive` sort la lave et les blocs lumineux du chemin de l'eau entièrement). Tout ce qui est indépendant du matériau — jour/nuit, ombres, lumière de bloc, étalonnage, brouillard — vit dans le pipeline ; tout ce qui est propre au matériau vit derrière une fonction de même forme : `(surface, light, lit) -> vec3f`.
+
+**Le mémo, c'est le but.** `pack_lighting(light)` renvoie une structure (`day`, `sunlit`, `block`, `world`) que la glace, l'eau et le terrain consomment toutes ; `bloxdShadow()` est lu exactement une fois par fragment, à l'intérieur. Sans la structure, un pack redérive jour/nuit trois fois par fragment et lit trois fois la carte d'ombres.
+
+### Les constantes comme tableau de réglage
+
+Le `pack.wgsl` de la référence est un tiers de constantes, chacune avec un commentaire d'une ligne nommant ce qu'elle fait et (quand ce n'est pas évident) sa plage approximative :
+
+```wgsl
+const WHITECAP_STRENGTH = 0.08;         // On tall, rough crests.
+const CREST_GLOW_STRENGTH = 0.5;        // Sunlight through wave tops.
+const DRIFT_FOAM_STRENGTH = 0.32;
+const FOAM_WIDTH = 0.7;                 // Blocks out from the shore,
+const FOAM_SOLID = 0.45;                // solid this share, then fading.
+```
+
+Prenez-les pour **l'étalonnage de ce pack**, pas pour des valeurs standard : elles ont été réglées contre les couleurs de ciel, les hauteurs de vagues et l'étalonnage de ce pack. Quand vous empruntez une technique, empruntez sa *structure* et re-réglez les nombres contre votre propre ciel et votre propre étalonnage — les recettes [Eau](recipes/water.md), [Glace](recipes/ice.md) et [Nuages](recipes/clouds.md) listent chaque constante avec sa plage fonctionnelle exactement pour cette raison. Deux disciplines gardent honnête un tableau de constantes :
+
+- **Une constante, un sens.** Si `WIND_STRENGTH` met à l'échelle les anneaux, l'écume de dérive *et* la brume du ciel, régler le vent veut dire re-régler le ciel — gardez orthogonaux les réglages orthogonaux, ou documentez le couplage.
+- **Les constantes dérivées dérivent visiblement.** `SHADE_COLOUR = vec3f(...) / (SUN_TINT * 1.25)` énonce sa relation à la teinte du soleil ; un nombre magique là casse en silence quand vous re-réglez le soleil.
+
+### strict / allow dans un gros pack
+
+La matrice de variantes ([Préprocesseur](api/preprocessor.md)) fait qu'un pack compile de huit façons. En pratique, dans un pack de cette forme :
+
+- **Hooks de sommets** : aucun du tout (la référence déplace ses vagues dans les normales, pas dans la géométrie) — la règle la plus stricte satisfaite en ne jouant pas.
+- **`BLOXD_ALPHA`** : seul le hook surface des liquides écrit l'alpha ; il garde le plancher strict : `#ifdef BLOXD_STRICT alpha = max(alpha, surface.alpha)` — les jeux stricts ne reçoivent jamais une eau plus transparente que celle du moteur.
+- **`BLOXD_SCENE_DEPTH`** : chaque appel à `bloxdOpaqueBehind()`, et l'écume qui en dépend, se tient derrière `#ifdef BLOXD_SCENE_DEPTH` avec un chemin `#else` (profondeur supposée, pas d'écume) — ainsi les variantes côté terrain compilent avec la même source.
+- **Les interrupteurs se composent avec les macros de variante.** `#ifdef SPARKLES` à l'intérieur de `#ifdef BLOXD_ALPHA` marche ; ce que vous ne pouvez pas faire, c'est tester une macro de variante pour *décider d'un comportement* au-delà des faits documentés de visibilité des champs — les macros disent quels champs existent, pas dans quel jeu vous êtes.
+
+### Ce que coûte chaque fonctionnalité
+
+Aucune mesure ici — la *forme* des coûts, pour guider où tendre la main en premier quand les FPS chutent (voir [Performance](guides/performance.md) pour la méthode) :
+
+| Fonctionnalité | Coût par fragment | Remarques |
+|---|---|---|
+| Le pipeline d'éclairage (sections L) | ~2 produits scalaires de luma, une chaîne de `pow`, une lecture d'ombre | tourne sur *chaque* fragment — le coût plancher |
+| Les couches d'eau | 4–6 pentes de bruit (16–24 hashs), 6 sinus | aucune lecture de texture ; coupez par distance les extras |
+| Reflets de texels / paillettes | 1 PCG3D + 1–2 bruits de valeurs, glace seule / dessus de l'eau | le second hash seulement sur les texels éclairés |
+| L'écume de rivage | mathématiques de géométrie + 2 PCG3D | seulement là où `behind.hit` sous des dessus d'eau |
+| Les anneaux | 3 pentes de bruit en boucle | la fonctionnalité d'eau la plus facile à couper |
+| La marche des nuages | 2–4 lectures de distance signée par pixel de *ciel* | le saut-en-avant fait le gros du travail |
+| Le précalcul des nuages | une fois, hors du chemin de l'image | dépensez sans compter |
+
+Deux gains structurels plus grands que n'importe quelle micro-optimisation : la sortie anticipée sur `fogAlpha` (sauter tout l'ombrage des liquides quand le brouillard a gagné — de l'eau d'horizon gratuite) et `bloxdSetCloudCover` seulement depuis le hook Sky (c'est une no-op ailleurs, ne perdez donc pas le temps des autres hooks à la calculer).
+
+### Liste de vérification pour faire grandir un pack
+
+1. Partez des hooks vers l'extérieur : d'abord les défauts, un effet, mesurez.
+2. Introduisez `pack_lighting()` dès qu'un second matériau veut jour/nuit.
+3. Ajoutez un interrupteur par fonctionnalité, avec ses constantes, et recompilez-le coupé.
+4. Déplacez toute fonction utilisée deux fois dans la couche partagée ; nommez les constantes d'après ce qu'elles règlent.
+5. Gardez l'assemblage en un seul fichier à une commande ; vérifiez que le fichier livré compile dans les 8 variantes avant de distribuer ([Liste de vérification en jeu](guides/testing.md)).
+
+### Voir aussi
+
+- [Hooks de shader](api/hooks.md) · [Préprocesseur](api/preprocessor.md) · [Intérieurs de l'invocation des hooks](internals/hook-invocation.md)
+- [Recettes d'eau](recipes/water.md) — le passage de relais et les règles de dérivées en contexte
+- [Performance](guides/performance.md) · [Liste de vérification en jeu](guides/testing.md)
 
 
 ---
@@ -3283,6 +3472,8 @@ Manettes : **étendue** = `shTh` (0.93→rayon 1.5 / 0.87→2 / 0.80→3 / 0.67�
 ---
 
 ## Rendre l'eau d'aspect naturel
+> Cette page est le chemin du débutant : un mélange fresnel, un reflet. Le système complet en couches — gradients de vagues analytiques, scintillements sur texels fixes, écume de rivage — est dans [Recettes d'eau](recipes/water.md).
+
 > API cible : 5 · État : Verified (porté à l'API actuelle — re-vérification sur appareil recommandée)
 Cette API ne peut pas échantillonner la couleur de scène : c'est donc du **stylisme pseudo par mélange de couleurs façon fresnel et reflets solaires, pas une vraie réflexion/réfraction** (le calcul de profondeur utilise le `bloxdOpaqueBehind()` en liquides seuls — la recette d'absorption par épaisseur est plus bas dans cette page). L'échantillon ci-dessous conserve la couleur de base, mélange légèrement vers une couleur de type ciel aux angles de vue rasants et n'ajoute un petit éclat que lorsqu'il y a du soleil.
 
@@ -3670,10 +3861,12 @@ Exemples de code orientés vers un objectif. Le versant « comment ça marche »
 | [Recettes de coordonnées](recipes/coordinates.md) | coordonnées monde/bloc, damiers, hachages, vecteurs de vue |
 | [Recettes d'animation](recipes/animation.md) | cycles jour, oscillation, aurore |
 | [Recettes de liquides](recipes/liquids.md) | ondulations, alpha, trouble sous-marin |
+| [Recettes d'eau](recipes/water.md) | le système de vagues en couches, reflets, scintillements, absorption par profondeur, écume de rivage |
+| [Recettes de glace](recipes/ice.md) | éclairage des faces de glace, reflets stables par texel, scintillement préservant l'AO, blanchiment |
 | [Recettes de nuages](recipes/clouds.md) | la texture de nuages, cumulus/cirrus, ombrage, dérive, ombres au sol |
 | [Recettes de ciel, soleil et lune](recipes/sky.md) | cacher-puis-repeindre les corps natifs, formes, halo, étoiles, couchants |
 | [Recettes de sommets (allow seul)](recipes/vertices.md) | balancement de l'herbe, vagues, terrain pulsant |
-| [Boîte à outils mathématiques](recipes/math.md) | smoothstep, ondes triangulaires, luma |
+| [Boîte à outils mathématiques](recipes/math.md) | hashs, bruit et son gradient analytique, cycles à enroulement sûr, écrêtage doux, luma |
 | [Recettes de réalisme](recipes/realism.md) | chaud×froid, specular, ACES, ombres projetées |
 | [Shaders de modèle](recipes/model-shaders.md) | v5 — objets tenus, skins, balancement des plantes |
 | [Effets d'enchantement](recipes/enchant-effects.md) | v5 — retirer, booster, recolorer le scintillement |
@@ -3780,7 +3973,7 @@ fn pack_scurve(c: vec3f, strength: f32) -> vec3f {
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     var out = bloxdDefaultLight(s, l);
     let dist = distance(bloxdEyePosition(), l.position);
-    // ajoute 0..0.35 de brouillard maison de 64 à 192 blocs
+    // add 0..0.35 of custom fog from 64 to 192 blocks
     let haze = clamp((dist - 64.0) / 128.0, 0.0, 1.0) * 0.35;
     out.colour = mix(out.colour, l.fogColour, haze);
     return out;
@@ -3844,7 +4037,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     let sunLen = length(bloxdSunDirection());
     if (sunLen > 0.5) {
         let sunDir = bloxdSunDirection() / sunLen;
-        let lowness = clamp(1.0 - sunDir.y, 0.0, 1.0);   // 1 à l'horizon / 0 au zénith
+        let lowness = clamp(1.0 - sunDir.y, 0.0, 1.0);   // 1 at horizon / 0 overhead
         let sunset = lowness * lowness;
         out.colour = mix(out.colour, out.colour * vec3f(1.12, 0.88, 0.72), sunset * 0.55);
     }
@@ -3857,21 +4050,385 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 ```wgsl
 fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
     if (bloxdLit()) {
-        // NOTE : la construction directe de BloxdLight(...) est interdite ; réécrivez colour depuis default
+        // NOTE: direct BloxdLight(...) construction is prohibited; rewrite colour from default
         var out = bloxdDefaultLight(s, l);
         let sky = clamp(l.skyLight, 0.0, 1.0);
         let block = max(l.blockLight.r, max(l.blockLight.g, l.blockLight.b));
         let level = clamp(sky * 0.7 + block, 0.0, 1.0);
-        // écarte engineColour (le résultat d'éclairage du moteur) et utilise « couleur de base × luminosité calculée soi-même »
+        // discard engineColour (the engine lighting result) and use "base color × self-computed brightness"
         var col = clamp(s.colour, vec3f(0.0), vec3f(1.0)) * level;
-        col = mix(l.fogColour, col, (1.0 - l.fogAlpha));   // engineColour écarté : refaire le brouillard est obligatoire
-        out.colour = col + s.emission * (1.0 - l.fogAlpha);   // ajoutez aussi emission vous-même (obligatoire)
+        col = mix(l.fogColour, col, (1.0 - l.fogAlpha));   // discarded engineColour, so fog redo is required
+        out.colour = col + s.emission * (1.0 - l.fogAlpha);   // add emission yourself too (required)
         return out;
 } else {
         return bloxdDefaultLight(s, l);
 }
 }
 ```
+
+### L'architecture d'éclairage intégrée
+
+Les recettes ci-dessus sont des effets isolés. Le hook light d'un pack de réalisme est un **pipeline** — la lumière du jeu en entrée, une couleur étalonnée en sortie — et l'ordre de ses étages est là où se cache l'essentiel de la qualité. Cette section documente le pipeline du pack de référence étage par étage ; chaque étage est une petite pièce remplaçable, et les nombres sont l'étalonnage de ce pack (à re-régler, pas à hériter).
+
+Le pipeline, dans l'ordre où le code s'exécute :
+
+1. **`lighting()`** — re-peser la lumière du jeu : jour/nuit, ombres, lumière de bloc, teintes grotte/lune → une couleur de lumière `world`
+2. **`faceShade()`** — reconstruire l'ombrage par face du jeu (remplissage, contraste, teintes d'extérieur)
+3. **`litColour()`** — albedo × ombrage de face × lumière monde, overlays et enchantements mélangés
+4. **`grade()`** — relèvement des tons moyens, saturation/vibrance, saturation des hautes lumières, ton sombre, écrêtage doux
+5. **`spillAndFog()`** — coulée de couleur de la lumière de bloc de jour, puis le brouillard du jeu, en dernier
+
+#### L1. Jour et nuit sans soleil
+
+`bloxdSunDirection()` vaut zéro dans les mondes dont le ciel n'en a pas — un test d'élévation du soleil les appellerait « minuit » pour toujours. La *couleur* du ciel en sait plus : `luma(skyLightColour)` est brillante le jour, sombre la nuit, dans tous les mondes :
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+
+// 1 by day or with lighting off, 0 at night — from the sky's colour.
+fn pack_daylight(light: BloxdLightIn) -> f32 {
+    return smoothstep(0.35, 0.85, pack_luma709(light.skyLightColour));
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        out.colour *= mix(vec3f(0.72, 0.78, 1.0), vec3f(1.0), pack_daylight(l));
+    }
+    return out;
+}
+```
+
+Pour les effets qui veulent la hauteur du *soleil* (coloration de l'heure dorée), testez la direction — mais gardez les deux notions séparées : les mondes sans soleil ont quand même un jour et une nuit ([Le soleil et la lune](internals/sun-and-moon.md)).
+
+#### L2. De vraies ombres qui gardent l'ombrage de faces du jeu
+
+`bloxdShadow()` est l'atteinte soleil/lune de 0 à 1, mais elle **s'estompe aussi quand la face se détourne de la lumière** — multipliez votre couleur directement par elle et vous assombrissez deux fois des faces déjà sombres. La référence divise de retour cette composante d'orientation, ne gardant que l'ombre géométrique, et mélange selon la confiance dans le signal d'orientation :
+
+```wgsl
+// How much of the sun or moon reaches the fragment past what's in its way,
+// with bloxdShadow's face-turn fade divided back out.
+fn pack_sunReaching(light: BloxdLightIn) -> f32 {
+    let toLight = -bloxdShadowDirection();
+    let towards = dot(normalize(light.normal), toLight);
+    let risen = smoothstep(0.0, 0.1, toLight.y);
+    let facing = risen * smoothstep(0.0, 0.5, towards);
+    let unshadowed = saturate(bloxdShadow() / max(facing, 1e-3));
+    return mix(1.0, unshadowed, smoothstep(0.0, 0.25, facing));
+}
+
+const packShadowStrength = 0.5;   // 0 none, 1 full
+const packShadeColour = vec3f(0.56, 0.62, 0.78) / (vec3f(1.0, 0.88, 0.68) * 1.25);
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let shade = (1.0 - pack_sunReaching(l)) * packShadowStrength;
+        out.colour *= mix(vec3f(1.0), packShadeColour, shade);
+    }
+    return out;
+}
+```
+
+Le `mix(1.0, unshadowed, smoothstep(0.0, 0.25, facing))` est la clause d'honnêteté : là où la face fait à peine face à la lumière (ou que la lumière est à l'horizon), la division est du bruit, donc le fragment compte comme éclairé. `packShadeColour` est délibérément bleuté et pré-divisé par la teinte du soleil pour que la *couleur* de l'ombre reste constante quand le soleil se réchauffe.
+
+**Sans `bloxdShadow()`** (anciennes versions, ou un seul chemin de code pour tout) : la solution de repli par voxel de ciel — décodez le `skyLight` lifté de retour vers son niveau 0–15 et ombragez sous tout ce qui est au-dessus :
+
+```wgsl
+// The sky light level, 0-15, from the lifted value the hooks receive:
+// the game's lift is y = 1 - (1 - x/(3 - 2x))^3; this runs it backwards.
+fn pack_skyLevel(skyLight: f32) -> f32 {
+    let curved = max(1.0 - clamp(skyLight, 0.0, 1.0), 0.0);
+    let base = 1.0 - pow(curved, 1.0 / 3.0);
+    return 45.0 * base / max(1.0 + 2.0 * base, 0.0001);
+}
+
+const packFakeShadowStrength = 0.4;
+
+// Shade under anything overhead: full from sky light level 14 down, none at 15.
+fn pack_shadeUnderCover(light: BloxdLightIn) -> f32 {
+    let sky = light.skyLight;
+    if (sky >= 1.0) {
+        return 0.0;
+    }
+    var covered = 1.0;
+    if (sky > 0.99) {   // sky light 0.99 is level 13.7
+        covered = 1.0 - smoothstep(14.0, 15.0, pack_skyLevel(sky));
+    }
+    return covered * smoothstep(0.0, 0.35, sky) * packFakeShadowStrength;
+}
+```
+
+Traitement complet de la courbe de lift et de la variante à coupe par seuil : [R9.12](recipes/realism.md) et [Ombres](guides/shadows.md).
+
+#### L3. Torches chaudes, balises froides, portées plus loin
+
+`blockLight` arrive en RGB (la lumière colorée du moteur — torches chaudes, balises cyan). Le traitement de la référence, au-delà de la teinte de R9.1 : détecter la lumière **chaude** (rouge sur bleu) et **froide** (bleu sur les deux), teinter la lumière chaude vers la couleur de torche par un facteur `warmth`, *blanchir et éclaircir* la lumière froide pour que les balises cyan ne paraissent pas faibles, et étirer la **portée** de chaque lumière — `1 − (1 − strength)^reach` re-éclaircit le dégradé de mi-portée sans pousser au-delà de 1 à la source :
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+const packBlockLightReach = 1.2;             // above 1, light carries further
+const packTorchTint = vec3f(1.23, 1.03, 0.76);
+const packCoolWhiten = 0.4;                  // blue light turns this far white
+const packCoolGain = 1.1;                    // and this much brighter
+const packHeldWarmth = 0.6;                  // share of the tint held light takes
+
+fn pack_tintedBlockLight(raw: vec3f, warmth: f32) -> vec3f {
+    let strength = min(pack_peak(raw), 1.0);
+    if (strength <= 0.0) {
+        return vec3f(0.0);
+    }
+    let invStrength = 1.0 / strength;
+    let blue = saturate((raw.b - max(raw.r, raw.g)) * invStrength * 3.0);
+    let warm = saturate((raw.r - raw.b) * invStrength * 4.0) * warmth;
+    let reached = (1.0 - pow(1.0 - strength, packBlockLightReach)) * invStrength;
+    let gain = 1.0 + blue * (packCoolGain - 1.0);
+    let whitened = mix(raw, vec3f(strength), blue * packCoolWhiten) * gain;
+    return whitened * mix(vec3f(1.0), packTorchTint, warm) * reached;
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        // The brighter of block and held light, per channel.
+        let block = max(pack_tintedBlockLight(l.blockLight, 1.0),
+            pack_tintedBlockLight(l.heldLight, packHeldWarmth));
+        out.colour += block * 0.5;
+    }
+    return out;
+}
+```
+
+La lumière blanche (canaux égaux) passe intacte ; ce sont les détecteurs de différence de canaux qui empêchent les couleurs *saturées* de se teinter deux fois. Un `warmth` plus bas pour la lumière tenue, parce qu'une torche à la main qui éclaire son porteur en rouge chaud se lit comme un coup de soleil.
+
+#### L4. Toute la lumière dans une seule structure
+
+Le moteur compose la lumière par `max` (jamais de somme — voir [Intérieurs de l'éclairage](internals/lighting-internals.md)), donc un pack qui veut que la lumière de bloc *remplisse* ce que la lumière de ciel laisse sombre doit bâtir sa propre composition. Celle de la référence : lumière de ciel teintée par les ombres ; la nuit, teinte et gain de la lune ; dans les grottes, ambiant teinté et lifté ; et le sombre que *ni* la lumière de ciel *ni* la lumière de bloc ne remplissent, c'est ce que la lumière finale soustrait en retour :
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+// (plus pack_sunReaching / pack_shadeUnderCover from L2, pack_tintedBlockLight
+//  from L3)
+
+const packMoonTint = vec3f(0.86, 0.96, 1.28);
+const packMoonGain = 1.15;
+const packCaveTint = vec3f(0.98, 0.99, 1.05);
+const packCaveLift = 1.23;
+const packShadowStrength = 0.5;
+const packShadeColour = vec3f(0.56, 0.62, 0.78) / (vec3f(1.0, 0.88, 0.68) * 1.25);
+
+// Everything the hooks re-derive from the game's light, once.
+struct PackLighting {
+    day: f32,     // pack_daylight()
+    sunlit: f32,  // pack_sunReaching(), 1 without shadows
+    block: vec3f, // block + held light, tinted
+    world: vec3f, // all light reaching the fragment, before face shading
+}
+
+fn pack_lighting(light: BloxdLightIn) -> PackLighting {
+    let day = smoothstep(0.35, 0.85, pack_luma709(light.skyLightColour));
+    let sunlit = 1.0;   // pack_sunReaching(light) with real shadows
+    let shade = 0.0;    // (1.0 - sunlit) * packShadowStrength
+    let block = vec3f(0.0);   // L3's tinted block light
+    let shadowed = mix(vec3f(1.0), packShadeColour, shade);
+    if (!bloxdLit()) {
+        return PackLighting(day, sunlit, block, shadowed);
+    }
+    let cave = 1.0 - smoothstep(0.05, 0.5, light.skyLight);
+    let ambient = light.ambientLightColour
+        * mix(vec3f(1.0), packCaveTint * packCaveLift, cave);
+    let night = mix(packMoonTint * packMoonGain, vec3f(1.0), day);
+    let sky = mix(ambient, light.skyLightColour * night * shadowed,
+        light.skyLight);
+    // Block light fills what sky light leaves dark, up to 1.
+    let withBlock = ambient + block * max(vec3f(1.0) - ambient, vec3f(0.0));
+    let dark = (vec3f(1.0) - min(sky, vec3f(1.0)))
+        * (vec3f(1.0) - min(withBlock, vec3f(1.0)));
+    return PackLighting(day, sunlit, block, vec3f(1.0) - dark);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let lit = pack_lighting(l);
+    out.colour = s.colour * lit.world;
+    out.colour = bloxdApplyFog(out.colour, l);
+    return out;
+}
+```
+
+(Des bouts de code remplacent les pièces L2/L3 pour que le bloc compile seul ; dans le pack assemblé, les vraies fonctions les remplissent.) Le geste clé est dans les deux dernières lignes : au lieu de `max(sky, block)` (la règle du moteur — une lumière gagne), sombre = ce qui reste après *les deux*, donc une torche dans une grotte éclaircit ce que le ciel a manqué sans jamais dépasser ce que l'ambiant avait déjà donné.
+
+#### L5. L'ombrage de faces reconstruit
+
+L'ombrage de faces du moteur — `ambient + directional × diffuse + emissive`, saturé — est un remplissage ambiant plat plus du Lambert. La référence le remodelle : moins de remplissage, plus de contraste, et (dehors, le jour) une teinte chaude sur les faces où la lumière se pose et une teinte froide sur les autres :
+
+```wgsl
+const packAmbientScale = 0.95;               // share of ambient light kept
+const packFaceContrast = 1.15;               // unlit faces this times as dark
+const packLitTint = vec3f(1.0, 1.0, 0.98);   // outdoors by day, lit faces
+const packShadeTint = vec3f(0.92, 0.96, 1.12); // and faces turned away
+
+fn pack_faceShade(light: BloxdLightIn, day: f32) -> vec3f {
+    let fill = light.ambient * packAmbientScale;
+    let base = saturate(fill + light.directional * light.diffuse
+        + light.emissive);
+    let shaded = max(vec3f(1.0) - (vec3f(1.0) - base) * packFaceContrast,
+        vec3f(0.0));
+    let open = smoothstep(0.5, 0.95, light.skyLight);
+    let outdoors = day * open * (1.0 - saturate(max(light.emissive.r,
+        max(light.emissive.g, light.emissive.b))));
+    let directLit = smoothstep(0.15, 0.85, light.directional);
+    let tint = mix(packShadeTint, packLitTint, directLit);
+    return shaded * mix(vec3f(1.0), tint, outdoors);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        out.colour = s.colour * pack_faceShade(l, day);
+        out.colour = bloxdApplyFog(out.colour, l);
+    }
+    return out;
+}
+```
+
+`packFaceContrast` > 1 assombrit le bout *non éclairé* (la forme `1 − x` fait qu'il ne fait qu'assombrir, jamais éclaircir) ; les faces lumineuses (`emissive` — torches, modèles full-bright) sont exclues de la teinte d'extérieur pour qu'elles ne brillent pas *plus* à midi. `litColour` mélange ensuite les couleurs d'overlay et d'enchantement autour de cette base (voir [Structures](api/structures.md)) ; l'ordre exact de la référence est overlay → shade → enchant.
+
+#### L6. L'étalonnage : relèvement, vibrance, saturation des hautes lumières, ton sombre, écrêtage doux
+
+Une seule transformation de couleur pour tout le pack, appliquée après l'éclairage et avant le brouillard. Cinq gestes dans l'ordre, chacun avec sa raison :
+
+```wgsl
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+// Mid-tones lifted, black and white untouched: 4·k·x²(1-x)² peaks at x=0.5.
+fn pack_midLift(x: f32, k: f32) -> f32 {
+    return x + 4.0 * k * x * x * (1.0 - x) * (1.0 - x);
+}
+fn pack_softClip(colour: vec3f, knee: f32) -> vec3f {
+    let top = pack_peak(colour);
+    if (top <= knee) {
+        return colour;
+    }
+    let room = 1.0 - knee;
+    let squeezed = knee + room * (1.0 - 1.0 / (1.0 + (top - knee) / room));
+    return colour * (squeezed / top);
+}
+
+const packSaturation = 1.18;         // by day
+const packNightSaturation = 1.28;    // and at night
+const packVibrance = 0.12;           // extra, for dull colours only
+const packBrightSaturation = 1.07;   // at most, for already-bright colours
+const packMidLiftAmount = 0.16;      // midtone lift strength
+const packKnee = 0.94;               // channels ease to 1 above this
+const packDarkTone = vec3f(0.96, 0.99, 1.05); // dark colours times this
+
+fn pack_grade(colour: vec3f, day: f32) -> vec3f {
+    // 1. Saturation by day/night, around luminance.
+    let saturation = mix(packNightSaturation, packSaturation, day);
+    let luminance = max(pack_luma709(colour), 1e-4);
+    // 2. Midtone lift: scale the colour so its luminance is the lifted value.
+    let x = min(luminance, 1.0);
+    let lifted = pack_midLift(x, packMidLiftAmount);
+    let raised = colour * (lifted / luminance);
+    // 3. Vibrance: dull colours (small channel spread) saturate more.
+    let top = pack_peak(raised);
+    let spread = top - min(min(raised.r, raised.g), raised.b);
+    let dull = 1.0 - saturate(spread * 2.5);
+    let amount = max(saturation + packVibrance * dull, 1.0);
+    let aroundLuma = vec3f(lifted) + (raised - vec3f(lifted)) * amount;
+    // 4. Bright saturation around the *peak* (not luminance) so no channel
+    //    passes 1: sand and snow desaturate less than the luma rule allows.
+    let bright = max(min(amount, packBrightSaturation), 1.0);
+    let aroundPeak = vec3f(top) - (vec3f(top) - raised) * bright;
+    let blend = smoothstep(0.6, 0.9, top);
+    let saturated = max(mix(aroundLuma, aroundPeak, blend), vec3f(0.0));
+    // 5. Dark tone tint, then soft clip at the knee.
+    let brightness = smoothstep(0.05, 0.75, pack_luma709(saturated));
+    let tone = mix(packDarkTone, vec3f(1.0), brightness);
+    return pack_softClip(saturated * tone, packKnee);
+}
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        out.colour = pack_grade(out.colour, day);
+    }
+    return out;
+}
+```
+
+Pourquoi chaque geste existe : le **relèvement des tons moyens** (`4k·x²(1−x)²`, zéro aux deux bouts) sort le terrain de la boue sans toucher au blanc du ciel ni au noir des grottes ; la **vibrance** mesure la *terneur* par l'étalement des canaux, donc la pierre grise sature et les fleurs saturées non ; la **saturation des hautes lumières autour du pic** est la règle anti-écrêtage — écarter les canaux *autour du canal maximal* ne peut pas créer un canal au-dessus, donc sable et neige s'approfondissent sans coup de blanc ; le **ton sombre** ne teinte que le bout sombre (les ombres nocturnes virent légèrement au bleu) ; l'**écrêtage doux** (de la [Boîte à outils mathématiques](recipes/math.md)) remplace le clamp dur pour que les reflets montent vers le blanc au lieu de couper en couleur plate.
+
+#### L7. Coulée de lumière de bloc de jour
+
+En plein jour, la lumière de bloc n'a plus de place pour *éclaircir* quoi que ce soit — sa contribution est une couleur, pas une lumière. La référence en tire parti : près d'une torche à midi, les couleurs cèdent un peu vers la couleur de la torche, au plus fort à la source et décroissant avec la lumière de bloc propre au jeu :
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+// (pack_tintedBlockLight from L3 supplies `lit.block`)
+
+const packSpill = 0.2;        // by day, colours turn this far towards block light
+const packSpillFocus = 4.0;   // falling off by this power of the game's light
+
+fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (bloxdLit()) {
+        let day = smoothstep(0.35, 0.85,
+            dot(l.skyLightColour, vec3f(0.2126, 0.7152, 0.0722)));
+        let raw = max(l.blockLight, l.heldLight);
+        let near = pow(min(pack_peak(raw), 1.0), packSpillFocus);
+        let spill = packSpill * near * l.skyLight * day;
+        if (spill > 0.0) {
+            let torch = vec3f(1.23, 1.03, 0.76);
+            let towards = torch / pack_peak(torch);
+            out.colour = mix(out.colour, towards, spill);
+        }
+    }
+    return out;
+}
+```
+
+Filtrez sur `skyLight × day` — une torche dans une grotte à minuit doit *éclairer*, pas *teinter* (le travail de L4). Et notez ce que ce n'est pas : ce n'est pas du bloom ; il n'y a aucun voisinage d'écran à échantillonner. Cela se lit comme de la *chaleur colorée autour de la flamme*.
+
+#### L8. L'ordre où le code s'exécute (et où va le brouillard)
+
+Le pipeline assemblé, un hook, dans l'ordre — avec les cas spéciaux eau/glace qui se branchent *à l'intérieur* plutôt que de le remplacer :
+
+```text
+bloxdTerrainLight / bloxdModelLight
+  ├─ lighting(light)              L4 : day, sunlit, block, world
+  ├─ [glace ? iceColour(...)      Recettes de glace : sa propre courbe de faces,
+  │    else solidColour(...)]     puis le même étalonnage ci-dessous
+  │     ├─ faceShade(light, day)  L5
+  │     ├─ litColour(...)         albedo × shade × world, overlay/enchant
+  │     └─ grade(colour, day)     L6
+  └─ spillAndFog(colour, light)   coulée de L7, puis bloxdApplyFog — en dernier
+```
+
+Deux règles qui méritent qu'on les répète : l'**étalonnage précède le brouillard** (la couleur du brouillard est celle du jeu, pas la vôtre à étalonner) et **`bloxdApplyFog` est toujours le dernier appel** dans un hook light qui remplace la couleur du moteur — sa valeur de retour est ce qui va à l'écran. La référence sort aussi plus tôt là où `fogAlpha ≥ 0.98` (le brouillard a gagné ; rien de ce que vous calculez n'est visible) — un gain gratuit à l'horizon.
+
+#### L9. Notes de performance pour le pipeline
+
+- `lighting()` est calculé **une fois par fragment** et partagé par tous ses consommateurs — la structure `PackLighting` est le mémo. Glace, eau et terrain appellent tous la même fonction ; aucun ne redérive jour/nuit.
+- L'étalonnage, c'est ~2 produits scalaires de luma, quelques `pow` et un `softClip` — assez bon marché pour chaque fragment, mais c'est *chaque* fragment : gardez les exposants des `pow` en constantes pour que les pilotes les replient.
+- Les ombres (`bloxdShadow()`) coûtent une lecture de texture ; la référence la lit une fois par fragment dans `lighting()`, jamais par effet.
+- Saturation nocturne, vibrance et relèvement des tons moyens sont de l'arithmétique pure — l'étalonnage « à l'air cher » est la partie la moins chère du pipeline.
+
+### Voir aussi
+
+- [Ombres](guides/shadows.md) — la vraie API d'ombres et la solution par voxel de ciel, de bout en bout
+- [Réalisme](recipes/realism.md) — R9.1 (chaud×froid), R9.12 (ombres par seuil), R9.10 (brouillard), R9.11 (bases de l'étalonnage)
+- [Recettes de glace](recipes/ice.md) — un matériau qui branche son propre éclairage de faces dans ce pipeline
+- [Recettes d'eau](recipes/water.md) — la branche liquide du même pipeline
+- [Intérieurs de l'éclairage](internals/lighting-internals.md) — ce que fait la composition du moteur (et pourquoi un pack la reconstruit)
 
 
 ---
@@ -4021,6 +4578,8 @@ fn pack_auroraColour(x: f32, t: f32) -> vec3f {
 ---
 
 ## Liquides
+> Des effets simples à l'échelle de l'étang. Le système complet de vagues/reflets/écume est dans [Recettes d'eau](recipes/water.md).
+
 > API cible : 5 · État : Verified (porté à l'API actuelle — revérification sur appareil recommandée)
 ### Surface ridée (scintillement de couleur)
 
@@ -4081,6 +4640,1503 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## Recettes d'eau
+> API cible : 5 · État : Analyzed (techniques extraites du pack de référence « Ultra », `preset_ultra` ; chaque bloc de code passe un validateur WGSL dans les 8 variantes — pas encore vérifié sur appareil)
+
+Tout sur cette page est du **rendu pseudo** : cette API ne peut pas échantillonner la couleur de la scène, donc pas de réflexion en espace écran ni de réfraction. Ce qu'un pack *peut* faire, c'est bâtir une surface mouvante à partir de vagues en couches à **gradients analytiques**, miroiter une couleur de ciel privée le long du rayon réfléchi, poser **des reflets stables sur des texels fixes**, et — là où la lecture de profondeur en liquides seuls `bloxdOpaqueBehind()` porte — étaler **une écume de rivage le long de la rive**. Les bases (fresnel, un train de vagues, un premier reflet) sont dans [Rendre l'eau d'aspect naturel](guides/water.md) ; les effets simples à l'échelle de l'étang sont dans [Recettes de liquides](recipes/liquids.md). Cette page est le système complet.
+
+Le pack de référence répartit son eau entre plusieurs fichiers sources (`waves.wgsl` pour la surface, `water.wgsl` pour l'ombrage, `foam.wgsl` pour le rivage). Cette répartition n'existe qu'au moment de la rédaction — voir [Architecture d'un pack](guides/architecture.md) pour le lien entre le découpage en modules et le pack en un seul fichier que lit le chargeur.
+
+### Le système de couches en un coup d'œil
+
+| Couche | Échelle | Vitesse | Alimente | Poids d'inclinaison |
+|---|---|---|---|---|
+| **Vagues** (4 houles + 2 rides) | 0.85–24 rad/bloc | ×1 flux | reflets, lueur de crête, moutons, ressac de l'écume | la plus forte |
+| **Rugueux** | 0.07 | très lent | là où rides et moutons s'accumulent (rafales) | — |
+| **Dérive** | 0.55 | lent | taches d'écume de dérive | moyenne |
+| **Clapot** | 2.4 | rapide | grain de l'écume, fine inclinaison des rides | fine |
+
+Chaque couche est un appel au même bruit de valeurs à gradient analytique (ou à la somme des vagues), donc toute la surface coûte une poignée d'évaluations de hash par fragment — aucune lecture de texture.
+
+### W1. Hash, bruit de valeurs et son gradient analytique
+
+**Effet obtenu.** Du bruit 2D lisse *et* sa pente exacte, à partir de quatre valeurs de hash — c'est cette pente qui incline l'eau plus tard, donc on ne différencie jamais le bruit numériquement.
+
+**Principe mathématique.** Un hash donne une valeur aléatoire mais stable par cellule entière (le *Hash without Sine* de Dave Hoskins — pas de trigonométrie, donc pas de perte de précision aux grandes coordonnées). Le bruit de valeurs interpole ensuite les quatre hashs des coins d'une cellule. Avec l'adoucissement **quintique** `w(f) = f³(f(6f−15)+10)`, l'interpolation est deux fois dérivable et sa dérivée `w'(f) = 30f²(f(f−2)+1)` est exacte — le gradient du bruit sort donc des quatre mêmes hashs, gratuitement. C'est le jumeau côté pack du `bloxdValueNoise2dSlope` du moteur (qui lit la texture de bruit et se répète tous les 256) : écrivez le vôtre quand vous voulez votre propre échelle, ou le *même* hash nourrissant plusieurs effets.
+
+```wgsl
+// Dave Hoskins' Hash without Sine (https://www.shadertoy.com/view/4djSRW).
+// One random value in 0-1 per 2D point; stable, no trig.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// Value noise in 0-1 between hash values at whole points (cubic ease).
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+
+// Value noise with quintic easing plus its exact slope: (value, d/dx, d/dy).
+// The bilinear form a + (b-a)wx + (c-a)wy + k·wx·wy differentiates cleanly:
+// d/dx = w'x·(b - a + k·wy),  d/dy = w'y·(c - a + k·wx),  k = a-b-c+d.
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// A cheap tour: ripples from the slope alone.
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    let world = bloxdWorldPosition(s.position);
+    let t = bloxdSeconds();
+    let n = pack_valueNoiseSlope(world.xz * 2.4 + vec2f(t * 0.7, t * 0.45));
+    // A flat top face tilts by the noise's slope; sides stay as they are.
+    if (normalize(s.normal).y >= 0.5) {
+        out.colour = out.colour * (0.9 + 0.2 * n.x);
+    }
+    return out;
+}
+```
+
+**Hooks.** Surface ou light — les utilitaires sont des mathématiques pures, appelables partout (y compris dans le précalcul de la texture de nuages, qui interdit les accesseurs mais pas l'arithmétique).
+
+**Défaillances et remèdes.** Des plis de grille visibles signifient que l'adoucissement a perdu sa douceur — vous êtes retombé sur un `w` cubique tout en lisant la pente ; utilisez la paire quintique ci-dessus. Un bruit qui *glisse* quand vous volez loin du spawn signifie que vous avez hashé des positions de rendu — convertissez d'abord avec `bloxdWorldPosition()`.
+
+### W2. Houles voyageuses, déformées pour qu'aucune crête ne file droit
+
+**Effet obtenu.** Quatre trains de houle autour d'un seul axe de vent plus deux rides fines, chacun une sinusoïde voyageuse dont **la pente le long des x et z monde est analytique** — et le domaine de tout le motif déformé par du bruit, si bien que les crêtes se courbent et errent au lieu de régner en lignes droites jusqu'à l'horizon.
+
+**Principe mathématique.** Une vague, c'est `sin(dot(world, heading)·frequency + t·speed)·height` ; dériver la phase donne le vecteur de pente `heading·cos(phase)·height·frequency`, que la fonction renvoie avec la hauteur. Sommer des trains à plusieurs fréquences et directions bâtit un motif d'interférences. Le **warping de domaine** déplace le point d'échantillonnage par *la perpendiculaire de la pente d'un bruit lent* (`vec2f(-s.y, s.x)`) avant d'évaluer les vagues, si bien que les crêtes suivent les courbes du bruit ; ajouter le vent multiplié par le temps fait filer tout le champ sous le vent.
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// One travelling sine wave: returns (height, slope along x, slope along z).
+fn pack_wave(world: vec2f, time: f32, heading: vec2f, frequency: f32,
+    speed: f32, height: f32) -> vec3f {
+    let phase = dot(world, heading) * frequency + time * speed;
+    return vec3f(sin(phase) * height,
+        heading * (cos(phase) * height * frequency));
+}
+
+const packWindAngle = 45.0;   // degrees from +x towards +z
+const packFlowSpeed = 1.5;    // blocks a second the swells stream downwind
+const packWaveSpeed = 0.65;   // overall animation rate
+
+// Four swells around the wind, two fine ripples, on a warped, streaming domain.
+// `bend` (a slow noise slope) curves the field; the warp uses its perpendicular.
+fn pack_waveSum(world: vec2f, time: f32, bend: vec2f) -> vec3f {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warp = vec2f(-swirl.y, swirl.x) * 0.84;
+    let bent = vec2f(-bend.y, bend.x) * 2.5;
+    let warped = world + warp * 1.1 + bent + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    var w = pack_wave(flowing, t, wind, 1.4, 1.35, 0.38)
+        + pack_wave(flowing, t, normalize(wind + vec2f(0.32, -0.38)), 2.2, 1.7, 0.26)
+        + pack_wave(flowing, t, normalize(wind + vec2f(-0.5, 0.22)), 3.5, 2.2, 0.16)
+        + pack_wave(flowing, t, vec2f(-wind.y, wind.x), 0.85, 0.75, 0.10);
+    w = w + pack_wave(warped, t, vec2f(0.1, 0.99), 17.5, 6.0, 0.02)
+        + pack_wave(warped, t, vec2f(-0.34, 0.94), 24.0, 7.5, 0.012);
+    return w;
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (normalize(s.normal).y >= 0.5) {
+        let world = bloxdWorldPosition(s.position).xz;
+        let w = pack_waveSum(world, bloxdSeconds() % 3600.0, vec2f(0.0));
+        out.colour = out.colour * (0.88 + 0.24 * w.x);
+    }
+    return out;
+}
+```
+
+**Réglage.** `packWindAngle` fixe la direction autour de laquelle chaque train est dispersé — de 0° à 360°. Les quatre hauteurs (0.38 / 0.26 / 0.16 / 0.10 dans la référence) forment une série décroissante : divisez à peu près par deux à chaque train, sinon les interférences tournent à la bouillie. Les fréquences 1.4→3.5 espacent les houles ; les deux rides à 17.5 / 24 ne font qu'incliner (W4), donc gardez leurs hauteurs minuscules (≤ 0.02) ou la surface vibre.
+
+**Défaillances et remèdes.** Des lignes de crête bien droites jusqu'à l'horizon : le warping est trop faible — montez la paire `0.84`/`1.1`, ou nourrissez `bend` d'une vraie pente de bruit comme le fait W3. Des vagues qui se *translatent* visiblement comme une texture qui défile : vous avez doublé l'advection du vent — la référence ne file que via `flowing` ; ajouter le vent à `warped` aussi le doublerait.
+
+**Performance.** Six sinus/cosinus plus une pente de bruit (quatre hashs) par fragment ; aucune lecture de texture. Assez bon marché pour du mobile à ce compte — coupez les deux trains de rides au-delà de ~70 blocs si besoin.
+
+### W3. Les quatre couches : rugueux, dérive, clapot autour des houles
+
+**Effet obtenu.** Une structure qui porte tout ce dont les recettes suivantes ont besoin : la somme des houles, plus trois couches de bruit à échelles et vitesses différentes — *rugueux* (là où les rides s'accumulent), *dérive* (de lentes taches d'écume), *clapot* (un grain fin transporté avec les vagues).
+
+**Principe mathématique.** Chaque couche est le même `pack_valueNoiseSlope` à sa propre échelle, advectée à sa propre vitesse (la dérive plus lentement que les houles, le clapot transporté *avec* elles en ajoutant `wind × time` au point d'échantillonnage — une advection, pas une animation). La structure garde valeur et pente ensemble pour que la normale (W4) et les recettes d'écume (W9, W11) ne lisent qu'une évaluation.
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+// Each vec3f is (value or height, slope along x, slope along z).
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,   // big slow patches where ripples and whitecaps gather
+    drift: vec3f, // slow foam blotches
+    chop: vec3f,  // fine grain, carried with the swells
+}
+
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packChopFlow = 0.5;   // chop advects at this share of the swell flow
+
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    // (The reference puts the swell sum here too; this block shows the layers.)
+    return PackWaterLayers(vec3f(0.0), rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (normalize(s.normal).y >= 0.5) {
+        let world = bloxdWorldPosition(s.position).xz;
+        let layers = pack_layers(world, bloxdSeconds() % 3600.0);
+        out.colour = out.colour * (0.9 + 0.2 * layers.chop.x);
+    }
+    return out;
+}
+```
+
+**Réglage.** Les multiplicateurs d'échelle (0.07 / 0.55 / 2.4) fixent la taille des taches en blocs — des taches rugueuses d'environ 14 blocs de large, un clapot d'environ un demi-bloc. Les re-mises à l'échelle des pentes (`0.55`, `2.4`) annulent la règle de chaîne du multiplicateur d'échelle, ce qui garde des inclinaisons comparables ; ne les changez qu'avec les échelles.
+
+### W4. Normales des rides : incliner la surface selon ses couches
+
+**Effet obtenu.** La normale de la face plate du dessus, inclinée par la somme des pentes des couches — l'étape qui transforme des hauteurs en géométrie éclairable.
+
+**Principe mathématique.** Pour un champ de hauteurs h(x,z), la normale de surface est `normalize(vec3f(-dh/dx, 1, -dh/dz))`. La référence replie le signe dans ses poids d'inclinaison et additionne les pentes des couches avec des forces par couche, mises à l'échelle par des **rafales** — la valeur de la couche rugueuse — si bien que le même clapot est vivant dans les taches rugueuses et calme entre elles. Les côtés (`normal.y < 0.5`) restent intouchés.
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+// One travelling sine wave: (height, slope along x, slope along z).
+fn pack_wave(world: vec2f, time: f32, heading: vec2f, frequency: f32,
+    speed: f32, height: f32) -> vec3f {
+    let phase = dot(world, heading) * frequency + time * speed;
+    return vec3f(sin(phase) * height,
+        heading * (cos(phase) * height * frequency));
+}
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packWaveSpeed = 0.65;
+const packChopFlow = 0.5;
+
+// Each vec3f is (value or height, slope along x, slope along z).
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,   // big slow patches where ripples and whitecaps gather
+    drift: vec3f, // slow foam blotches
+    chop: vec3f,  // fine grain, carried with the swells
+}
+
+// W2's swell sum: four trains on a warped, streaming domain.
+fn pack_waveSum(world: vec2f, time: f32, bend: vec2f) -> vec3f {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warp = vec2f(-swirl.y, swirl.x) * 0.84;
+    let bent = vec2f(-bend.y, bend.x) * 2.5;
+    let warped = world + warp * 1.1 + bent + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    var w = pack_wave(flowing, t, wind, 1.4, 1.35, 0.38)
+        + pack_wave(flowing, t, normalize(wind + vec2f(0.32, -0.38)), 2.2, 1.7, 0.26)
+        + pack_wave(flowing, t, normalize(wind + vec2f(-0.5, 0.22)), 3.5, 2.2, 0.16)
+        + pack_wave(flowing, t, vec2f(-wind.y, wind.x), 0.85, 0.75, 0.10);
+    w = w + pack_wave(warped, t, vec2f(0.1, 0.99), 17.5, 6.0, 0.02)
+        + pack_wave(warped, t, vec2f(-0.34, 0.94), 24.0, 7.5, 0.012);
+    return w;
+}
+
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    return PackWaterLayers(vec3f(0.0), rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+
+const packWaveTilt = 0.06;    // how far the swells tilt the water
+const packDriftTilt = 0.09;   // the drift layer
+const packChopTilt = 0.018;   // and the chop
+
+fn pack_rippleNormal(normal: vec3f, layers: PackWaterLayers) -> vec3f {
+    if (normal.y < 0.5) {
+        return normal;
+    }
+    let gusts = 0.65 + 0.7 * layers.rough;
+    let tilt = (layers.waves.yz * packWaveTilt + layers.chop.yz * packChopTilt)
+        * gusts + layers.drift.yz * packDriftTilt;
+    return normalize(vec3f(tilt.x, 1.0, tilt.y));
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5 && bloxdLit()) {
+        let world = bloxdWorldPosition(l.position).xz;
+        let time = bloxdSeconds() % 3600.0;
+        var layers = pack_layers(world, time);
+        layers.waves = pack_waveSum(world, time, vec2f(layers.rough * 0.3));
+        let rippled = pack_rippleNormal(n, layers);
+        // A cheap use of the tilted normal: shade by how much it faces up.
+        out.colour *= 0.82 + 0.36 * rippled.y;
+    }
+    return out;
+}
+```
+
+**Réglage.** Les trois poids d'inclinaison sont le réglage de look *entier* : `packWaveTilt` 0.03–0.10 se lit de calme à brise ; au-delà de 0.15, les reflets (W7) se brisent en bruit. La plage des rafales `0.65 + 0.7·rough` va de 0.65 (calme) à 1.35 (animé).
+
+**Défaillances et remèdes.** Direction des vagues et traînée de reflet désalignées : vous avez déformé le domaine mais pas les reflets, ou changé `packWindAngle` à un seul endroit — le vent doit être la même constante partout. Un « static » scintillant qui ne suit pas l'eau : vous avez bâti la normale à partir de *valeurs* (par différences) au lieu des pentes — revenez au gradient analytique de W1.
+
+### W5. Anneaux qui se propagent
+
+**Effet obtenu.** Des rides concentriques qui s'étendent depuis quelques sources qui errent elles-mêmes — des gouttes de pluie, ou des poissons, sans les poissons.
+
+**Principe mathématique.** Un anneau, c'est `sin(radius·3.5 − time·4.2) · exp(−radius·0.35)` : une sinusoïde voyageant vers l'extérieur, amortie par la distance. Chaque source siège à `world + lean·9`, où `lean` est — encore — la *pente* d'un bruit lent, donc le point d'émission dérive. La contribution de l'anneau à la surface est radiale : la pente le long du rayon `normalize(world − source)` multipliée par la dérivée de l'anneau ; la somme sur trois sources s'ajoute à la normale des rides (W4) dans le hook light.
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+
+const packRingStrength = 0.35;   // overall ring amplitude
+const packWindStrength = 0.66;   // scales rings with the wind
+
+// The slope the rings add to the surface, from three wandering sources.
+fn pack_rings(world: vec2f, time: f32) -> vec2f {
+    let height = packRingStrength * 0.04
+        * (0.6 + 0.4 * packWindStrength);
+    var slope = vec2f(0.0);
+    for (var i = 0; i < 3; i++) {
+        let seed = f32(i) * 17.3;
+        let offset = vec2f(time * 0.02 + seed, seed * 0.3);
+        let lean = pack_valueNoiseSlope(world * 0.08 + offset).yz;
+        let source = world + lean * 9.0;
+        let away = world - source;
+        let radius = length(away);
+        let ring = sin(radius * 3.5 - time * 4.2 + seed)
+            * exp(-radius * 0.35);
+        if (radius > 0.001) {
+            slope += normalize(away) * (ring * height * 3.5);
+        }
+    }
+    return slope;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5 && bloxdLit()) {
+        let world = bloxdWorldPosition(l.position).xz;
+        let time = bloxdSeconds() % 3600.0;
+        let ring = pack_rings(world, time);
+        let rippled = normalize(vec3f(n.x + ring.x, n.y, n.z + ring.y));
+        out.colour *= 0.82 + 0.36 * rippled.y;
+    }
+    return out;
+}
+```
+
+**Réglage.** `radius·3.5` est la longueur d'onde des anneaux en blocs (≈1.8) ; `time·4.2` la vitesse d'expansion (≈0.7 anneaux/s) ; `exp(−radius·0.35)` tue un anneau en ~10 blocs. La graine `f32(i)·17.3` décale les phases des trois sources.
+
+**Performance.** Une boucle de trois, une pente de bruit à l'intérieur : environ le coût du warping de W2. Coupez-le par distance s'il le faut.
+
+### W6. Un ciel privé pour que l'eau se miroite
+
+**Effet obtenu.** Une couleur de reflet calculée à partir de trois constantes et du soleil — zénith en haut, horizon en bas, nuit après le coucher, une bande chaude au couchant et une lueur autour du soleil — bien moins cher qu'appeler `bloxdSky()` par fragment, et réglable indépendamment du ciel du jeu.
+
+**Principe mathématique.** La hauteur du rayon réfléchi `direction.y` (bornée 0–1, puis `pow ·0.6` pour élargir la bande d'horizon) mélange horizon et zénith. La part de couchant vient de l'élévation du soleil — `golden(height)` culmine juste au-dessus de l'horizon — et une lueur à deux termes (`pow(d, 8)·0.45 + pow(d, 64)·0.6`) approche la large auréole plus le cœur brillant autour de `dot(direction, sun)`.
+
+```wgsl
+const packSkyZenith = vec3f(0.24, 0.47, 0.88);
+const packSkyHorizon = vec3f(0.77, 0.81, 0.97);
+const packNightSky = vec3f(0.12, 0.1, 0.2);
+const packSunTint = vec3f(1.0, 0.88, 0.68);    // sun high
+const packSunsetTint = vec3f(1.0, 0.5, 0.22);  // sun at the horizon
+
+fn pack_hasSun(sun: vec3f) -> bool {
+    return dot(sun, sun) > 0.25;
+}
+// Most golden just above the horizon.
+fn pack_golden(height: f32) -> f32 {
+    let rising = smoothstep(-0.14, 0.02, height);
+    return rising * (1.0 - smoothstep(0.04, 0.45, height)) * 1.2;
+}
+fn pack_sunColour(height: f32) -> vec3f {
+    return mix(packSunTint, packSunsetTint, pack_golden(height));
+}
+// 1 in full daylight, 0 at night; worlds without a sun count as day.
+fn pack_dayBySun(sun: vec3f) -> f32 {
+    if (!pack_hasSun(sun)) {
+        return 1.0;
+    }
+    return smoothstep(-0.08, 0.18, sun.y);
+}
+
+// The sky colour a reflected ray sees. `day` is pack_dayBySun(sun).
+fn pack_skyColour(direction: vec3f, sun: vec3f, day: f32) -> vec3f {
+    let zenith = mix(packNightSky, packSkyZenith, day);
+    var sunset = 0.0;
+    if (pack_hasSun(sun)) {
+        sunset = pack_golden(sun.y) * 0.6;
+    }
+    let horizon = mix(mix(packNightSky, packSkyHorizon, day),
+        packSunsetTint, sunset);
+    let up = pow(clamp(direction.y, 0.0, 1.0), 0.6);
+    var colour = mix(horizon, zenith, up);
+    if (pack_hasSun(sun)) {
+        let toSun = max(dot(direction, sun), 0.0);
+        let glow = pow(toSun, 8.0) * 0.45 + pow(toSun, 64.0) * 0.6;
+        colour = colour + pack_sunColour(sun.y) * (glow * day);
+    }
+    return colour;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y >= 0.5) {
+        let toEye = normalize(bloxdEyePosition() - l.position);
+        let mirrored = reflect(-toEye, n);
+        let sun = bloxdSunDirection();
+        let day = pack_dayBySun(sun);
+        // Fresnel (Schlick): water mirrors more at grazing angles.
+        let cosTheta = clamp(abs(dot(n, toEye)), 0.0, 1.0);
+        let fresnel = 0.02 + 0.98 * pow(1.0 - cosTheta, 5.0);
+        let sky = pack_skyColour(mirrored, sun, day)
+            * mix(0.2, 1.0, l.skyLight);
+        out.colour = mix(out.colour, sky, clamp(fresnel * 0.6, 0.0, 1.0));
+    }
+    return out;
+}
+```
+
+**Quand préférer `bloxdSky()`.** La vraie fonction suit le ciel réel du jeu (y compris le repeint qu'en fait un autre pack) ; le ciel privé ci-dessus est moins cher, stable, et laisse l'humeur de l'eau différer de celle du ciel. Les deux sont des reflets de *couleur* — aucun ne peut refléter le terrain, les joueurs ou les nuages ; il n'y a pas de couleur de scène à échantillonner. Répétez-le avec nous : **pas de SSR**.
+
+**Réglage.** Les trois constantes de ciel sont celles du pack de référence, pas celles du jeu — accordez-les à vos recettes de ciel ([Recettes de ciel, soleil et lune](recipes/sky.md)) ou décalez-les délibérément (une eau plus froide sous un ciel chaud se lit comme « profonde »). Le `pow(direction.y, 0.6)` élargit la bande d'horizon ; 0.45–0.8.
+
+### W7. Reflets du soleil et de la lune
+
+**Effet obtenu.** La traînée brillante où le soleil (ou, la nuit, la lune) se reflète sur la surface ridée : un **lobe serré** sur les normales inclinées et un **lobe doux** autour — plus la passation jour/nuit, la teinte et un plafond de hauteur pour que le reflet garde sa couleur quand le soleil monte.
+
+**Principe mathématique.** Du specular par demi-vecteur sur la normale *ridée* : `facing = dot(rippled, normalize(toEye + toLight))`, puis `pow(facing, 400)·8` (serré) + `pow(facing, 48)·0.2` (doux). La lune est exactement à l'opposé du soleil (`-sun` — le moteur la place là), et son reflet en est une fraction (`MOON_GLINT`) dans sa propre couleur. La référence plafonne la hauteur d'évaluation de la *teinte* à `GLINT_SUN_HEIGHT` pour que les soleils bas dorissent sans que toute la traînée vire à l'orange à midi ; la lumière de reflet au-delà de 1 est mélangée vers le blanc, pas graduée en or.
+
+```wgsl
+const packSkyZenith = vec3f(0.24, 0.47, 0.88);
+const packSunTint = vec3f(1.0, 0.88, 0.68);    // sun high
+const packSunsetTint = vec3f(1.0, 0.5, 0.22);  // sun at the horizon
+
+fn pack_hasSun(sun: vec3f) -> bool {
+    return dot(sun, sun) > 0.25;
+}
+fn pack_golden(height: f32) -> f32 {
+    let rising = smoothstep(-0.14, 0.02, height);
+    return rising * (1.0 - smoothstep(0.04, 0.45, height)) * 1.2;
+}
+fn pack_sunColour(height: f32) -> vec3f {
+    return mix(packSunTint, packSunsetTint, pack_golden(height));
+}
+// 1 in full daylight, 0 at night; worlds without a sun count as day.
+fn pack_dayBySun(sun: vec3f) -> f32 {
+    if (!pack_hasSun(sun)) {
+        return 1.0;
+    }
+    return smoothstep(-0.08, 0.18, sun.y);
+}
+
+const packSunGlint = 0.5;             // sharp+soft lobe strength
+const packGlintSunHeight = 0.16;      // sun tint caps here
+const packMoonGlint = 0.5;            // moon glint share of the sun's
+const packMoonGlintColour = vec3f(0.65, 0.78, 1.0);
+
+// The glint from a light the view mirrors towards: sharp on the rippled
+// surface, a soft one around it.
+fn pack_glintsTowards(mirrored: vec3f, toLight: vec3f) -> f32 {
+    let along = max(dot(mirrored, toLight), 0.0);
+    let sharp = pow(along, 400.0) * 8.0 * packSunGlint;
+    return sharp + pow(along, 48.0) * 0.2 * packSunGlint;
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    let top = n.y >= 0.5;
+    if (!top || !bloxdLit()) {
+        return out;
+    }
+    // A placeholder ripple normal (swap in W4's in the full system).
+    let rippled = n;
+    let toEye = normalize(bloxdEyePosition() - l.position);
+    let mirrored = reflect(-toEye, rippled);
+    let sun = bloxdSunDirection();
+    if (!pack_hasSun(sun)) {
+        return out;
+    }
+    let day = pack_dayBySun(sun);
+    let reaching = l.skyLight;   // and sunlit, with real shadows (W12)
+    let moonward = dot(mirrored, sun) < 0.0;
+    let toLight = select(sun, -sun, moonward);
+    let glint = pack_glintsTowards(mirrored, toLight);
+    let sunTint = pack_sunColour(min(sun.y, packGlintSunHeight));
+    let byDay = sunTint * (glint * day * reaching);
+    let byNight = packMoonGlintColour
+        * (glint * packMoonGlint * (1.0 - day) * reaching);
+    out.colour = out.colour + select(byDay, byNight, moonward);
+    // Light well past 1 turns white, not graded gold.
+    let brightest = max(out.colour.r, max(out.colour.g, out.colour.b));
+    out.colour = mix(out.colour, vec3f(brightest),
+        clamp(brightest - 1.0, 0.0, 1.0));
+    return out;
+}
+```
+
+**Réglage.** L'exposant 400 ≈ un soleil de quelques degrés sur une eau doucement inclinée ; abaissez-le (240–300) avec une inclinaison de vagues plus forte, sinon la traînée se brise. Le gain serré `·8` est ce qui en fait un *reflet* plutôt qu'une lueur — accouplez-le au lobe doux `0.2`. `packMoonGlint` 0.3–0.8.
+
+**Défaillances et remèdes.** Le reflet survit à pleine force dans les grottes/la nuit : vous avez sauté `reaching` (lumière de ciel × ombre). L'étang entier s'allume à midi : le lobe `pow(along, 48)` est trop large — baissez son gain à 0.1. Traînée dorée à midi : vous avez passé `sun.y` sans plafond dans `pack_sunColour`.
+
+### W8. Scintillements et reflets sur texels fixes
+
+**Effet obtenu.** Le chemin scintillant d'un soleil bas sur l'eau : seule **une part fixe des texels** s'allume (choisie par un hash stable dans le monde, donc elle ne rampe pas quand la caméra bouge), le reste du chemin du soleil reste de l'eau — plus des paillettes à courte portée depuis des crêtes de bruit qui dérivent.
+
+**Principe mathématique.** Trois idées s'empilent. (1) **L'identité de texel** : la grille de texels d'une face compte 8 texels par bloc (`BLOCK_TEXELS`) ; `floor(position·8 − normal·0.5)` est le texel *juste à l'intérieur de la face* — le `−normal·0.5` évite les bascules de bord entre les hashs de deux texels — et ajouter `renderOffset·8` le rend stable dans le monde. (2) **Un hash 3D** (PCG3D, voir [Boîte à outils mathématiques](recipes/math.md)) transforme la coordonnée du texel en valeurs aléatoires ; `step(1 − share, random)` choisit les gagnants épars. (3) **Le demi-vecteur sur la normale ridée** décide si un texel gagnant fait face à la lumière ; évaluer au **centre du texel** fait s'allumer ou s'éteindre le texel entier d'un seul tenant, ce qui se lit comme des « texels qui reflètent » au lieu d'un chatoiement.
+
+Le centre du texel lui-même est la position alignée, reprojetée sur le plan de la face : `centre − normal·dot(centre − position, normal)`.
+
+```wgsl
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+// PCG3D (Jarzynski & Olano, "Hash Functions for GPU Rendering"):
+// three random values per whole-number cell.
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hasSun(sun: vec3f) -> bool { return dot(sun, sun) > 0.25; }
+
+const packTexelGlints = 0.24;       // lit-texel brightness
+const packTexelGlintShare = 0.3;    // share of texels that can light up
+const packTexelGlintFocus = 450.0;  // lower is wider
+const packGlintSunHeight = 0.16;
+
+// Glitter: two drifting noise layers whose rare highest peaks light up,
+// twinkling in place. Close-range garnish for the glint.
+fn pack_sparkle(world: vec2f, time: f32) -> f32 {
+    let x = world.x;
+    let z = world.y;
+    let turned = vec2f(x * 0.8 - z * 0.6, x * 0.6 + z * 0.8);
+    let a = pack_valueNoise(turned * 3.75 + vec2f(time * 1.6, -time * 1.0));
+    let b = pack_valueNoise(world * 6.875 + vec2f(-time * 1.2, time * 1.8) + 31.0);
+    return smoothstep(0.70, 0.88, a * 0.55 + b * 0.45);
+}
+
+// x = the glint (sparse texels), y = a wide sheen that ignores the ripples.
+fn pack_texelGlint(rippled: vec3f, normal: vec3f, toEye: vec3f, texel: vec3i)
+    -> vec2f {
+    let sun = bloxdSunDirection();
+    if (!pack_hasSun(sun)) {
+        return vec2f(0.0);
+    }
+    let moon = sun.y < 0.0;
+    let halfway = toEye + select(sun, -sun, moon);
+    let invLength = 1.0 / max(length(halfway), 1e-4);
+    let facing = saturate(dot(rippled, halfway) * invLength);
+    let random = pack_hashCell(texel + vec3i(5, 0, 37)).x;
+    let sparse = step(1.0 - packTexelGlintShare, random);
+    let sunUp = smoothstep(0.0, 0.25, min(sun.y, packGlintSunHeight));
+    let up = select(sunUp, smoothstep(0.0, 0.25, -sun.y) * 0.5, moon);
+    let glint = pow(facing, packTexelGlintFocus) * sparse;
+    let sheen = pow(saturate(dot(normal, halfway) * invLength), 28.0);
+    return vec2f(glint, sheen) * up;
+}
+
+const packBlockTexels = 8.0;   // texels along a block's texture
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    let n = normalize(l.normal);
+    if (n.y < 0.5 || !bloxdLit()) {
+        return out;
+    }
+    // The texel just inside the face, in world texel coordinates.
+    let inside = floor(l.position * packBlockTexels - n * 0.5);
+    let texel = vec3i(inside) + bloxdRenderOffset() * i32(packBlockTexels);
+    // (Swap in W4's rippled normal in the full system.)
+    let toEye = normalize(bloxdEyePosition() - l.position);
+    let g = pack_texelGlint(n, n, toEye, texel);
+    let open = smoothstep(0.45, 0.98, l.skyLight);
+    out.colour += vec3f(1.0, 0.92, 1.0) * (g.x * packTexelGlints) * open;
+    return out;
+}
+```
+
+**Réglage.** `packTexelGlintShare` 0.15–0.5 : sous 0.15 le chemin s'assombrit, au-dessus de 0.5 il devient une tache. `packTexelGlintFocus` 300–700 suit inversement l'inclinaison des vagues. Le décalage `+31.0` du second bruit de scintillement découple les hashs des deux couches ; la rotation (`turned`) les empêche de s'aligner.
+
+**Défaillances et remèdes.** Les reflets rampent ou s'échangent quand la caméra bouge : vous avez hashé des coordonnées de texel *de rendu* sans ajouter `bloxdRenderOffset()·8`. Les reflets chatoîent par pixel à l'intérieur d'un texel : vous avez évalué `facing` à la position du fragment au lieu du centre du texel. Des scintillements partout à midi : c'est le seuil `smoothstep(0.70, 0.88, …)` qui fait le travail — montez-le.
+
+### W9. Lueur de crête, moutons et écume de dérive
+
+**Effet obtenu.** Trois couches de « l'eau elle-même est blanche ici » : la lumière du soleil *à travers* les crêtes (une lueur sarcelle), des moutons sur les hautes crêtes rugueuses, et de pâles taches d'écume de dérive — le tout piloté par les couches de W3, donc posé exactement là où sont les vagues.
+
+**Principe mathématique.** Chacune est un `smoothstep` sur un mélange pondéré de valeurs de couches. La lueur de crête ne dépend que de la hauteur de houle. Les moutons mélangent houle + clapot + rugueux (`0.62 / 0.48 / 0.22`) — la hauteur des moutons exige de *l'énergie de plusieurs couches*, voilà pourquoi ils viennent par taches — plus un terme d'éclaboussure plus vif et éphémère. L'écume de dérive mélange dérive + clapot + |houle| et est mise à l'échelle par la force du vent ; toutes sont filtrées par la lumière du ciel, donc aucune ne survit intacte en intérieur ou la nuit (elles y mélangent la luminosité du jour via `mix(0.4, 1.05, day)`).
+
+```wgsl
+const packWhitecapStrength = 0.08;
+const packCrestGlowStrength = 0.5;
+const packDriftFoamStrength = 0.32;
+const packWindStrength = 0.66;
+
+// layers: the W3 struct. swell = layers.waves.x, chop = layers.chop.x, rough =
+// layers.rough, drift = layers.drift.x. Returns foam to mix over the colour.
+fn pack_foamLayers(layers: vec4f, day: f32, skyLight: f32) -> vec3f {
+    let swell = layers.x;
+    let chop = layers.y;
+    let rough = layers.z;
+    let drift = layers.w;
+
+    // Sunlight shining through the tops of the waves.
+    let crest = smoothstep(0.15, 0.95, swell);
+    var shaded = vec3f(0.04, 0.30, 0.32)
+        * (crest * packCrestGlowStrength * 0.35 * day * skyLight);
+
+    // Whitecaps on tall crests, gathered where ripples are roughest,
+    // and bright splashes.
+    let gusts = 0.55 + 0.55 * rough;
+    let caps = smoothstep(0.72, 0.96,
+        swell * 0.62 + chop * 0.48 + rough * 0.22);
+    let splash = smoothstep(0.88, 0.99, swell * 0.5 + chop * 0.7) * gusts;
+    let foam = vec3f(0.60, 0.95, 1.0) * mix(0.40, 1.05, day);
+    shaded = mix(shaded, foam, caps * packWhitecapStrength * skyLight);
+    shaded = shaded + foam * (splash * 0.45 * packWhitecapStrength * skyLight);
+
+    // Drift foam: pale blotches from the drift layer, with the chop's grain.
+    let gathered = drift * 0.5 + chop * 0.35 + abs(swell) * 0.4;
+    let driftFoam = smoothstep(0.55, 0.9, gathered) * packWindStrength;
+    let pale = vec3f(0.62, 0.80, 1.0) * mix(0.5, 1.05, day);
+    return mix(shaded, pale,
+        driftFoam * packDriftFoamStrength * skyLight * 0.7);
+}
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(s, l);
+    if (normalize(l.normal).y >= 0.5 && bloxdLit()) {
+        // Stand-in layer values; feed W3's pack_layers here.
+        let layers = vec4f(0.0);
+        let sun = bloxdSunDirection();
+        let day = select(1.0, smoothstep(-0.08, 0.18, sun.y),
+            dot(sun, sun) > 0.25);
+        out.colour += pack_foamLayers(layers, day, l.skyLight);
+    }
+    return out;
+}
+```
+
+**Réglage.** `packWhitecapStrength` 0.08 est délibérément subtil — 0.2 se lit comme une tempête ; accouplez-le à un `packWindStrength` élevé. Le `vec3f(0.04, 0.30, 0.32)` de la lueur de crête est sarcelle *parce qu'il* imite la lumière à travers la masse d'eau ; une teinte blanche se lit comme de l'écume.
+
+**Défaillances et remèdes.** Lac entier uniformément écumeux : le seuil des moutons est tombé sous la plage de votre mélange de couches — recentrez `smoothstep(0.72, 0.96, …)` sur ce que `swell·0.62 + chop·0.48 + rough·0.22` atteint réellement (affichez-le une fois dans la couleur). De l'écume en intérieur : la porte `skyLight` manque.
+
+### W10. Profondeur : absorption, opacité et plancher strict
+
+**Effet obtenu.** Une eau qui s'assombrit et devient opaque au-dessus de son vrai fond : les hauts-fonds restent vert-cyan, les creux profonds virent au bleu — avec la lecture de profondeur en liquides seuls. Là où `BLOXD_SCENE_DEPTH` est absent (les variantes de type terrain ne l'ont jamais), une profondeur supposée constante garde le même chemin de code.
+
+**Principe mathématique.** Absorption de Beer–Lambert `1 − exp(−thickness·k)` : la part de teinte « profonde » croît avec la quantité d'eau que l'œil traverse. L'épaisseur vient de `bloxdOpaqueBehind()` : pour une face du dessus, la chute jusqu'au fond (`position.y − behind.position.y`) ; pour une face latérale, la distance restante le long du rayon de l'œil (`behind.distance − distance(eye, position)`) ; un échec (`behind.hit == false`, le ciel derrière) retombe sur une grande constante. L'ombrage de coins propre au jeu (son AO de sommets sur l'eau) survit en divisant la couleur d'eau par défaut : `surface.colour / DEFAULT_WATER` laisse un pur terme d'ombrage à multiplier avec vos teintes. L'opacité croît avec la profondeur (entre deux alphas) et — délibérément *pas* au fresnel — uniformément vers les angles rasants, et les jeux stricts ne reçoivent jamais une eau plus transparente que l'alpha du moteur.
+
+```wgsl
+const packDefaultWater = vec3f(0.5, 0.5, 0.8); // the game's water colour
+const packShallowTint = vec3f(0.2, 0.7, 0.72);
+const packDeepTint = vec3f(0.07, 0.2, 0.58);
+const packDeepening = 0.2;       // per block: 18% deep at 1 block
+const packShallowAlpha = 0.45;   // opacity head-on, shallow
+const packDeepAlpha = 0.82;      // and deep
+const packAlphaFade = 0.6;       // one to the other per block
+const packGrazingAlpha = 0.5;    // grazing: this far towards opaque
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    if (s.flags.emissive) {
+        return out;   // lava and other glowing liquids: leave them alone
+    }
+    let normal = normalize(s.normal);
+    let top = normal.y >= 0.5;
+    let eye = bloxdEyePosition();
+
+    // How much water the eye looks through.
+    #ifdef BLOXD_SCENE_DEPTH
+    let behind = bloxdOpaqueBehind();
+    let through = behind.distance - length(eye - s.position);
+    let depth = select(through, s.position.y - behind.position.y, top);
+    let thickness = select(64.0, max(depth, 0.0), behind.hit);
+    #else
+    const packAssumedDepth = 3.0;   // blocks, everywhere
+    let thickness = packAssumedDepth;
+    #endif
+
+    // Deeper water is bluer; keep the game's corner shading.
+    let deep = 1.0 - exp(-thickness * packDeepening);
+    let corner = s.colour / packDefaultWater;
+    out.colour = mix(packShallowTint, packDeepTint, deep) * corner;
+
+    // More opaque when deeper, and evenly towards grazing (not by fresnel).
+    #ifdef BLOXD_ALPHA
+    let toEye = normalize(eye - s.position);
+    let grazing = 1.0 - saturate(abs(dot(normal, toEye)));
+    var alpha = mix(packShallowAlpha, packDeepAlpha,
+        1.0 - exp(-thickness * packAlphaFade));
+    alpha = mix(alpha, 1.0, grazing * packGrazingAlpha);
+    #ifdef BLOXD_STRICT
+    // Strict games: never easier to see through than the game's water.
+    alpha = max(alpha, s.alpha);
+    #endif
+    out.alpha = clamp(alpha, 0.0, 1.0);
+    #endif
+    return out;
+}
+```
+
+**Contraintes.** `bloxdOpaqueBehind()` n'est appelable que depuis les hooks surface/light, et seulement là où `BLOXD_SCENE_DEPTH` est défini — toujours les variantes liquides, jamais le terrain. Il n'existe pas d'autre tampon de profondeur : pas d'ombres douces terrain-sur-terrain issues de lui, pas de profondeur de champ.
+
+**Réglage.** `packDeepening` 0.15–0.35 (0.2 ≈ 63 % de profondeur à 5 blocs). Les deux alphas doivent encadrer celui du jeu, sinon le plancher strict fait de l'un d'eux un mensonge ; vérifiez `s.alpha` en jeu. `packGrazingAlpha` existe parce qu'une opacité pilotée par le fresnel transforme l'eau lointaine en miroir — un terme rasant uniforme se lit davantage comme de l'eau.
+
+**Défaillances et remèdes.** Eau noire au-dessus de son fond : vous avez utilisé `through` (une distance) là où une face du dessus voulait la chute verticale — gardez le `select`. Les rives sans écume rendent bien, mais les rives *sous* des surplombs flashent en profondeur : là, `behind.position` est le dessous du surplomb ; le fondu de profondeur de W11 s'en occupe.
+
+### W11. Écume de rivage
+
+**Effet obtenu.** Une bande de bulles qui épouse la rive de l'eau — suivant *la forme du rivage*, avançant et reculant, chaque texel avec son propre grain et son cycle de bulles — sans aucune information sur le rivage hormis `bloxdOpaqueBehind()`.
+
+**Principe mathématique.** Le rayon de l'œil à travers un texel d'eau frappe la surface opaque derrière : le **côté** d'un bloc (à un x ou z entier), le **dessus** d'une berge (y entier, juste sous l'eau), ou un fond. Les classer (écarts à l'entier `abs(behind − round(behind)) < 0.05`, la normale de la face derrière départageant) dit où est le plan du rivage ; la distance du texel à ce plan, **raccourcie le long du rayon de vue** (`gap = reach · max(along/across, 1)`), est la distance de rivage que l'œil voit réellement. Une bande de `smoothstep` sur cet écart, c'est l'écume ; elle s'estompe là où le rayon devrait passer *sous* la berge (terme `deepest`), clapote avec un sinus dont la phase avance le long du rivage, et chaque texel brouille sa portée par un hash fixe (`grain`) plus un lent sinus de bulles. La hauteur des vagues pousse le bord, si bien que l'écume respire avec la houle.
+
+```wgsl
+// (pack_hashCell as in W8; pack_valueNoiseSlope's family not needed here)
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+// 0-1 through a cycle that runs a whole number of times an hour, so the
+// timer's hourly wrap never jumps (bloxdSeconds() wraps at 3600 s).
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packBlockTexels = 8.0;
+const packFoamWidth = 0.7;        // blocks out from the shore
+const packFoamSolid = 0.45;       // solid this share, then fading
+const packFoamGrain = 0.3;        // each texel's reach varies by
+const packFoamBubble = 0.08;      // and swings by, each 7.5-15 s
+const packFoamLap = 0.15;         // share of width it laps by
+const packFoamLapSeconds = 7.0;   // every this many seconds
+const packShoreDepth = 0.8;       // bank depth where foam is gone
+
+// Foam on a top texel, by how far its centre is from the shore its eye ray
+// meets under water. Models never sit on whole blocks, so get none.
+fn pack_shoreFoam(centre: vec3f, behind: vec3f, behindNormal: vec3f,
+    waveHeight: f32, texel: vec3i) -> f32 {
+    let view = normalize(centre - bloxdEyePosition());
+    if (view.y >= 0.0) {
+        return 0.0;
+    }
+
+    // What's behind is a side at a whole x or z, or the bank's top at a
+    // whole y; its facing, unreliable at edges, only breaks ties.
+    let below = centre.y - behind.y;
+    let off = abs(behind - round(behind));
+    let facing = abs(behindNormal);
+    let sideX = off.x < 0.05;
+    let sideZ = off.z < 0.05;
+    let level = off.y < 0.05;
+    let bank = level && below < 0.3;
+    let side = (sideX || sideZ) && (!level || max(facing.x, facing.z) > 0.9);
+    if (!bank && !side) {
+        return 0.0;
+    }
+
+    // The side's plane; for the bank's top, its edge's: the nearer of the
+    // whole x and z.
+    let alongX = select(sideX && (!sideZ || facing.x >= facing.z),
+        off.x <= off.z, bank);
+    let reach = select(abs(centre.z - round(behind.z)),
+        abs(centre.x - round(behind.x)), alongX);
+    let across = max(select(abs(view.z), abs(view.x), alongX), 1e-4);
+    let along = select(abs(view.x), abs(view.z), alongX);
+    let gap = reach * max(along / across, 1.0);
+
+    // Fades by how deep the ray from the texel's far side meets the side,
+    // gone by packShoreDepth, so no ray reaches under the bank to the floor.
+    let deepest = (reach + 0.5 / packBlockTexels) * -view.y / across;
+    let shown = saturate(1.0 - deepest / packShoreDepth);
+
+    // The band laps in and out, a little later further along the shore, and
+    // each texel's reach has a fixed grain and bubbles on their own cycles.
+    let random = pack_hashCell(texel + vec3i(0, 77, 0));
+    let world = (vec3f(texel) + 0.5) / packBlockTexels;
+    let lapCycle = pack_hourCycle(3600.0 / packFoamLapSeconds, 0.0);
+    let lap = 1.0
+        + packFoamLap * sin(bloxdTau * lapCycle + (world.x + world.z) * 0.6);
+    let band = packFoamWidth * lap;
+    let bubbleCycle = pack_hourCycle(240.0 + random.y * 240.0, random.z);
+    let bubble = sin(bloxdTau * bubbleCycle);
+    let edge = gap + (random.x - 0.5) * packFoamGrain + bubble * packFoamBubble
+        - waveHeight * 0.05;
+    return (1.0 - smoothstep(band * packFoamSolid, band, edge)) * shown;
+}
+
+// Wiring it in (surface hook; the light hook mixes FOAM_COLOUR by water.foam).
+const packFoamOpacity = 0.9;
+const packFoamColour = vec3f(0.93, 0.97, 1.0);
+var<private> packFoam: f32 = 0.0;
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    #ifdef BLOXD_SCENE_DEPTH
+    if (!s.flags.emissive && normalize(s.normal).y >= 0.5) {
+        let behind = bloxdOpaqueBehind();
+        if (behind.hit) {
+            // The facing of what's behind, from its slope across the screen.
+            // Sign-independent: only abs() is ever used (see the note below).
+            let across = cross(dpdx(behind.position), dpdy(behind.position));
+            let behindNormal = across / max(length(across), 1e-12);
+            let normal = normalize(s.normal);
+            let centre = s.position;   // (the texel centre: see W8)
+            let inside = floor(s.position * packBlockTexels - normal * 0.5);
+            let texel = vec3i(inside)
+                + bloxdRenderOffset() * i32(packBlockTexels);
+            packFoam = pack_shoreFoam(centre, behind.position, behindNormal,
+                0.0, texel);
+            #ifdef BLOXD_ALPHA
+            out.alpha = clamp(max(out.alpha,
+                packFoam * packFoamOpacity), 0.0, 1.0);
+            #endif
+        }
+    }
+    #endif
+    return out;
+}
+```
+
+**La mise en garde sur la normale par dérivées.** `cross(dpdx(p), dpdy(p))` reconstruit la normale de la face derrière — mais l'analyseur du moteur **inverse `dpdy`** (le y écran pointe vers le bas), donc le produit vectoriel peut pointer dans la face au lieu d'en sortir. Le pack de référence n'en utilise jamais que la valeur *absolue* (départage dans la classification). Si vous avez besoin d'une orientation signée, retournez-la avec `select(n, -n, dot(n, vec3f(0.0, 1.0, 0.0)) < 0.0)` sur une géométrie connue pour être vers le haut — ou ne le faites pas : `abs()` a bien servi la référence. Calculez-la aussi **avant tout `return` anticipé**, y compris celui des émissifs : les dérivées lisent les valeurs des pixels voisins, et une invocation helper qui rend la main avant d'avoir calculé `behind` laisse la dérivée partagée du quad en déchet.
+
+**Pourquoi `hourCycle` ?** `bloxdSeconds()` s'enroule à 3600. Un sinus de ressac indexé sur les secondes brutes saute une fois par heure ; l'indexer sur `fract(hour · floor(cyclesPerHour))` fait tourner *exactement* un nombre entier de cycles par heure, donc l'enroulement est invisible. (Motif et alternatives : [Boîte à outils mathématiques](recipes/math.md).)
+
+**Réglage.** `packFoamWidth` 0.4–1.5 blocs ; `packFoamSolid` 0.3–0.6 façonne le bord (cœur plein, fondu rapide). `packFoamGrain` 0.3 signifie que la portée d'un texel varie de ±0.15 bloc — augmentez pour des rives caillouteuses. Un `packShoreDepth` plus petit (0.5) décolle l'écume des berges raides.
+
+**Défaillances et remèdes.** L'écume suit la *caméra* au lieu du rivage : vous avez utilisé des positions de rendu pour `centre` mais des texels monde pour le hash — mélangez les repères et le rivage chancelle ; soyez cohérent (positions de rendu pour la géométrie, texels monde pour les hashs, c'est le mélange qui marche). Écume sous les bateaux/joueurs : ce sont des modèles — `behind` est le terrain derrière eux, donc l'écume transparaît ; acceptable. Écume annelant les îles à largeur uniforme : c'est le but — la *bande* est uniforme, pas son grain ; montez `packFoamGrain`/`packFoamBubble`.
+
+### W12. Le passage de relais surface → light
+
+**Effet obtenu.** Toute l'analyse du hook surface — couches, normale ridée, épaisseur, écume, reflets — livrée au hook light, qui tourne après lui **dans le même fragment**, sans rien recalculer.
+
+**Principe mathématique.** Les deux hooks sont greffés dans le même fragment shader : le hook surface au milieu (avant le mélange de brouillard), le hook light à la fin ([Intérieurs de l'invocation des hooks](internals/hook-invocation.md)). Une `var<private>` à portée de module (initialisée à zéro en WGSL), écrite par le hook surface, est donc lisible par le hook light pour ce même fragment. Des champs conditionnels (`#ifdef`) dans la structure gardent compilables les variantes strict et fonctions-coupées.
+
+```wgsl
+// ---- helpers: hash + noise (W1), layers + normal (W3-W4) ----
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+// PCG3D, for the shore foam's per-texel random.
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packWindAngle = 45.0;
+const packFlowSpeed = 1.5;
+const packWaveSpeed = 0.65;
+const packChopFlow = 0.5;
+const packWaveTilt = 0.06;
+const packDriftTilt = 0.09;
+const packChopTilt = 0.018;
+const packFoamWidth = 0.7;
+const packFoamSolid = 0.45;
+const packFoamGrain = 0.3;
+const packFoamBubble = 0.08;
+const packFoamLap = 0.15;
+const packFoamLapSeconds = 7.0;
+const packShoreDepth = 0.8;
+
+struct PackWaterLayers {
+    waves: vec3f,
+    rough: f32,
+    drift: vec3f,
+    chop: vec3f,
+}
+fn pack_layers(world: vec2f, time: f32) -> PackWaterLayers {
+    let wind = vec2f(cos(radians(packWindAngle)), sin(radians(packWindAngle)));
+    let rough = pack_valueNoiseSlope(world * 0.07
+        + vec2f(time * 0.03, -time * 0.02));
+    let drift = pack_valueNoiseSlope(world * 0.55
+        + vec2f(time * 0.15, -time * 0.11));
+    let carried = world + wind * (packFlowSpeed * packChopFlow * time);
+    let chop = pack_valueNoiseSlope(carried * 2.4
+        + vec2f(time * 0.7, time * 0.45));
+    let t = time * packWaveSpeed;
+    let swirl = pack_valueNoiseSlope(world * 0.28 + vec2f(t * 0.035, t * 0.03)).yz;
+    let warped = world + vec2f(-swirl.y, swirl.x) * 0.84 + wind * (t * 0.035);
+    let flowing = warped + wind * (packFlowSpeed * time);
+    let phase = dot(flowing, wind) * 1.4 + t * 1.35;
+    let waves = vec3f(sin(phase) * 0.38, wind * (cos(phase) * 0.38 * 1.4));
+    return PackWaterLayers(waves, rough.x,
+        vec3f(drift.x, drift.yz * 0.55), vec3f(chop.x, chop.yz * 2.4));
+}
+fn pack_rippleNormal(normal: vec3f, layers: PackWaterLayers) -> vec3f {
+    if (normal.y < 0.5) {
+        return normal;
+    }
+    let gusts = 0.65 + 0.7 * layers.rough;
+    let tilt = (layers.waves.yz * packWaveTilt + layers.chop.yz * packChopTilt)
+        * gusts + layers.drift.yz * packDriftTilt;
+    return normalize(vec3f(tilt.x, 1.0, tilt.y));
+}
+// Shore foam (W11, abridged: full version above).
+fn pack_shoreFoam(centre: vec3f, behind: vec3f, behindNormal: vec3f,
+    waveHeight: f32, texel: vec3i) -> f32 {
+    let view = normalize(centre - bloxdEyePosition());
+    if (view.y >= 0.0) {
+        return 0.0;
+    }
+    let off = abs(behind - round(behind));
+    let facing = abs(behindNormal);
+    let sideX = off.x < 0.05;
+    let sideZ = off.z < 0.05;
+    let level = off.y < 0.05;
+    let bank = level && (centre.y - behind.y) < 0.3;
+    let side = (sideX || sideZ) && (!level || max(facing.x, facing.z) > 0.9);
+    if (!bank && !side) {
+        return 0.0;
+    }
+    let alongX = select(sideX && (!sideZ || facing.x >= facing.z),
+        off.x <= off.z, bank);
+    let reach = select(abs(centre.z - round(behind.z)),
+        abs(centre.x - round(behind.x)), alongX);
+    let across = max(select(abs(view.z), abs(view.x), alongX), 1e-4);
+    let along = select(abs(view.x), abs(view.z), alongX);
+    let gap = reach * max(along / across, 1.0);
+    let deepest = (reach + 0.5 / 8.0) * -view.y / across;
+    let shown = saturate(1.0 - deepest / packShoreDepth);
+    let random = pack_hashCell(texel + vec3i(0, 77, 0));
+    let lapCycle = pack_hourCycle(3600.0 / packFoamLapSeconds, 0.0);
+    let band = packFoamWidth
+        * (1.0 + packFoamLap * sin(bloxdTau * lapCycle));
+    let bubbleCycle = pack_hourCycle(240.0 + random.y * 240.0, random.z);
+    let edge = gap + (random.x - 0.5) * packFoamGrain
+        + sin(bloxdTau * bubbleCycle) * packFoamBubble - waveHeight * 0.05;
+    return (1.0 - smoothstep(band * packFoamSolid, band, edge)) * shown;
+}
+
+const packReflectivity = 0.6;
+
+// What the surface hook leaves the light hook.
+struct PackWaterSurface {
+    layers: PackWaterLayers,
+    centre: vec3f,    // of the fragment's texel
+    toEye: vec3f,     // from there
+    rippled: vec3f,   // the normal, tilted by the layers
+    thickness: f32,   // of the water the eye looks through
+    foam: f32,        // with BLOXD_SCENE_DEPTH, else 0
+    sheen: f32,
+}
+var<private> packWater: PackWaterSurface;
+
+const packBlockTexels = 8.0;
+
+// The centre of the texel a point on a face is in, on the face's plane.
+fn pack_texelCentre(position: vec3f, normal: vec3f) -> vec3f {
+    let texel = floor(position * packBlockTexels - normal * 0.5);
+    let centre = (texel + 0.5) / packBlockTexels;
+    return centre - normal * dot(centre - position, normal);
+}
+
+fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
+    var out = bloxdDefaultSurface(s);
+    #ifdef BLOXD_SCENE_DEPTH
+    // Before any return, as derivatives read neighbouring pixels: helper
+    // invocations must reach this line too (see the W11 caveat).
+    let behind = bloxdOpaqueBehind();
+    let across = cross(dpdx(behind.position), dpdy(behind.position));
+    let behindNormal = across / max(length(across), 1e-12);
+    #endif
+    if (s.flags.emissive) {
+        return out;
+    }
+    let normal = normalize(s.normal);
+    let top = normal.y >= 0.5;
+    let centre = pack_texelCentre(s.position, normal);
+    let world = centre + vec3f(bloxdRenderOffset());
+
+    var layers = PackWaterLayers(vec3f(0.0), 0.0, vec3f(0.0), vec3f(0.0));
+    if (top) {
+        layers = pack_layers(world.xz, bloxdSeconds() % 3600.0);
+    }
+    let eye = bloxdEyePosition();
+    #ifdef BLOXD_SCENE_DEPTH
+    let through = behind.distance - length(eye - s.position);
+    let depth = select(through, s.position.y - behind.position.y, top);
+    let thickness = select(64.0, max(depth, 0.0), behind.hit);
+    var foam = 0.0;
+    if (top && behind.hit) {
+        let inside = floor(s.position * packBlockTexels - normal * 0.5);
+        let texel = vec3i(inside)
+            + bloxdRenderOffset() * i32(packBlockTexels);
+        foam = pack_shoreFoam(centre, behind.position, behindNormal,
+            layers.waves.x, texel);
+    }
+    #else
+    let thickness = 3.0;
+    let foam = 0.0;
+    #endif
+    let toEye = normalize(eye - centre);
+    let rippled = pack_rippleNormal(normal, layers);
+    packWater = PackWaterSurface(layers, centre, toEye, rippled,
+        thickness, foam, 0.0);
+    out.colour = s.colour;
+    #ifdef BLOXD_ALPHA
+    out.alpha = mix(0.45, 0.82, 1.0 - exp(-thickness * 0.6));
+    #ifdef BLOXD_SCENE_DEPTH
+    out.alpha = clamp(max(out.alpha, foam * 0.9), 0.0, 1.0);
+    #endif
+    #endif
+    return out;
+}
+
+const packFoamColour = vec3f(0.93, 0.97, 1.0);
+
+fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
+    if (l.flags.emissive) {
+        // Glowing liquids (lava) light themselves: plain solid lighting.
+        return bloxdDefaultLight(s, l);
+    }
+    var out = bloxdDefaultLight(s, l);
+    // Almost fully fogged: the game's colour will do.
+    if (1.0 - l.fogAlpha < 0.02) {
+        return out;
+    }
+    // Only on faces seen from outside the water.
+    if (dot(normalize(l.normal), packWater.toEye) > 0.0) {
+        let n = packWater.rippled;
+        let mirrored = reflect(-packWater.toEye, n);
+        out.colour = out.colour * 0.9 + mirrored * 0.1 * packReflectivity;
+        #ifdef BLOXD_SCENE_DEPTH
+        out.colour = mix(out.colour, packFoamColour, packWater.foam);
+        #endif
+    }
+    return out;
+}
+```
+
+**Les règles du passage de relais.**
+- Le hook light tourne après le hook surface *pour le même fragment* — ne le supposez jamais d'un fragment ou d'un draw à l'autre.
+- Une `var<private>` démarre à zéro : un pack dont la variante est sans hook surface (ou qui rend la main avant d'écrire) lit quand même des zéros sains.
+- Écrivez la structure **avant** tout `return` anticipé, sinon les invocations helper des fragments suivants peuvent empoisonner les dérivées (la mise en garde de W11) et votre propre hook light lit des zéros périmés.
+- Champs conditionnels : enveloppez les champs en plus dans `#ifdef` exactement comme le font les structures du moteur ([Préprocesseur](api/preprocessor.md)).
+
+**Défaillances et remèdes.** Des valeurs de l'image précédente clignotent : vous avez écrit la globale dans une branche qui ne tourne pas pour chaque fragment — écrivez un défaut complet à chaque appel. Eau blanche vue de l'intérieur : le contrôle d'extérieur `dot(normal, toEye) > 0` est inversé pour votre convention de normales.
+
+### Tableau de réglage (valeurs de référence, pas des normes)
+
+Les constantes d'eau du pack de référence — chaque valeur est le *choix* de ce pack, listée avec sa plage fonctionnelle pour que vous puissiez la régler pour votre propre ciel et votre propre vent au lieu de l'hériter à l'aveugle :
+
+| Constante | Référence | Plage | Contrôle |
+|---|---|---|---|
+| `WAVE_SPEED` / `FLOW_SPEED` | 0.65 / 1.5 | 0.3–1.2 / 0.5–3 | vitesse d'animation / dérive sous le vent (blocs/s) |
+| `WAVE_TILT` / `DRIFT_TILT` / `CHOP_TILT` | 0.06 / 0.09 / 0.018 | 0.03–0.15 | inclinaison de la normale par couche |
+| `WIND_ANGLE` / `WIND_STRENGTH` | 45° / 0.66 | 0–360° / 0–1 | direction du vent / mise à l'échelle anneaux + écume |
+| `RING_STRENGTH` | 0.35 | 0–1 | amplitude des anneaux |
+| `REFLECTIVITY` | 0.6 | 0.3–0.9 | part du ciel miroité dans le mélange |
+| `SUN_GLINT` | 0.5 | 0.2–1.0 | lobes du reflet |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | texels épars qui reflètent / leur largeur |
+| `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | voir W10 | — | couleurs et vitesse d'absorption |
+| `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacité, profondeur et angle rasant |
+| `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | les couches de W9 |
+| `FOAM_WIDTH` / `FOAM_SOLID` / `FOAM_GRAIN` / `FOAM_BUBBLE` / `FOAM_LAP` | voir W11 | — | la bande de rivage |
+
+### Notes de performance
+
+- Le système complet ne coûte **aucune lecture de texture** : 4 hashs par pente de bruit × ~6 pentes + 6 sinus par fragment. Sur le conseil de la référence, exempt de mesure : livrez d'abord les houles et un reflet ; ajoutez des couches et re-mesurez ([Performance](guides/performance.md)).
+- Coupez par distance : le terme de scintillement de la référence s'estompe de 24→70 blocs (`near`) ; faites de même pour les anneaux et les reflets de texels.
+- La sortie anticipée sur `fogAlpha` dans le hook light saute tout l'ombrage quand le brouillard a déjà gagné — de l'eau d'horizon quasi gratuite.
+- Les interrupteurs `#ifdef` (`SPARKLES`, `RINGS`, …) sont des interrupteurs de rédaction pour *vous* : ils changent le pack que vous livrez, pas le coût à l'exécution d'un pack (chaque position d'interrupteur est un pack compilé différent).
+
+### Voir aussi
+
+- [Rendre l'eau d'aspect naturel](guides/water.md) — les bases fresnel/reflet sur lesquelles cette page bâtit
+- [Recettes de liquides](recipes/liquids.md) — des effets simples à l'échelle de l'étang
+- [Boîte à outils mathématiques](recipes/math.md) — les hashs, bruits et cycles utilisés ici
+- [Architecture d'un pack](guides/architecture.md) — le passage de relais surface→light en contexte
+- [Recettes de ciel, soleil et lune](recipes/sky.md) — le ciel que votre miroir privé imite
+
+
+---
+
+## Recettes de glace
+> API cible : 5 · État : Analyzed (techniques extraites du pack de référence « Ultra », `preset_ultra` ; chaque bloc de code passe un validateur WGSL dans les 8 variantes — pas encore vérifié sur appareil)
+
+Le moteur éclaire la glace comme n'importe quel bloc. Ce qu'un pack peut ajouter : un **satiné directionnel** issu du demi-vecteur, des reflets qui **s'allument pour des secondes entières, sur des texels fixes** (pas un chatoiement rampant), et un blanchiment qui fait lire la glace brillante comme de l'eau gelée pâle et dense plutôt que du plastique blanc. Le pack de référence traite la texture translucide `ice` à part et laisse `ice_brick` (un bloc opaque) avec l'éclairage ordinaire — les deux vivent dans le [catalogue de textures](api/texture-catalog.md) sous les noms `bloxdTextureIdIce` / `bloxdTextureIdIceBrick`.
+
+Tout ici est l'affaire du hook light du terrain : la glace est un bloc, donc ses hooks sont les hooks terrain, avec branchement sur `textureId`.
+
+### I1. Brancher sur la texture de glace
+
+**Effet obtenu.** Un ombrage propre à la glace pour le seul bloc de glace translucide, tout le reste intact.
+
+```wgsl
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce) {
+        // ice-specific colour (the sections below fill this in)
+        out.colour *= vec3f(0.808, 1.036, 0.944);
+    }
+    return out;
+}
+```
+
+**Contraintes.** `textureId` vaut **0 pour la plupart des faces de modèle** (textures possédées par le modèle) — les hooks de modèle ne doivent pas brancher dessus ; le hook terrain, lui, voit les ids d'atlas. `ice_brick` est une texture *différente* et délibérément pas traitée à part : elle est opaque, et des briques opaques éclairées comme de la glace brilleraient la nuit. Comparez par constante de nom, jamais par numéro ([Fonctionnement du registre de textures](internals/texture-registry.md)).
+
+### I2. Éclairage des faces de glace : une courbe, pas une échelle
+
+**Effet obtenu.** Une glace qui garde son aspect vitreux, dépendant de la direction : brillante sur les faces tournées vers le soleil, mais avec une chute *plus rapide que linéaire* — une courbe de puissance sur le terme directionnel du jeu plus un ambiant mis à l'échelle.
+
+**Principe mathématique.** Le `directional` du moteur (Lambert sommé) répond linéairement ; l'élever à une puissance < 1 (`pow(directional, 0.876)`) *relève* les milieux de plage — les faces entre « face au soleil » et « de profil » restent visibles, les faces de profil chutent toujours. La référence multiplie d'abord par une lumière de face fixe (`0.483 · directional^0.876`) pour que courbe et gain soient des réglages indépendants, et met l'ambiant à l'échelle par 1.18 pour empêcher les faces intérieures de griser.
+
+```wgsl
+const packIceFaceLight = 0.483;   // directional light on ice: this
+const packIceFaceCurve = 0.876;   // times it, raised to this power
+const packIceAmbient = 1.179;     // ambient light times this
+const packIceTint = vec3f(0.808, 1.036, 0.944);
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        var faces = light;
+        faces.directional = packIceFaceLight
+            * pow(max(light.directional, 1e-6), packIceFaceCurve);
+        faces.ambient = light.ambient * packIceAmbient;
+        // Re-light the albedo with the rebuilt face terms (engine path).
+        out.colour = surface.colour * packIceTint
+            * saturate(faces.ambient + faces.directional * faces.diffuse
+                + faces.emissive);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**Réglage.** `packIceFaceLight` fixe la luminosité d'ensemble (0.4–0.6) ; `packIceFaceCurve` la forme de la chute — 1.0 est la réponse linéaire du jeu, plus bas (0.8–0.9) c'est plus vitreux, plus haut (1.1–1.3) plus dur comme la pierre. Ces trois nombres sont l'étalonnage du pack de référence pour *son* grade (L7 dans [Recettes d'éclairage](recipes/lighting.md)) ; re-réglez après votre propre étalonnage.
+
+**Défaillances et remèdes.** Glace sombre à midi : votre étalonnage multiplie deux fois — appliquez l'éclairage de face *ou* le défaut du moteur, pas les deux (la référence reconstruit depuis `surface.colour`, en écartant `litColour` pour la seule glace). Le `max(directional, 1e-6)` compte : `pow` de 0 à une puissance fractionnaire est un territoire à demi indéfini que certains pilotes traitent comme 0, d'autres comme NaN.
+
+### I3. Le satiné large
+
+**Effet obtenu.** Un reflet doux qui parcourt la glace à mesure que vous marchez — le cousin large d'un lobe spéculaire, assez bon marché et stable pour tourner sur chaque fragment de glace.
+
+**Principe mathématique.** L'incidence du demi-vecteur de Blinn — `dot(normal, normalize(toEye + sunDir))` — élevée à une puissance *basse* (4), filtrée trois fois : le soleil est levé (`smoothstep(0, 0.2, sun.y)`), le ciel est dégagé (`smoothstep(0.45, 0.98, skyLight)`), et (avec de vraies ombres) le fragment est hors d'ombre. Le satiné utilise la **skyLightColour du moteur** plutôt que la teinte du soleil lui-même, donc il suit le ciel que montre le jeu (ou le ciel d'un autre pack).
+
+```wgsl
+const packIceSheen = 0.1377;      // the sun's sheen strength
+const packIceSheenFocus = 4.0;    // higher is narrower
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        let sunDirection = bloxdSunDirection();
+        let eye = bloxdEyePosition();
+        let halfway = normalize(eye - light.position) + sunDirection;
+        let facing = saturate(dot(light.normal, halfway)
+            / max(length(halfway), 1e-4));
+        let shown = smoothstep(0.0, 0.2, sunDirection.y)
+            * smoothstep(0.45, 0.98, light.skyLight);
+        // Sunlit: with real shadows, multiply by bloxdShadow() here (I4).
+        out.colour += light.skyLightColour * shown * packIceSheen
+            * pow(facing, packIceSheenFocus);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**Réglage.** `packIceSheenFocus` 2–8 : bas se lit comme un satiné, haut comme une tache. Couleur du satiné : `skyLightColour` suit le ciel ; échangez-la contre une teinte de soleil (façon `sunColour`, voir [Recettes d'eau W6](recipes/water.md)) si vous voulez une glace aux soirs dorés.
+
+### I4. Reflets stables par texel monde
+
+**Effet obtenu.** La pièce maîtresse : des scintillements qui appartiennent à la *glace* — chaque reflet vit sur un texel fixe, s'allume pleinement un instant toutes les 5–10 secondes, puis se repose. Le champ scintille ; aucun pixel ne rampe.
+
+**Principe mathématique.** Quatre idées, toutes issues du même hash 3D.
+
+1. **Une identité de texel stable dans le monde** — `floor(position·8 − normal·0.5)` est le texel juste à l'intérieur de la face ; `+ renderOffset·8` le passe en coordonnées monde pour que le même cristal de glace garde les mêmes valeurs aléatoires d'où que vous vous teniez. (Le biais `− normal·0.5` empêche les pixels de bord de basculer entre les hashs de deux texels — voir [Recettes d'eau W8](recipes/water.md).)
+2. **Une évaluation par texel entier** — la brillance est évaluée **au centre du texel**, pas à la position du fragment. Le texel entier fait alors face à la lumière, ou pas, d'un seul tenant : c'est la différence entre des « texels qui reflètent » et un chatoiement par pixel.
+3. **Une sélection éparse** — `random.z >= 1 − share·highlight` : seule une part des texels *à l'intérieur de la brillance* est candidate, donc le chemin de réflexion du soleil scintille densément et le reste de la glace reste calme.
+4. **Un clignotement à rapport cyclique** — un cycle horaire à enroulement sûr (`hourCycle`, [Boîte à outils mathématiques](recipes/math.md)) avec une période (5–10 s) et une phase aléatoires *par texel* ; le reflet est allumé pendant une part fixe de son cycle. Et la quantité de blancheur est une *quatrième* valeur aléatoire — hashée depuis un texel bien au-dessus (`texel + (0, 1048576, 0)`) pour être indépendante des trois premières sans avoir à concevoir un autre hash.
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    // PCG3D (Jarzynski & Olano, "Hash Functions for GPU Rendering"):
+    // three random values per whole-number cell.
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+// 0-1 through a cycle that runs a whole number of times per hour, so
+// bloxdSeconds()'s 3600 s wrap never jumps.
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+
+const packBlockTexels = 8.0;      // texels along a block's texture
+const packIceGlintShare = 0.34;   // share of texels that can glint
+const packIceGlintFocus = 4.0;    // highlight tightness for the picking
+const packIceGlintFloor = 0.4;    // wider floor so edges get candidates
+const packIceGlintOn = 0.15;      // share of its 5-10 s cycle a glint is on
+const packIceGlintColour = vec3f(0.92, 1.0, 1.0);
+
+// How much this texel glints right now (0 or a whitening amount).
+fn pack_iceGlint(light: BloxdLightIn, sunlit: f32) -> f32 {
+    let sunDirection = bloxdSunDirection();
+    let eye = bloxdEyePosition();
+
+    // World-stable texel identity.
+    let texel = floor(light.position * packBlockTexels - light.normal * 0.5);
+    let worldTexel = vec3i(texel) + bloxdRenderOffset() * i32(packBlockTexels);
+    let random = pack_hashCell(worldTexel);
+
+    // The highlight at the texel's centre, so it glints or doesn't as a whole.
+    let centre = (texel + 0.5 + light.normal * 0.5) / packBlockTexels;
+    let centreHalfway = normalize(eye - centre) + sunDirection;
+    let centreFacing = saturate(dot(light.normal, centreHalfway)
+        / max(length(centreHalfway), 1e-4));
+    let highlight = max(pow(centreFacing, packIceGlintFocus),
+        centreFacing * packIceGlintFloor);
+
+    // Sparse candidates inside the highlight, each on its own 5-10 s cycle.
+    let picked = random.z >= 1.0 - packIceGlintShare * highlight;
+    let cycle = pack_hourCycle(360.0 + random.x * 360.0, random.y);
+    let on = picked && cycle < packIceGlintOn;
+    if (!on) {
+        return 0.0;
+    }
+
+    // A fourth random value: the hash of a texel far above.
+    let whiteness = pack_hashCell(worldTexel + vec3i(0, 1048576, 0)).x;
+    let shown = smoothstep(0.0, 0.2, sunDirection.y)
+        * smoothstep(0.45, 0.98, light.skyLight) * sunlit;
+    return shown * whiteness;
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        let glint = pack_iceGlint(light, 1.0);
+        // The glint colour: ice tinted towards its own pale colour.
+        out.colour = mix(surface.colour * vec3f(0.808, 1.036, 0.944),
+            packIceGlintColour * max(surface.colour.r,
+                max(surface.colour.g, surface.colour.b)), glint);
+        out.colour = bloxdApplyFog(out.colour, light);
+    }
+    return out;
+}
+```
+
+**Réglage.** `packIceGlintShare` 0.2–0.5 avec `packIceGlintOn` 0.1–0.25 : plus de texels allumés plus longtemps, ou moins mais plus brillants — la seconde option se lit plus froide. L'étalement de cycle `360 + random·360` donne des périodes de 5–10 s ; élargissez pour une glace plus nonchalante. Le décalage `1048576` est arbitraire mais doit être *grand* — les petits décalages corrèlent avec le hash de base.
+
+**Défaillances et remèdes.**
+- **Les reflets rampent avec la caméra** — vous avez hashé des texels de rendu sans `bloxdRenderOffset()·8`.
+- **Les reflets chatoîtent à l'intérieur d'un texel** — vous avez évalué `facing` au fragment au lieu du centre du texel.
+- **Tous les texels clignotent en synchronie** — vous avez partagé un seul cycle ; la période et la phase doivent toutes deux venir du hash du texel lui-même.
+- **Des reflets sous les toits / la nuit** — les portes `shown` (hauteur du soleil, skyLight, ombre) manquent.
+- **Toute la brillance s'allume au lieu de scintiller** — `picked` est toujours vrai : la part multiplie la *brillance* (`share·highlight`), donc les candidats n'existent pour l'essentiel qu'à l'intérieur.
+
+**Performance.** Un PCG3D (plus un second pour la blancheur, seulement sur les texels `on`) et un `pow` par fragment de glace. Pas gratuit, mais borné : coupez-le au-delà de la distance de vue, et souvenez-vous que `textureId == ice` exclut déjà la plupart du monde.
+
+### I5. Reflets préservant l'AO et blanchiment des zones claires
+
+**Effet obtenu.** Deux problèmes d'intégration résolus : des reflets qui *s'éteignent dans les coins* au lieu de les éclairer (préservant l'occlusion ambiante), et une glace brillante qui vire **pâle et désaturée** — comme de la neige tassée — au lieu d'être écrêtée en plastique blanc.
+
+**Principe mathématique.** L'occlusion ambiante vit dans `surface.colour` (c'est texture × teinte × AO). Les texels de glace sont quasi blancs (pic 0.97–1) *avant* l'AO, donc l'AO se voit comme un pic réduit — c'est-à-dire : mettre à l'échelle la couleur du reflet par le canal pic du texel lui-même (`peak(colour)`), avec une courbe de puissance sur le terme directionnel de la face pour plus de profondeur, préserve l'occlusion. Blanchiment : jugez « comme il ferait clair ici dehors, de jour » en rééclairant avec `skyLight = 1` (le jugement est ainsi le même dans les grottes et la nuit), puis `smoothstep` d'une plage de luminosité vers un mélange vers `vec3f(peak)` — gris au sens de *canaux égaux*, qui se lit pâle, pas saturé-jusqu'au-blanc.
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+fn pack_peak(colour: vec3f) -> f32 {
+    return max(colour.r, max(colour.g, colour.b));
+}
+
+const packBlockTexels = 8.0;
+const packTopFaceLight = 0.9;      // the game's directional light on top faces
+const packIceGlintShare = 0.34;
+const packIceGlintFocus = 4.0;
+const packIceGlintFloor = 0.4;
+const packIceGlintOn = 0.15;
+const packIceGlintCurve = 0.735;   // glints dim on dim faces: a power
+const packIceTint = vec3f(0.808, 1.036, 0.944);
+const packIceGlintColour = vec3f(0.92, 1.0, 1.0);
+const packIcePaleFrom = 0.928;     // paler from this brightness
+const packIcePaleTo = 1.031;       // fully by this
+const packIcePale = 0.346;         // this far towards grey
+const packIceSheen = 0.1377;
+const packIceSheenFocus = 4.0;
+const packIceSheenLift = 0.469;    // sheen brightens by it times this
+const packIceSheenPale = 2.583;    // and pales by it times this
+
+fn pack_iceGlintAmount(light: BloxdLightIn) -> f32 {
+    let sunDirection = bloxdSunDirection();
+    let eye = bloxdEyePosition();
+    let texel = floor(light.position * packBlockTexels - light.normal * 0.5);
+    let worldTexel = vec3i(texel) + bloxdRenderOffset() * i32(packBlockTexels);
+    let random = pack_hashCell(worldTexel);
+    let centre = (texel + 0.5 + light.normal * 0.5) / packBlockTexels;
+    let centreHalfway = normalize(eye - centre) + sunDirection;
+    let centreFacing = saturate(dot(light.normal, centreHalfway)
+        / max(length(centreHalfway), 1e-4));
+    let highlight = max(pow(centreFacing, packIceGlintFocus),
+        centreFacing * packIceGlintFloor);
+    let picked = random.z >= 1.0 - packIceGlintShare * highlight;
+    let cycle = pack_hourCycle(360.0 + random.x * 360.0, random.y);
+    if (!(picked && cycle < packIceGlintOn)) {
+        return 0.0;
+    }
+    let whiteness = pack_hashCell(worldTexel + vec3i(0, 1048576, 0)).x;
+    return smoothstep(0.0, 0.2, sunDirection.y)
+        * smoothstep(0.45, 0.98, light.skyLight) * whiteness;
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (light.textureId == bloxdTextureIdIce && bloxdLit()) {
+        // 1. The sheen (I3), and the glint amount (I4).
+        let sunDirection = bloxdSunDirection();
+        let eye = bloxdEyePosition();
+        let halfway = normalize(eye - light.position) + sunDirection;
+        let facing = saturate(dot(light.normal, halfway)
+            / max(length(halfway), 1e-4));
+        let shown = smoothstep(0.0, 0.2, sunDirection.y)
+            * smoothstep(0.45, 0.98, light.skyLight);
+        let sheen = light.skyLightColour * shown * packIceSheen
+            * pow(facing, packIceSheenFocus);
+        let glint = pack_iceGlintAmount(light);
+
+        // 2. AO-preserving glints: dim with the face's own light. Ice texels'
+        // brightest channel is 0.97-1 before AO, so scaling the glint colour
+        // by it keeps the occlusion.
+        let faceLit = pow(saturate(light.directional / packTopFaceLight),
+            packIceGlintCurve);
+        let glinted = mix(surface.colour * packIceTint,
+            packIceGlintColour * pack_peak(surface.colour), glint * faceLit);
+
+        // 3. Paler where brightest, judged outdoors by day (so the judgement
+        // is the same anywhere), and in the sheen.
+        let lift = sheen * packIceSheenLift;
+        var outdoors = light;
+        outdoors.skyLight = 1.0;
+        let outdoorPeak = pack_peak(glinted * saturate(
+            outdoors.ambient * 1.179 + outdoors.directional
+            * outdoors.diffuse) + lift);
+        let edge = smoothstep(packIcePaleFrom, packIcePaleTo, outdoorPeak)
+            * packIcePale;
+
+        // 4. Light, then whiten past the peak.
+        var faces = light;
+        faces.directional = 0.483 * pow(max(light.directional, 1e-6), 0.876);
+        faces.ambient = light.ambient * 1.179;
+        let lit = glinted * saturate(faces.ambient
+            + faces.directional * faces.diffuse + faces.emissive) + lift;
+        let pale = saturate(edge + pack_peak(sheen) * packIceSheenPale);
+        var colour = mix(lit, vec3f(pack_peak(lit)), pale);
+        out.colour = bloxdApplyFog(colour, light);
+    }
+    return out;
+}
+```
+
+(La référence applique sa propre chaîne `faceShade`/`grade` entre les étapes 3 et 4 — l'intégration complète, avec ombres et étalonnage, est dans [Recettes d'éclairage](recipes/lighting.md) ; le bloc ci-dessus est l'essence propre à la glace, autonome.)
+
+**Réglage.** `packIcePaleFrom/To` encadre « brillant mais pas écrêté » — 0.9→1.05 blanchit seulement les texels quasi blancs ; 0.5→0.8 blanchit la moitié du bloc (de la gadoue). `packIcePale` est la quantité de mélange : 0.3 subtil, 0.7 est un champ de neige. `packIceGlintCurve` 0.6–0.9 : à quel point les coins engloutissent les reflets.
+
+**Défaillances et remèdes.**
+- **De la glace comme du plastique blanc** — vous avez écrêté ou mis les RGB à l'échelle uniformément ; le remède *est* le `mix` vers `vec3f(peak)` : des canaux égaux, jamais au-delà du pic d'origine.
+- **Les reflets allument les coins sombres** — la mise à l'échelle `faceLit` manque, ou est calculée depuis l'`ambient` (plat) au lieu du `directional` (dépendant de la face).
+- **Le blanchiment clignote au fil du jour** — le jugement de luminosité doit être *dehors, de jour, par construction* (l'astuce `skyLight = 1`), pas lu sur la lumière en direct.
+
+### Notes de performance
+
+- Tous les coûts par fragment sont des hashs et des `pow` — aucune lecture de texture. Les parties lourdes (le hash de reflet) ne tournent que sur les faces `textureId == ice`.
+- Le second hash (`whiteness`) ne tourne que quand un reflet est `on` — gardez-le à l'intérieur de la sortie anticipée.
+- Le rééclairage du blanchiment (`outdoors`) réutilise la même structure `light` ; c'est de l'arithmétique, pas un appel d'API.
+
+### Voir aussi
+
+- [Recettes d'éclairage](recipes/lighting.md) — la chaîne d'ombrage de faces et d'étalonnage où la glace se branche
+- [Recettes d'eau](recipes/water.md) — des reflets stables par texel sur l'eau, la même famille de hashs
+- [Boîte à outils mathématiques](recipes/math.md) — `pack_hashCell` (PCG3D), `hourCycle`, `peak`
+- [Fonctionnement du registre de textures](internals/texture-registry.md) — des constantes de texture nommées
+
+
+---
+
 ## Recettes de nuages
 > API cible : 5 · État : Analyzed (rédigé contre l'en-tête v5 ; chaque bloc de code passe un validateur WGSL dans les 8 variantes et a été rendu dans un environnement WebGPU hors ligne — pas encore vérifié sur appareil)
 
@@ -4111,30 +6167,29 @@ Comme le précalcul n'a lieu qu'une fois (au chargement du pack ou quand son cod
 Le minimum qui se lit encore comme des « nuages » : un appel de bruit périodique précalculé dans la texture, peint sur une couche plane au-dessus de la caméra, assez opaque pour y cacher le soleil natif.
 
 ```wgsl
-// --- le précalcul : bruit périodique à seuil -----------------------------
-// Le bruit de gradient 2D périodique se pave exactement chaque période ;
-// avec p mis à l'échelle pour qu'une période couvre 512 texels, la texture
-// est sans couture.
+// --- the bake: thresholded periodic noise ------------------------------
+// Gradient noise 2D periodic tiles exactly every period; with p scaled so
+// one period spans 512 texels, the texture is seamless.
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
-    let p = vec2f(texel) * (16.0 / 512.0);          // 16 cellules de bruit à travers la texture
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 noise cells across the texture
     let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
     return select(-1.0, 1.0, n.x > 0.60);
 }
 
-// --- le ciel : peindre le motif sur une couche plane ---------------------
-const packCloudHeight = 192.0;   // Y monde de la couche
-const packCloudScale = 8.0;      // blocs par texel (le motif se répète tous les 4096 blocs)
+// --- the sky: paint the pattern on a flat layer ------------------------
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 8.0;      // blocks per texel (pattern repeats every 4096 blocks)
 
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
-    // Seulement là où la couche est au-dessus de la caméra et devant nous.
+    // Only where the layer is above the camera and in front of us.
     if (sky.direction.y > 0.02) {
         let cam = bloxdWorldPosition(bloxdEyePosition());
         let t = (packCloudHeight - cam.y) / sky.direction.y;
         let hit = cam.xz + sky.direction.xz * t;
         let texel = vec2i(hit / packCloudScale);
         if (bloxdCloudTexel(texel) > 0.0) {
-            // Assez opaque pour y cacher le soleil, la lune et les étoiles natifs.
+            // Opaque enough to hide the native sun, moon and stars behind it.
             bloxdSetCloudCover(0.95);
             out.colour = vec3f(0.97, 0.97, 0.99);
         }
@@ -4153,35 +6208,34 @@ Deux choses rendent ce rendu correct, et ce sont les mêmes deux que toute couch
 Le passage au niveau supérieur : du bruit multiéchelle pour des bouffées organiques, le champ réévalué en continu pour des bords lisses (sans escaliers de texels), la distance signée de la texture précalculée pour l'ombrage intérieur, et un échantillon côté soleil pour que les bords des nuages fassent face à la lumière. C'est la recette à copier.
 
 ```wgsl
-const packCloudHeight = 192.0;   // Y monde de la couche
-const packCloudScale = 6.0;      // blocs par texel : le motif couvre 512 * 6 = 3072 blocs
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 6.0;      // blocks per texel: the pattern spans 512 * 6 = 3072 blocks
 const packCloudThreshold = 0.60;
 
-// Le champ de nuages : > packCloudThreshold est un nuage. Trois octaves de
-// bruit périodique qui se pave. Mettre p à l'échelle par 2 divise par deux la
-// taille des motifs ; chaque période divise la plage de son octave sur la
-// texture, donc les trois se pavent exactement.
+// The cloud field: > packCloudThreshold is cloud. Three octaves of tiling
+// periodic noise. Scaling p by 2 halves the feature size; every period
+// divides its octave's range across the texture, so all three tile exactly.
 fn pack_cloudField(p: vec2f) -> f32 {
-    // p applique la texture sur [0, 16) ; une unité de p = 16 texels = 96 blocs.
-    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // zones : ~45 texels
-    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // bouffées : ~22 texels
-    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain : ~11 texels
+    // p maps the texture to [0, 16); one p unit = 16 texels = 96 blocks.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // patches: ~45 texels
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // puffs: ~22 texels
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain: ~11 texels
     let patchMask = smoothstep(0.40, 0.62, region.x);
     return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
 }
 
-// XZ monde -> coordonnées de bruit continues (une unité de p = 512 * scale / 16 blocs).
+// World XZ -> continuous noise coordinates (one p unit = 512 * scale / 16 blocks).
 fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// --- le précalcul : le même champ, à seuil, dans la texture ---------------
+// --- the bake: the same field, thresholded into the texture ------------
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
     let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- le ciel : cumulus mous avec éclairage côté soleil --------------------
+// --- the sky: soft cumulus with sun-side lighting ----------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
@@ -4192,16 +6246,16 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 1. Couverture lisse depuis le champ continu (sans escaliers de texels).
+    // 1. Smooth coverage from the continuous field (no texel stair-steps).
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 2. Ombrage intérieur depuis la distance signée de la texture précalculée.
+    // 2. Interior shading from the baked texture's signed distance.
     let texel = vec2i(hit / packCloudScale);
-    let d = bloxdCloudSignedDistance(texel);          // -16..-1 dedans, +1..+16 dehors
-    let depth = clamp(-d, 0.0, 16.0);                 // 1 au bord, 16+ au cœur
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 inside, +1..+16 outside
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 at the edge, 16+ deep inside
 
-    // 3. Éclairage côté soleil : le texel vers le soleil est-il dégagé ?
+    // 3. Sun-side lighting: is the texel toward the sun clear?
     var sunFacing = 0.5;
     if (sunLen > 0.0) {
         let sunDir = bloxdSunDirection() / sunLen;
@@ -4210,7 +6264,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunFacing = select(1.0, 0.0, dLit < 0.0);
     }
 
-    // 4. Couleur : bords ensoleillés brillants, bases gris-bleu, chaud quand le soleil est bas.
+    // 4. Colour: bright sunlit edges, blue-grey bases, warm when the sun is low.
     let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
     let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
     let lit = mix(0.72, 1.02, sunFacing);
@@ -4218,7 +6272,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
     cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
 
-    // 5. Composer, et ne laisser le soleil, la lune et les étoiles natifs se montrer que par les trous.
+    // 5. Compose, and let the native sun, moon and stars show only through gaps.
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, cloudColour, alpha);
     bloxdSetCloudCover(alpha);
@@ -4240,10 +6294,10 @@ Du bruit anisotrope — comprimé le long d'un axe, étiré le long de l'autre �
 
 ```wgsl
 const packCirrusHeight = 320.0;
-const packCirrusScale = 5.0;      // blocs par texel : le motif couvre 2560 blocs
+const packCirrusScale = 5.0;      // blocks per texel: the pattern spans 2560 blocks
 
-// Traînées : p.x comprimé, p.y étiré. La période (8, 64) divise l'étendue
-// de la texture à ces échelles, donc elle se pave.
+// Streaks: p.x squeezed, p.y stretched. The period (8, 64) divides the
+// texture's span at those scales, so it tiles.
 fn pack_cirrusField(p: vec2f) -> f32 {
     let q = vec2f(p.x * 0.5, p.y * 4.0);
     let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
@@ -4269,19 +6323,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCirrusHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // Couverture fine et adoucie : jamais totalement opaque.
+    // Thin, feathered coverage: never fully opaque.
     let v = pack_cirrusField(pack_cirrusCoords(hit));
     let coverage = smoothstep(0.60, 0.78, v) * 0.55;
 
-    // Lueur faible aux franges fines (distance signée), sans ombrage lourd.
+    // Faint brightness at the thin fringes (signed distance), no heavy shading.
     let texel = vec2i(hit / packCirrusScale);
     let d = bloxdCloudSignedDistance(texel);
-    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // plus brillant aux franges
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // brighter at the fringes
 
     let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, colour, alpha);
-    // Le cirrus est fin : ne garder qu'un peu de couverture (le soleil brille encore à travers).
+    // Cirrus is thin: keep only a little cover (the sun still glows through).
     bloxdSetCloudCover(alpha * 0.5);
     return out;
 }
@@ -4332,9 +6386,9 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // Entrées de l'ombrage.
-    let d = bloxdCloudSignedDistance(texel);              // -16..-1 dedans
-    let depth = clamp(-d, 0.0, 16.0);                     // 1 au bord
+    // Shading inputs.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 inside
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 at the edge
     var sunAz = vec2f(1.0, 0.0);
     var sunUp = 1.0;
     if (sunLen > 0.0) {
@@ -4343,21 +6397,21 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunUp = sunDir.y;
     }
 
-    // 1. Éclairage côté soleil : le texel vers le soleil.
+    // 1. Sun-side lighting: the texel toward the sun.
     let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
     let dLit = bloxdCloudSignedDistance(texel + step);
     let sunFacing = select(1.0, 0.0, dLit < 0.0);
-    // 2. Bord argenté : juste à l'intérieur du bord face au soleil.
+    // 2. Silver lining: just inside the sun-facing edge.
     let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
-    // 3. Bases gris-bleu : plus sombres quand la profondeur et le soleil augmentent (aspect plus épais).
+    // 3. Blue-grey bases: darker the deeper and the higher the sun (thicker look).
     let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
-    // 4. Brume de distance : les nuages se fondent dans la bande d'horizon.
+    // 4. Distance haze: clouds melt into the horizon band.
     let haze = horizonFade;
 
     var shade = mix(base, 1.04, sunFacing * 0.5);
     var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
-    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // lumière de bord chaude
-    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // brume vers l'horizon
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warm rim light
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // haze toward the horizon
 
     let alpha = coverage * haze;
     out.colour = mix(out.colour, cloudColour, alpha);
@@ -4392,8 +6446,8 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// Vent : 4 blocs/s vers +x, 1 bloc/s vers +z. L'unique correspondance
-// partagée par laquelle chaque hook lit.
+// Wind: 4 blocks/s along +x, 1 block/s along +z. The one shared mapping
+// every hook reads through.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -4404,7 +6458,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- le ciel : le motif dérive maintenant avec le vent --------------------
+// --- the sky: the pattern now drifts with the wind ---------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
@@ -4414,7 +6468,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // Le champ continu s'évalue aussi à la position dérivée.
+    // The continuous field also evaluates at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
@@ -4429,19 +6483,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- le terrain : des ombres qui collent aux nuages au-dessus -------------
-// À quel point un point du monde est éclairé : 1 au soleil, moins sous un nuage.
+// --- the terrain: shadows that match the clouds above ------------------
+// How lit a world point is: 1 in sunlight, less under cloud.
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
     let sunDir = bloxdSunDirection() / sunLen;
-    if (sunDir.y <= 0.05) { return 1.0; }               // soleil trop bas pour des ombres de nuages
-    // Où le rayon du soleil passant par ce point traverse la couche de nuages.
+    if (sunDir.y <= 0.05) { return 1.0; }               // sun too low for cloud shadows
+    // Where the sun's ray through this point crosses the cloud layer.
     let t = (packCloudHeight - worldPos.y) / sunDir.y;
-    if (t < 0.0) { return 1.0; }                        // couche en dessous : pas d'ombre
+    if (t < 0.0) { return 1.0; }                        // layer below: no shadow
     let hit = worldPos.xz + sunDir.xz * t;
     let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
-    // Bord d'ombre doux ; garder un plancher de diffusion du ciel pour ne jamais devenir noir.
+    // Soft shadow edge; keep a sky-scatter floor so it never goes black.
     return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
 }
 
@@ -4477,7 +6531,7 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// Le vent et l'unique correspondance de texels sur laquelle tous les hooks s'accordent.
+// Wind and the one shared texel mapping every hook agrees on.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -4488,14 +6542,14 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- le ciel ----------------------------------------------------------------
+// --- the sky --------------------------------------------------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
     let cam = bloxdWorldPosition(bloxdEyePosition());
 
-    // Fonctionne en dessous comme au-dessus de la couche : le fondu utilise
-    // l'ascension du rayon vers la couche, d'où que soit la caméra.
+    // Works both below and above the layer: the fade uses the ray's rise
+    // toward the layer from wherever the camera is.
     let toLayer = packCloudHeight - cam.y;
     let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
     let horizonFade = smoothstep(0.02, 0.14, rising);
@@ -4505,11 +6559,11 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let hit = cam.xz + sky.direction.xz * t;
     let texel = pack_cloudTexelAt(hit);
 
-    // Couverture : le champ continu, à la position dérivée.
+    // Coverage: the continuous field, at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // Ombrage : profondeur, côté soleil, bord argenté.
+    // Shading: depth, sun side, silver lining.
     let d = bloxdCloudSignedDistance(texel);
     let depth = clamp(-d, 0.0, 16.0);
     var sunAz = vec2f(1.0, 0.0);
@@ -4536,7 +6590,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- le sol : des ombres qui suivent les mêmes nuages ----------------------
+// --- the ground: shadows that follow the same clouds -----------------------
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
@@ -4565,6 +6619,151 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return out;
 }
 ```
+
+### C7. Des nuages bâtis en blocs (marcher dans la texture)
+
+C1–C6 peignent des nuages sur des plans avec des champs continus. L'autre école, celle du pack de référence « Ultra » : traiter la texture de nuages **comme la géométrie** — des nuages visiblement faits de texels carrés, avec des **dessous et des côtés** distincts, une **couche épaisse** que la vue traverse plutôt qu'un plan qu'elle touche, et une correspondance **en dôme** pour que les nuages ne s'étirent pas en bandes infiniment fines à l'horizon. Les nuages du moteur eux-mêmes ressemblent à ceci ; un pack peut les égaler.
+
+Trois techniques y suffisent :
+
+1. **Un précalcul calibré sur la couverture.** Mettre un bruit à seuil à une valeur brute ne dit pas combien de ciel survit. La référence remappe affinement son champ à deux octaves — `saturate(0.90913·(coarse + 0.5·fine) − 0.18585)` — pour que le seuillage à `CLOUD_THRESHOLD` laisse environ un tiers du ciel couvert, par construction plutôt qu'à l'œil. (Les motifs simplex sont petits, donc le champ est évalué 2.68× plus grand que la grille de texels — la taille des motifs en texels, pas en blocs, est ce qu'un seuil voit.)
+2. **Une marche de rayon à travers les texels, accélérée par `bloxdCloudSignedDistanceAhead`.** La vue entre dans la couche en `bottom` et en sort en `top` (une *épaisseur* de couche, pas un plan). Parcourir ce segment texel par texel est une DDA 2D : passez au texel suivant en x ou en z, selon le bord qui arrive en premier. La distance signée devant est l'accélérateur — là où elle renvoie `r`, les `r − 1` texels suivants sont de la même sorte que celui-ci, donc la marche peut les sauter.
+3. **Dessous et côtés s'ombragent différemment.** Un texel où la marche *démarre à l'intérieur* est un dessous de nuage (il voit le ciel sous lui) : `SKY_IN_CLOUDS`. Un texel entré en franchissant un bord montre son côté (ciel à côté de lui) : `SKY_IN_SIDES`. La part de ciel que chacun renvoie peint le dessous de la couche plus clair et ses murs plus sombres — l'aspect bâti en blocs.
+
+```wgsl
+// --- the bake: two octaves, affine-remapped so the threshold calibrates ----
+const packCloudSize = vec2f(9.0, 13.0);   // texels across a cloud, x and z
+const packCloudThreshold = 0.57;          // ~34% coverage, by construction
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let size = 2.6833 * packCloudSize;
+    let p = (vec2f(texel) + 0.5) / size;
+    let period = f32(bloxdCloudTextureSize) / size;
+    let coarse = bloxdGradientNoise2dPeriodic(p, period, vec2i(187, 209)).x;
+    let fine = bloxdGradientNoise2dPeriodic(
+        2.5 * p, 2.5 * period, vec2i(27, 231)).y;
+    let density = saturate(0.90913 * (coarse + 0.5 * fine) - 0.18585);
+    return density - packCloudThreshold;
+}
+
+// --- the march: how much sky a view crossing the layer keeps ---------------
+// SKY_IN_CLOUDS = sky share at a cloud's bottom, SKY_IN_SIDES at its side,
+// 1.0 for open sky. `bottom`/`top` are the entry/exit points, in texels.
+const packSkyInClouds = 0.5;
+const packSkyInSides = 0.25;
+
+// blockShare's walk, reading every texel's density — the fallback when the
+// engine couldn't work out the distance ahead (it returns 0).
+fn pack_walkShare(bottom: vec2f, top: vec2f) -> f32 {
+    let delta = top - bottom;
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    var texel = floor(bottom);
+    let crossings = abs(floor(top) - texel);
+    let last = i32(crossings.x + crossings.y);
+    var share = packSkyInClouds;
+    for (var i = 0; i <= last; i++) {
+        if (bloxdCloudTexel(vec2i(texel)) > 0.0) {
+            return share;
+        }
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        share = packSkyInSides;
+    }
+    return 1.0;
+}
+
+fn pack_blockShare(bottom: vec2f, top: vec2f) -> f32 {
+    let span = abs(floor(top) - floor(bottom));
+    let delta = top - bottom;
+    var texel = floor(bottom);
+    let ahead = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+    if (ahead > max(span.x, span.y) + 1.0) {
+        return 1.0;   // clear longer than the crossing: open sky
+    }
+    if (ahead == 0.0) {
+        return pack_walkShare(bottom, top);
+    }
+    if (ahead < 0.0) {
+        return packSkyInClouds;   // the march starts inside cloud
+    }
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    let last = i32(span.x + span.y);
+    var readAt = i32(ahead);
+    for (var i = 1; i <= last; i++) {
+        // Step into the next texel across x or z, so we'd see its side.
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        if (i >= readAt) {
+            let r = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+            if (r < 0.0) {
+                return packSkyInSides;
+            }
+            readAt = i + i32(r);   // skip the next r - 1 texels
+        }
+    }
+    return 1.0;
+}
+
+// --- the sky: a thick, drifting, domed layer -------------------------------
+const packCloudHeight = 300.0;   // blocks above the camera
+const packCloudDepth = 16.0;     // blocks from bottom to top
+const packCloudTexel = 16.0;     // blocks across a cloud texel
+const packDome = 0.125;          // curves into a dome. 0 = flat
+const packCloudDrift = vec2f(0.0, 2.5);  // blocks a second, x and z
+const packHorizonFade = 0.2;     // fade out near the horizon
+const packDayCloud = vec3f(1.0, 1.0, 1.0);
+const packNightCloud = vec3f(0.4, 0.3, 0.4);
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.direction.y <= 0.0) {
+        return out;
+    }
+    // World coordinates, so the clouds stay put as the camera moves, and
+    // drift. The dome term curves the flat mapping: slope/(up + DOME).
+    let eye = bloxdWorldPosition(bloxdEyePosition()).xz;
+    let drifted = eye - packCloudDrift * bloxdSeconds();
+    let slope = sky.direction.xz / (sky.direction.y + packDome);
+    let bottom = (drifted + slope * packCloudHeight) / packCloudTexel;
+    let top = (drifted + slope * (packCloudHeight + packCloudDepth))
+        / packCloudTexel;
+    let share = pack_blockShare(bottom, top);
+
+    // Far clouds are small on screen and would flicker: fade them out.
+    let fade = smoothstep(0.0, packHorizonFade, sky.direction.y);
+    let day = smoothstep(-0.1, 0.1, bloxdSunDirection().y);
+    let cloud = mix(packNightCloud, packDayCloud, day);
+    out.colour = mix(out.colour, cloud, (1.0 - share) * fade);
+    bloxdSetCloudCover(select(0.0, fade, share < 1.0));
+    return out;
+}
+```
+
+**Comment marche la DDA.** `perTexel = 1/|delta|` est le *temps* de traversée par texel sur chaque axe ; `next` est le moment où le segment franchit le prochain bord de texel. Le bord qui arrive en premier est le texel où vous passez — et la direction du pas dit si vous en verriez le côté. Le contrôle `ahead` initial fait de même pour le *départ* : une distance devant plus longue que toute la traversée signifie que le segment ne quitte jamais cette ligne dégagée.
+
+**Le dôme.** Une correspondance plane divise `direction.xz` par `direction.y`, ce qui explose vers l'horizon — la distance infinie du plan, comprimée en quelques pixels, donc les nuages s'étirent en lambeaux et scintillent. Diviser par `direction.y + packDome` plafonne au contraire la pente que la correspondance utilise : le ciel lointain se projette comme sur un dôme, les nuages gardent leur taille apparente, et `packHorizonFade` efface le reste.
+
+**Réglage.** `packCloudDepth` 8–32 : les couches fines se lisent comme des bandes de brume, les épaisses comme des plateaux de cumulus. `packSkyInClouds/Sides` 0.4–0.7 / 0.15–0.3 : le contraste entre dessous et murs — un contraste fort, c'est l'aspect « bâti en blocs » ; tous les deux à 1.0, on retombe dans un plan plat. `packCloudTexel` fixe la taille des blocs (8–24 blocs).
+
+**Défaillances et remèdes.** Nuages étirés en anneaux à l'horizon : `packDome` trop petit ou `packHorizonFade` trop tardif. La marche renvoie du ciel à l'intérieur d'un nuage : vous avez avancé en x alors que le bord était en z — la comparaison `next.x < next.y` doit utiliser le `next` *mis à jour* à chaque itération. Les nuages sautent quand le vent franchit un texel : la dérive est dans la *correspondance* (`drifted`), jamais dans le précalcul.
+
+**Performance.** La marche ne tourne que sur les pixels de ciel vers le haut, et le saut-en-avant la ramène typiquement à 2–4 lectures de distance par pixel (la marche de repli est le pire cas, une lecture par texel traversé — plafonnez `packCloudDepth/packCloudTexel` pour que `last` reste petit). Le précalcul est une fois, comme toujours.
 
 ### Tableau de réglage
 
@@ -4971,29 +7170,174 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 ## Boîte à outils mathématiques
 > API cible : 5 · État : Verified (porté à l'API actuelle — revérification sur appareil recommandée)
 ```wgsl
-// quantification douce de 0..1 (n paliers)
+// Smooth quantization of 0..1 (n steps)
 fn pack_bands(x: f32, n: f32) -> f32 { return floor(x * n) / n; }
 
-// seuil à 2 niveaux (ombre toon)
-let shadow = smoothstep(0.35, 0.37, level);   // ±0.02 autour du seuil crée des marches
+// 2-level threshold (toon shadow): ±0.02 around the threshold makes steps
+// let shadow = smoothstep(0.35, 0.37, level);
 
-// toon à 3 niveaux
-let b1 = smoothstep(0.20, 0.24, level);
-let b2 = smoothstep(0.55, 0.59, level);
-let toon = 0.45 + 0.05 * b1 + 0.5 * b2;
+// 3-level toon
+// let b1 = smoothstep(0.20, 0.24, level);
+// let b2 = smoothstep(0.55, 0.59, level);
+// let toon = 0.45 + 0.05 * b1 + 0.5 * b2;
 
-// luma (BT.601)
+// Luma (BT.601)
 fn pack_luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
 
-// pulsation douce
-let glow = pow(clamp(1.0 - d / radius, 0.0, 1.0), 2.0);
+// Smooth pulse
+fn pack_pulse(d: f32, radius: f32) -> f32 {
+    return pow(clamp(1.0 - d / radius, 0.0, 1.0), 2.0);
+}
 
-// onde triangulaire (0..1..0)
+// Triangle wave (0..1..0)
 fn pack_triangle(x: f32) -> f32 { return abs(fract(x) * 2.0 - 1.0); }
 
-// secondes → « phase lente » (pour les effets ignorant le cycle de 3600 s)
-let phase = t * 0.15;
+// Seconds → "slow phase" (for effects that ignore the 3600 s wrap)
+// let phase = t * 0.15;
 ```
+
+### Aléatoire stable et bruit
+
+Le moteur livre huit fonctions de bruit ([Fonctions](api/functions.md)) qui lisent sa texture de bruit. Deux situations réclament quand même du hash et du bruit **côté pack** : vous voulez une échelle que la période 256 de la texture ne couvre pas proprement, ou — la raison habituelle — vous avez besoin des *mêmes* valeurs aléatoires nourrissant plusieurs effets (un texel qui reflète est le même texel qui écume). Voici les briques du pack de référence, des mathématiques côté pack toutes validées :
+
+#### Hash without Sine (2D, une valeur)
+
+Le hash de Dave Hoskins ([shadertoy.com/view/4djSRW](https://www.shadertoy.com/view/4djSRW)). Pas de trigonométrie, donc il garde ses propriétés aux grandes coordonnées — le hash classique `fract(sin(dot(...)))` les perd.
+
+```wgsl
+// One random value in 0-1 per 2D point.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+```
+
+#### PCG3D (3D, trois valeurs)
+
+Tiré de Jarzynski et Olano, *Hash Functions for GPU Rendering* (JCGT 2020). Trois valeurs aléatoires par **cellule** à coordonnées entières — le cheval de trait du « ce texel choisit son propre comportement » : part de reflets, phase de cycle, grain d'écume. Nourrissez-le de cellules *entières* (`vec3i`) ; c'est le bitcast qui fait tout l'intérêt.
+
+```wgsl
+fn pack_hashCell(cell: vec3i) -> vec3f {
+    var v = bitcast<vec3u>(cell) * 1664525 + 1013904223;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3f(v >> vec3u(8)) / 16777216.0;
+}
+```
+
+Besoin d'une **quatrième** valeur indépendante depuis la même cellule ? Hashez une cellule lointaine : `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. Le décalage est arbitraire mais doit être grand — les petits décalages corrèlent avec le hash de base.
+
+#### Bruit de valeurs et son gradient analytique
+
+Le bruit de valeurs interpole les quatre hashs des coins d'une cellule. Avec l'adoucissement **quintique**, l'interpolation est deux fois dérivable et la dérivée est exacte, donc la pente du bruit sort des quatre mêmes hashs — pas de différences finies, pas de lectures de texture en plus. Les triplets `(value, d/dx, d/dy)` sont ce qui incline l'eau ([Recettes d'eau](recipes/water.md)) et déforme les domaines de vagues.
+
+```wgsl
+// One random value in 0-1 per 2D point.
+fn pack_hash2(cell: vec2f) -> f32 {
+    var p3 = fract(cell.xyx * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// Value noise in 0-1, cubic ease (smooth enough for looks).
+fn pack_valueNoise(position: vec2f) -> f32 {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+
+// Value noise with quintic easing plus its exact slope: (value, d/dx, d/dy).
+// Bilinear form: a + (b-a)wx + (c-a)wy + k·wx·wy, k = a-b-c+d, so
+// d/dx = w'x·(b - a + k·wy) and d/dy = w'y·(c - a + k·wx).
+fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
+    let i = floor(position);
+    let f = fract(position);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let dw = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = pack_hash2(i);
+    let b = pack_hash2(i + vec2f(1.0, 0.0));
+    let c = pack_hash2(i + vec2f(0.0, 1.0));
+    let d = pack_hash2(i + vec2f(1.0, 1.0));
+    let k = a - b - c + d;
+    let value = a + (b - a) * w.x + (c - a) * w.y + k * w.x * w.y;
+    return vec3f(value, dw * vec2f(b - a + k * w.y, c - a + k * w.x));
+}
+```
+
+Le `bloxdValueNoise2dSlope` du moteur donne la même forme `(value, slope)` depuis la texture de bruit — préférez-le quand sa période 256 et sa quantification vous conviennent ; écrivez le vôtre (comme ci-dessus) quand plusieurs effets doivent partager un hash, ou quand vous voulez une échelle arbitraire. Le **warping de domaine** — déplacer le point d'échantillonnage par la pente d'un autre bruit avant d'évaluer — change des bandes droites en bandes errantes ; exemples travaillés dans [Recettes d'eau W2](recipes/water.md).
+
+### Des cycles à enroulement sûr sur le minuteur horaire
+
+`bloxdSeconds()` s'enroule toutes les 3600 secondes. Animez directement depuis lui et votre effet saute une fois par heure. Le remède : faire tourner **exactement un nombre entier de cycles par heure**, pour que l'enroulement tombe entre deux cycles :
+
+```wgsl
+// 0-1 through a cycle that repeats floor(cyclesPerHour) times an hour.
+fn pack_hourCycle(cyclesPerHour: f32, offset: f32) -> f32 {
+    let hour = (bloxdSeconds() % 3600.0) / 3600.0;
+    return fract(hour * floor(cyclesPerHour) + offset);
+}
+// 7-second lapping: pack_hourCycle(3600.0 / 7.0, 0.0)
+// Per-texel 5-10 s glint cycle: pack_hourCycle(360.0 + random.x * 360.0, random.y)
+```
+
+Le `floor` compte : un nombre de cycles non entier laisse un cycle partiel à la frontière de l'heure — un saut plus petit, mais toujours un saut. Le décalage (un aléatoire par texel, disons) espace les phases pour que rien ne clignote à l'unisson. ([Temps et animation](recipes/animation.md) couvre l'enroulement lui-même ; les cycles qui *doivent* être non entiers devraient lire `bloxdSeconds()` et accepter la couture, ou se piloter depuis `bloxdSunDirection()` quand ils veulent dire « heure du jour ».)
+
+### Luminance : deux normes, une décision
+
+```wgsl
+// BT.601 — the older video standard (what most shader examples use)
+fn pack_luma601(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+// BT.709 — relative luminance, the perceptually-current one (the reference pack's)
+fn pack_luma709(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+```
+
+Pour le travail de saturation et d'exposition, préférez 709 (c'est ce que « luminance » signifie en science des couleurs) ; 601 suffit pour tout ce qui n'exige que « à peu près combien c'est clair ». La différence est petite mais systématique — choisissez-en une par pack pour que vos étalonnages ne se contredisent pas.
+
+### Canal pic
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+```
+
+Le canal le plus brillant. Utilisez-le (pas la luma) partout où la question est *« cela peut-il devenir plus clair sans écrêtage ? »* — planchers d'opacité, blanchiment (`mix(colour, vec3f(pack_peak(colour)), amount)` désature *vers* son propre pic, ce qui se lit pâle plutôt que blanc), et l'écrêtage doux ci-dessous.
+
+### Écrêtage doux : franchir 1 en douceur en gardant la teinte
+
+Un `clamp` dur change des reflets trop brillants en plaques de couleur plates. Un écrêtage doux abaisse la **couleur entière** à mesure que son pic franchit un genou, l'amenant vers 1 le long d'une hyperbole — les canaux gardent ainsi leurs rapports et la teinte survit :
+
+```wgsl
+fn pack_peak(c: vec3f) -> f32 { return max(c.r, max(c.g, c.b)); }
+
+fn pack_softClip(colour: vec3f, knee: f32) -> vec3f {
+    let top = pack_peak(colour);
+    if (top <= knee) {
+        return colour;
+    }
+    let room = 1.0 - knee;
+    let squeezed = knee + room * (1.0 - 1.0 / (1.0 + (top - knee) / room));
+    return colour * (squeezed / top);
+}
+```
+
+`knee` 0.85–0.95 : là où l'adoucissement commence. Les valeurs bien au-delà de 1 (un reflet à 8) redescendent vers ~1 sans jamais s'aplatir en un rectangle blanc pur. C'est la moitié « tone map » d'un étalonnage ; la moitié saturation/tons moyens est dans [Recettes d'éclairage](recipes/lighting.md).
+
+### Voir aussi
+
+- [Fonctions](api/functions.md) — les huit fonctions de bruit du moteur
+- [Recettes d'eau](recipes/water.md) — pentes de bruit, warping et hashs au travail
+- [Recettes de glace](recipes/ice.md) — hash par texel et rapports cycliques
+- [Temps et animation](recipes/animation.md) — l'enroulement des 3600 s et autres faits temporels
 
 
 ---

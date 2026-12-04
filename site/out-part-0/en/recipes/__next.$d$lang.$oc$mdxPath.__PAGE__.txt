@@ -1,0 +1,105 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+17:"ViewportBoundary"
+18:I[484,[],"$17"]
+19:"MetadataBoundary"
+1a:I[484,[],"$19"]
+1b:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T7ad,---
+title: 'Recipes'
+---
+
+# Recipes
+
+Goal-oriented code examples. The "how it works" side lives in [Guides](/en/guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky).
+
+## Map
+
+| Page | Contents |
+|---|---|
+| [Color recipes](/en/recipes/colors/) | tint, saturation, color temperature, sepia, altitude gradients |
+| [Lighting recipes](/en/recipes/lighting/) | S-curves, custom fog, night, caves, sunset |
+| [Emission recipes](/en/recipes/emission/) | pulsing lights, glowing ores, fireflies |
+| [Coordinate recipes](/en/recipes/coordinates/) | world/block coords, checkers, hashes, view vectors |
+| [Animation recipes](/en/recipes/animation/) | day cycles, wobble, aurora |
+| [Liquid recipes](/en/recipes/liquids/) | ripples, alpha, underwater murk |
+| [Water recipes](/en/recipes/water/) | the layered wave system, glints, sparkles, depth absorption, shore foam |
+| [Ice recipes](/en/recipes/ice/) | ice face lighting, stable texel glints, AO-preserving sparkle, whitening |
+| [Cloud recipes](/en/recipes/clouds/) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
+| [Sky, sun and moon recipes](/en/recipes/sky/) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
+| [Vertex recipes (allow only)](/en/recipes/vertices/) | grass sway, waves, pulsing terrain |
+| [Math toolbox](/en/recipes/math/) | hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma |
+| [Realism recipes](/en/recipes/realism/) | warm×cool, specular, ACES, projected shadows |
+| [Model shaders](/en/recipes/model-shaders/) | v5 — held items, skins, plant sway |
+| [Enchant effects](/en/recipes/enchant-effects/) | v5 — removing, boosting, recoloring the glint |
+
+> Target API: 5 · Status: Verified (v5 ports of the original recipes — still verify with in-game compilation before distributing)13:T7ad,---
+title: 'Recipes'
+---
+
+# Recipes
+
+Goal-oriented code examples. The "how it works" side lives in [Guides](/en/guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky).
+
+## Map
+
+| Page | Contents |
+|---|---|
+| [Color recipes](/en/recipes/colors/) | tint, saturation, color temperature, sepia, altitude gradients |
+| [Lighting recipes](/en/recipes/lighting/) | S-curves, custom fog, night, caves, sunset |
+| [Emission recipes](/en/recipes/emission/) | pulsing lights, glowing ores, fireflies |
+| [Coordinate recipes](/en/recipes/coordinates/) | world/block coords, checkers, hashes, view vectors |
+| [Animation recipes](/en/recipes/animation/) | day cycles, wobble, aurora |
+| [Liquid recipes](/en/recipes/liquids/) | ripples, alpha, underwater murk |
+| [Water recipes](/en/recipes/water/) | the layered wave system, glints, sparkles, depth absorption, shore foam |
+| [Ice recipes](/en/recipes/ice/) | ice face lighting, stable texel glints, AO-preserving sparkle, whitening |
+| [Cloud recipes](/en/recipes/clouds/) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
+| [Sky, sun and moon recipes](/en/recipes/sky/) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
+| [Vertex recipes (allow only)](/en/recipes/vertices/) | grass sway, waves, pulsing terrain |
+| [Math toolbox](/en/recipes/math/) | hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma |
+| [Realism recipes](/en/recipes/realism/) | warm×cool, specular, ACES, projected shadows |
+| [Model shaders](/en/recipes/model-shaders/) | v5 — held items, skins, plant sway |
+| [Enchant effects](/en/recipes/enchant-effects/) | v5 — removing, boosting, recoloring the glint |
+
+> Target API: 5 · Status: Verified (v5 ports of the original recipes — still verify with in-game compilation before distributing)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Map","id":"map","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Recipes","filePath":"content/en/recipes/index.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],"$L14"]}]]}]]}]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"recipes","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Recipes"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$8"}},"a":"$@1d","u":"$@1e","b":"A1TUuccypro6u16a2m4xM"}
+1f:I[8500,["545","$a","765","$b","466","$c"],""]
+20:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+2e:I[484,[],"OutletBoundary"]
+14:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Recipes","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Goal-oriented code examples. The “how it works” side lives in ",["$","$L1f",null,{"href":"/en/guides/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Guides"}],". Everything here is ported to v5 vocabulary (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flags"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLit()"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"fogAlpha"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSeconds()"}],") and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky)."]}],"\n",["$","h2",null,{"id":"map","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Map",["$","$L20",null,{"id":"map"}]]}],"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",["$","table",null,{"className":"x:block x:overflow-x-auto nextra-scrollbar x:not-first:mt-[1.25em] x:p-0","children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Page","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}],["$","th",null,{"children":"Contents","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:font-semibold x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/colors/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Color recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"tint, saturation, color temperature, sepia, altitude gradients","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lighting recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"S-curves, custom fog, night, caves, sunset","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/emission/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Emission recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"pulsing lights, glowing ores, fireflies","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}],"$L21","$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c"]}]]}],"\n","$L2d"]
+15:["$","$L2e",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@2f"}]}]
+1e:true
+8:300
+21:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/coordinates/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Coordinate recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"world/block coords, checkers, hashes, view vectors","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+22:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/animation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Animation recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"day cycles, wobble, aurora","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+23:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/liquids/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Liquid recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"ripples, alpha, underwater murk","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+24:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/water/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Water recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the layered wave system, glints, sparkles, depth absorption, shore foam","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+25:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/ice/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Ice recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"ice face lighting, stable texel glints, AO-preserving sparkle, whitening","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+26:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/clouds/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Cloud recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"the cloud texture, cumulus/cirrus, shading, drift, ground shadows","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+27:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/sky/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Sky, sun and moon recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"hide-and-repaint the native bodies, shapes, glow, stars, sunsets","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+28:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/vertices/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Vertex recipes (allow only)"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"grass sway, waves, pulsing terrain","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+29:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/math/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Math toolbox"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2a:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Realism recipes"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"warm×cool, specular, ACES, projected shadows","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2b:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Model shaders"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"v5 — held items, skins, plant sway","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2c:["$","tr",null,{"children":[["$","td",null,{"children":["$","$L1f",null,{"href":"/en/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant effects"}],"className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}],["$","td",null,{"children":"v5 — removing, boosting, recoloring the glint","className":"x:m-0 x:border x:border-gray-300 x:px-4 x:py-2 x:dark:border-gray-600"}]],"className":"x:m-0 x:border-t x:border-gray-300 x:p-0 x:dark:border-gray-600 x:even:bg-gray-100 x:even:dark:bg-gray-600/20"}]
+2d:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Target API: 5 · Status: Verified (v5 ports of the original recipes — still verify with in-game compilation before distributing)"}],"\n"]}]
+2f:null
+8:C
+1d:0
+6:"$undefined"
+1c:"$undefined"
+16:"$undefined"

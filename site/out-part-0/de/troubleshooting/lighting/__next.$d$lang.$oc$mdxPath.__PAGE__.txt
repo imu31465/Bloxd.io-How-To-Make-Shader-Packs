@@ -1,0 +1,171 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tb04,---
+title: 'Beleuchtungsprobleme'
+---
+
+# Beleuchtungsprobleme
+
+> Ziel-API: 5 · Status: Verified
+
+Helligkeits-, Schatten- und Fog-Probleme.
+
+## Höhlen zu hell
+
+- **Ursache**: unzureichende Nichtlinearität auf `skyLight`
+- **Fix**: die Höhlen-Abdunkel-Rezepte in [Lichtrezepten](/de/recipes/lighting/) und [Realismusrezepten](/de/recipes/realism/)
+
+## Beleuchtete Flächen nachts zu hell
+
+- **Ursache**: nur die Schattenfarben wurden abgedunkelt — die fertige Farbe behält ihre Tageshelligkeit
+- **Fix**: die ganze fertige Farbe nachts dämpfen und nur lokales Licht (`blockLight` / `heldLight`) entspannen — [der Nacht-Leitfaden](/de/guides/night/)
+
+## Nacht zu dunkel
+
+- **Lösung**: Sorge für ein Mindestmaß an Umgebungslicht. Wenn `bloxdSunDirection()` null ist, lässt sich die tatsächliche Mondrichtung nicht bestimmen. Verwende dann schwaches blaues Umgebungslicht als visuellen Ersatz ([Nacht-Rezept](/de/recipes/lighting/)). In Welten mit Tag-Nacht-Zyklus lässt sich die Richtung des Mondlichts mit `-bloxdSunDirection()` bestimmen.
+
+## Tag brennt aus
+
+- **Fix**: die Belichtung vor ACES senken ([ACES](/de/recipes/realism/))
+
+## Fackelumgebung gesättigt orange
+
+- **Fix**: die Warm-Mischratio senken ([warme Fackel × kühler Himmel](/de/recipes/realism/))
+
+## Das Weltlicht der Engine exakt behalten wollen
+
+- **v5-Lösung**: `bloxdWorldLight(light)` aufrufen — identische Mathematik wie das „hellstes aus Block/Himmel/Hand, von ambientLightColour abgefloort“ der Engine ([Beleuchtung](/de/api/lighting/#bloxdworldlight--das-licht-der-welt))
+- **Hinweis**: `blockLight` / `heldLight` sind 0 und himmelsbezogene Felder sind 1, wenn `!bloxdLit()` (Header-Garantie)
+
+## Sieht falsch aus in Spielen mit deaktivierter Beleuchtung
+
+- **Ursache**: beleuchtungsexklusive Eingaben (`blockLight` etc.) ungeschützt benutzt. v5 hat kein `#ifdef BLOXD_LIGHTING` — auf **Laufzeit-`bloxdLit()`** verzweigen
+- **Fix**: früh zurückgeben mit `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` ([Beleuchtung](/de/api/lighting/#bloxdlit--das-gate))
+
+## LightEngine-Warteschlange überlastet
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
+
+- **Ursache**: dichte Leuchtblock-Regionen überlaufen die Licht-Seed-Queue, und die Lichtberechnung des Chunks wird abgeschnitten. **Nicht paket-verursacht**, aber Lichtlücken nahe glühender Cluster gehen darauf zurück
+- **Fix**: Lichtquellen in der Welt verteilen
+
+## Die Theorie dahinter?
+
+- Schatten: [Schatten](/de/guides/shadows/) (skyLight = Voxel-Shadow-Map)
+- Fog: [Engine-Interna: Fog-Interna](/de/internals/fog-internals/)
+
+## Verwandte Seiten
+
+- [Beleuchtung](/de/api/lighting/) · [Visuelle Probleme](/de/troubleshooting/visual/) · [Beleuchtungs-Interna](/de/internals/lighting-internals/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Höhlen zu hell","id":"höhlen-zu-hell","depth":2},{"value":"Beleuchtete Flächen nachts zu hell","id":"beleuchtete-flächen-nachts-zu-hell","depth":2},{"value":"Nacht zu dunkel","id":"nacht-zu-dunkel","depth":2},{"value":"Tag brennt aus","id":"tag-brennt-aus","depth":2},{"value":"Fackelumgebung gesättigt orange","id":"fackelumgebung-gesättigt-orange","depth":2},{"value":"Das Weltlicht der Engine exakt behalten wollen","id":"das-weltlicht-der-engine-exakt-behalten-wollen","depth":2},{"value":"Sieht falsch aus in Spielen mit deaktivierter Beleuchtung","id":"sieht-falsch-aus-in-spielen-mit-deaktivierter-beleuchtung","depth":2},{"value":"LightEngine-Warteschlange überlastet","id":"lightengine-warteschlange-überlastet","depth":2},{"value":"Die Theorie dahinter?","id":"die-theorie-dahinter","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Beleuchtungsprobleme","filePath":"content/de/troubleshooting/lighting.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"troubleshooting/lighting","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Beleuchtungsprobleme"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+36:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tb04,---
+title: 'Beleuchtungsprobleme'
+---
+
+# Beleuchtungsprobleme
+
+> Ziel-API: 5 · Status: Verified
+
+Helligkeits-, Schatten- und Fog-Probleme.
+
+## Höhlen zu hell
+
+- **Ursache**: unzureichende Nichtlinearität auf `skyLight`
+- **Fix**: die Höhlen-Abdunkel-Rezepte in [Lichtrezepten](/de/recipes/lighting/) und [Realismusrezepten](/de/recipes/realism/)
+
+## Beleuchtete Flächen nachts zu hell
+
+- **Ursache**: nur die Schattenfarben wurden abgedunkelt — die fertige Farbe behält ihre Tageshelligkeit
+- **Fix**: die ganze fertige Farbe nachts dämpfen und nur lokales Licht (`blockLight` / `heldLight`) entspannen — [der Nacht-Leitfaden](/de/guides/night/)
+
+## Nacht zu dunkel
+
+- **Lösung**: Sorge für ein Mindestmaß an Umgebungslicht. Wenn `bloxdSunDirection()` null ist, lässt sich die tatsächliche Mondrichtung nicht bestimmen. Verwende dann schwaches blaues Umgebungslicht als visuellen Ersatz ([Nacht-Rezept](/de/recipes/lighting/)). In Welten mit Tag-Nacht-Zyklus lässt sich die Richtung des Mondlichts mit `-bloxdSunDirection()` bestimmen.
+
+## Tag brennt aus
+
+- **Fix**: die Belichtung vor ACES senken ([ACES](/de/recipes/realism/))
+
+## Fackelumgebung gesättigt orange
+
+- **Fix**: die Warm-Mischratio senken ([warme Fackel × kühler Himmel](/de/recipes/realism/))
+
+## Das Weltlicht der Engine exakt behalten wollen
+
+- **v5-Lösung**: `bloxdWorldLight(light)` aufrufen — identische Mathematik wie das „hellstes aus Block/Himmel/Hand, von ambientLightColour abgefloort“ der Engine ([Beleuchtung](/de/api/lighting/#bloxdworldlight--das-licht-der-welt))
+- **Hinweis**: `blockLight` / `heldLight` sind 0 und himmelsbezogene Felder sind 1, wenn `!bloxdLit()` (Header-Garantie)
+
+## Sieht falsch aus in Spielen mit deaktivierter Beleuchtung
+
+- **Ursache**: beleuchtungsexklusive Eingaben (`blockLight` etc.) ungeschützt benutzt. v5 hat kein `#ifdef BLOXD_LIGHTING` — auf **Laufzeit-`bloxdLit()`** verzweigen
+- **Fix**: früh zurückgeben mit `if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }` ([Beleuchtung](/de/api/lighting/#bloxdlit--das-gate))
+
+## LightEngine-Warteschlange überlastet
+
+> `LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk`
+
+- **Ursache**: dichte Leuchtblock-Regionen überlaufen die Licht-Seed-Queue, und die Lichtberechnung des Chunks wird abgeschnitten. **Nicht paket-verursacht**, aber Lichtlücken nahe glühender Cluster gehen darauf zurück
+- **Fix**: Lichtquellen in der Welt verteilen
+
+## Die Theorie dahinter?
+
+- Schatten: [Schatten](/de/guides/shadows/) (skyLight = Voxel-Shadow-Map)
+- Fog: [Engine-Interna: Fog-Interna](/de/internals/fog-internals/)
+
+## Verwandte Seiten
+
+- [Beleuchtung](/de/api/lighting/) · [Visuelle Probleme](/de/troubleshooting/visual/) · [Beleuchtungs-Interna](/de/internals/lighting-internals/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Beleuchtungsprobleme","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Status: Verified"}],"\n"]}],"\n","$L20","\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35"]]}]
+13:["$","$L36",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@37"}]}]
+1c:true
+38:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+39:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Helligkeits-, Schatten- und Fog-Probleme."}]
+21:["$","h2",null,{"id":"höhlen-zu-hell","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Höhlen zu hell",["$","$L38",null,{"id":"höhlen-zu-hell"}]]}]
+22:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": unzureichende Nichtlinearität auf ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": die Höhlen-Abdunkel-Rezepte in ",["$","$L39",null,{"href":"/de/recipes/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Lichtrezepten"}]," und ",["$","$L39",null,{"href":"/de/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Realismusrezepten"}]]}],"\n"]}]
+23:["$","h2",null,{"id":"beleuchtete-flächen-nachts-zu-hell","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Beleuchtete Flächen nachts zu hell",["$","$L38",null,{"id":"beleuchtete-flächen-nachts-zu-hell"}]]}]
+24:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": nur die Schattenfarben wurden abgedunkelt — die fertige Farbe behält ihre Tageshelligkeit"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": die ganze fertige Farbe nachts dämpfen und nur lokales Licht (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}],") entspannen — ",["$","$L39",null,{"href":"/de/guides/night/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"der Nacht-Leitfaden"}]]}],"\n"]}]
+25:["$","h2",null,{"id":"nacht-zu-dunkel","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Nacht zu dunkel",["$","$L38",null,{"id":"nacht-zu-dunkel"}]]}]
+26:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Lösung"}],": Sorge für ein Mindestmaß an Umgebungslicht. Wenn ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSunDirection()"}]," null ist, lässt sich die tatsächliche Mondrichtung nicht bestimmen. Verwende dann schwaches blaues Umgebungslicht als visuellen Ersatz (",["$","$L39",null,{"href":"/de/recipes/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Nacht-Rezept"}],"). In Welten mit Tag-Nacht-Zyklus lässt sich die Richtung des Mondlichts mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"-bloxdSunDirection()"}]," bestimmen."]}],"\n"]}]
+27:["$","h2",null,{"id":"tag-brennt-aus","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Tag brennt aus",["$","$L38",null,{"id":"tag-brennt-aus"}]]}]
+28:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": die Belichtung vor ACES senken (",["$","$L39",null,{"href":"/de/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"ACES"}],")"]}],"\n"]}]
+29:["$","h2",null,{"id":"fackelumgebung-gesättigt-orange","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Fackelumgebung gesättigt orange",["$","$L38",null,{"id":"fackelumgebung-gesättigt-orange"}]]}]
+2a:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": die Warm-Mischratio senken (",["$","$L39",null,{"href":"/de/recipes/realism/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"warme Fackel × kühler Himmel"}],")"]}],"\n"]}]
+2b:["$","h2",null,{"id":"das-weltlicht-der-engine-exakt-behalten-wollen","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Das Weltlicht der Engine exakt behalten wollen",["$","$L38",null,{"id":"das-weltlicht-der-engine-exakt-behalten-wollen"}]]}]
+2c:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"v5-Lösung"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdWorldLight(light)"}]," aufrufen — identische Mathematik wie das „hellstes aus Block/Himmel/Hand, von ambientLightColour abgefloort“ der Engine (",["$","$L39",null,{"href":"/de/api/lighting/#bloxdworldlight--das-licht-der-welt","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Hinweis"}],": ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}]," sind 0 und himmelsbezogene Felder sind 1, wenn ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"!bloxdLit()"}]," (Header-Garantie)"]}],"\n"]}]
+2d:["$","h2",null,{"id":"sieht-falsch-aus-in-spielen-mit-deaktivierter-beleuchtung","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Sieht falsch aus in Spielen mit deaktivierter Beleuchtung",["$","$L38",null,{"id":"sieht-falsch-aus-in-spielen-mit-deaktivierter-beleuchtung"}]]}]
+2e:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": beleuchtungsexklusive Eingaben (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," etc.) ungeschützt benutzt. v5 hat kein ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"#ifdef BLOXD_LIGHTING"}]," — auf ",["$","strong",null,{"children":["Laufzeit-",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLit()"}]]}]," verzweigen"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": früh zurückgeben mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"if (!bloxdLit()) { return bloxdDefaultLight(surface, light); }"}]," (",["$","$L39",null,{"href":"/de/api/lighting/#bloxdlit--das-gate","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}],")"]}],"\n"]}]
+2f:["$","h2",null,{"id":"lightengine-warteschlange-überlastet","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["LightEngine-Warteschlange überlastet",["$","$L38",null,{"id":"lightengine-warteschlange-überlastet"}]]}]
+30:["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"LightEngine: block light seed queue overflow - lighting may be incomplete for this chunk"}]}],"\n"]}]
+31:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Ursache"}],": dichte Leuchtblock-Regionen überlaufen die Licht-Seed-Queue, und die Lichtberechnung des Chunks wird abgeschnitten. ",["$","strong",null,{"children":"Nicht paket-verursacht"}],", aber Lichtlücken nahe glühender Cluster gehen darauf zurück"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":"Fix"}],": Lichtquellen in der Welt verteilen"]}],"\n"]}]
+32:["$","h2",null,{"id":"die-theorie-dahinter","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Die Theorie dahinter?",["$","$L38",null,{"id":"die-theorie-dahinter"}]]}]
+33:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Schatten: ",["$","$L39",null,{"href":"/de/guides/shadows/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Schatten"}]," (skyLight = Voxel-Shadow-Map)"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":["Fog: ",["$","$L39",null,{"href":"/de/internals/fog-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Engine-Interna: Fog-Interna"}]]}],"\n"]}]
+34:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L38",null,{"id":"verwandte-seiten"}]]}]
+35:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L39",null,{"href":"/de/api/lighting/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}]," · ",["$","$L39",null,{"href":"/de/troubleshooting/visual/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Visuelle Probleme"}]," · ",["$","$L39",null,{"href":"/de/internals/lighting-internals/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtungs-Interna"}]]}],"\n"]}]
+37:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

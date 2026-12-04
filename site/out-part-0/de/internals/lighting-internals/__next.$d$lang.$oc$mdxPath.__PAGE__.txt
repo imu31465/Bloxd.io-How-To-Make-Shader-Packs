@@ -1,0 +1,76 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tcaa,---
+title: 'Lighting-Interna'
+---
+
+# Lighting-Interna
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+`blockLight` ist **farbiges Licht** mit drei RGB-Kanälen. Jeder leuchtende Block definiert eine Emissionsfarbe `[R, G, B]` (je 0–15), die unverändert als Lichtfarbe übernommen wird (normale Fackel = warmweiß (14,14,12) / Lava = orange (14,8,2) / Beacon = cyan (5,14,14) / weiße Fackel = (15,15,15) usw.). In der Vertex-Stufe kommt sie als 4 Nibbles gepackt an — r / g / b / sky — in einem Float-Attribut. Die drei Kanäle im Light-Hook getrennt zu behandeln, ermöglicht farbiges lokales Licht — das warme Fackel-Rezept (R9.1) ist auf dieses Verhalten kalibriert.
+
+Beim Dekodieren von `aPackedLightLevels` legt die Engine pro Kanal einen **Floor von 35 % des hellsten RGB-Kanals**. Z. B. wird „reines Rotlicht" in Vertices auf (1,00, 0,35, 0) gehoben, vor Interpolation und Lift. Dass Fackel-Orange im Spiel „weißlich-pink statt rot" wirkt, kommt hierher — warmes Fackel-Rezept (R9.1)-Sättigung gegen dieses Default tunen.
+
+Die Licht-Komposition ist nicht additiv. Intern nimmt die Engine das **Maximum** aus Blocklicht (nach dem 35-%-Floor) und Sky-Licht in der Form `mix(Umgebungsfarbe, Himmelsfarbe, skyLight)` und davon erneut das Maximum mit Handlicht (nach Ambient-Boost). Die Kanalwerte dieser Komposition sind die **Post-Lift**-Werte — die Engine komponiert aus denselben angehobenen Lichtpegeln, die die Hook-Eingaben erreichen (`terrainLightLevels` nach der Lift-Kurve). `blockLight` und `skyLight` heben sich also nie gegenseitig auf — der Beitrag der dunkleren Seite wird schlicht verworfen — deshalb dunkelt abgeschwächtes Sky-Licht von blockLight dominierte Stellen kaum ab. Belichtungs- und Abfall-Rezepte um diese Struktur herum bauen (der lokale Lichtschutz in [Nacht-Looks gestalten](/de/guides/night/) existiert als Ausgleich dafür).
+
+Handlicht (`heldLight`) hat Reichweite nach hellstem Kanal (max 15 Blöcke) mit `dist^0.75`-Vorverarbeitung, demselben 35-%-Floor, und `l.heldLight` ist der **Pre**-Ambient-Boost-Wert. Der Kegelabfall, restauriert aus dem Lichtmodul der Engine: Die Winkelabschwächung des Strahls ist `1 − 0.5 × (smoothstep(0.12, 0.65, t) + smoothstep(0.62, 0.95, t))`, wobei `t` der normierte Winkel von der Kegelachse ist (0 = Zentrum, 1 = Rand); die Reichweite ist `(rangeOverride > 0 ? rangeOverride : hellster Kanal) × Kegelabfall`, wobei `rangeOverride` aus dem Alpha der Handlicht-Farbe gelesen wird; innerhalb der Reichweite dämpft ein Override mit `(range − dist) / range`, während der Standard die (vorverarbeitete) Distanz kanalweise abzieht; danach folgen der 35-%-Floor, Division durch 15, die Lift-Kurve und schließlich der Ambient-Boost. Custom-Items können `spotlightRange` und Kegelwinkel setzen — ein „Strahl im Halten"-Modus, dessen Kegel der Kamera folgt. Pakete können die Strahlrichtung nicht wissen.
+
+Custom-Blöcke können `skyLightEmission` (0–15) tragen, das **in den skyLight-Kanal selbst injiziert, separat zum blockLight-BFS**. R9.12-artige Pakete, die Sonne/Schatten per skyLight-Schwelle beurteilen, können in Welten mit künstlich gehobenem skyLight danebenliegen. Vertriebspakete beurteilen robuster kombiniert mit blockLight.9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Lighting-Interna","filePath":"content/de/internals/lighting-internals.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"internals/lighting-internals","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Lighting-Interna"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+21:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tcaa,---
+title: 'Lighting-Interna'
+---
+
+# Lighting-Interna
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+`blockLight` ist **farbiges Licht** mit drei RGB-Kanälen. Jeder leuchtende Block definiert eine Emissionsfarbe `[R, G, B]` (je 0–15), die unverändert als Lichtfarbe übernommen wird (normale Fackel = warmweiß (14,14,12) / Lava = orange (14,8,2) / Beacon = cyan (5,14,14) / weiße Fackel = (15,15,15) usw.). In der Vertex-Stufe kommt sie als 4 Nibbles gepackt an — r / g / b / sky — in einem Float-Attribut. Die drei Kanäle im Light-Hook getrennt zu behandeln, ermöglicht farbiges lokales Licht — das warme Fackel-Rezept (R9.1) ist auf dieses Verhalten kalibriert.
+
+Beim Dekodieren von `aPackedLightLevels` legt die Engine pro Kanal einen **Floor von 35 % des hellsten RGB-Kanals**. Z. B. wird „reines Rotlicht" in Vertices auf (1,00, 0,35, 0) gehoben, vor Interpolation und Lift. Dass Fackel-Orange im Spiel „weißlich-pink statt rot" wirkt, kommt hierher — warmes Fackel-Rezept (R9.1)-Sättigung gegen dieses Default tunen.
+
+Die Licht-Komposition ist nicht additiv. Intern nimmt die Engine das **Maximum** aus Blocklicht (nach dem 35-%-Floor) und Sky-Licht in der Form `mix(Umgebungsfarbe, Himmelsfarbe, skyLight)` und davon erneut das Maximum mit Handlicht (nach Ambient-Boost). Die Kanalwerte dieser Komposition sind die **Post-Lift**-Werte — die Engine komponiert aus denselben angehobenen Lichtpegeln, die die Hook-Eingaben erreichen (`terrainLightLevels` nach der Lift-Kurve). `blockLight` und `skyLight` heben sich also nie gegenseitig auf — der Beitrag der dunkleren Seite wird schlicht verworfen — deshalb dunkelt abgeschwächtes Sky-Licht von blockLight dominierte Stellen kaum ab. Belichtungs- und Abfall-Rezepte um diese Struktur herum bauen (der lokale Lichtschutz in [Nacht-Looks gestalten](/de/guides/night/) existiert als Ausgleich dafür).
+
+Handlicht (`heldLight`) hat Reichweite nach hellstem Kanal (max 15 Blöcke) mit `dist^0.75`-Vorverarbeitung, demselben 35-%-Floor, und `l.heldLight` ist der **Pre**-Ambient-Boost-Wert. Der Kegelabfall, restauriert aus dem Lichtmodul der Engine: Die Winkelabschwächung des Strahls ist `1 − 0.5 × (smoothstep(0.12, 0.65, t) + smoothstep(0.62, 0.95, t))`, wobei `t` der normierte Winkel von der Kegelachse ist (0 = Zentrum, 1 = Rand); die Reichweite ist `(rangeOverride > 0 ? rangeOverride : hellster Kanal) × Kegelabfall`, wobei `rangeOverride` aus dem Alpha der Handlicht-Farbe gelesen wird; innerhalb der Reichweite dämpft ein Override mit `(range − dist) / range`, während der Standard die (vorverarbeitete) Distanz kanalweise abzieht; danach folgen der 35-%-Floor, Division durch 15, die Lift-Kurve und schließlich der Ambient-Boost. Custom-Items können `spotlightRange` und Kegelwinkel setzen — ein „Strahl im Halten"-Modus, dessen Kegel der Kamera folgt. Pakete können die Strahlrichtung nicht wissen.
+
+Custom-Blöcke können `skyLightEmission` (0–15) tragen, das **in den skyLight-Kanal selbst injiziert, separat zum blockLight-BFS**. R9.12-artige Pakete, die Sonne/Schatten per skyLight-Schwelle beurteilen, können in Welten mit künstlich gehobenem skyLight danebenliegen. Vertriebspakete beurteilen robuster kombiniert mit blockLight.12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],"$L20"]}]
+13:["$","$L21",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@22"}]}]
+1c:true
+23:I[8500,["545","$a","765","$b","466","$c"],""]
+8:300
+20:[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Lighting-Interna","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Typ: technische Referenz"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," ist ",["$","strong",null,{"children":"farbiges Licht"}]," mit drei RGB-Kanälen. Jeder leuchtende Block definiert eine Emissionsfarbe ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"[R, G, B]"}]," (je 0–15), die unverändert als Lichtfarbe übernommen wird (normale Fackel = warmweiß (14,14,12) / Lava = orange (14,8,2) / Beacon = cyan (5,14,14) / weiße Fackel = (15,15,15) usw.). In der Vertex-Stufe kommt sie als 4 Nibbles gepackt an — r / g / b / sky — in einem Float-Attribut. Die drei Kanäle im Light-Hook getrennt zu behandeln, ermöglicht farbiges lokales Licht — das warme Fackel-Rezept (R9.1) ist auf dieses Verhalten kalibriert."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Beim Dekodieren von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"aPackedLightLevels"}]," legt die Engine pro Kanal einen ",["$","strong",null,{"children":"Floor von 35 % des hellsten RGB-Kanals"}],". Z. B. wird „reines Rotlicht” in Vertices auf (1,00, 0,35, 0) gehoben, vor Interpolation und Lift. Dass Fackel-Orange im Spiel „weißlich-pink statt rot” wirkt, kommt hierher — warmes Fackel-Rezept (R9.1)-Sättigung gegen dieses Default tunen."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die Licht-Komposition ist nicht additiv. Intern nimmt die Engine das ",["$","strong",null,{"children":"Maximum"}]," aus Blocklicht (nach dem 35-%-Floor) und Sky-Licht in der Form ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"mix(Umgebungsfarbe, Himmelsfarbe, skyLight)"}]," und davon erneut das Maximum mit Handlicht (nach Ambient-Boost). Die Kanalwerte dieser Komposition sind die ",["$","strong",null,{"children":"Post-Lift"}],"-Werte — die Engine komponiert aus denselben angehobenen Lichtpegeln, die die Hook-Eingaben erreichen (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"terrainLightLevels"}]," nach der Lift-Kurve). ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"blockLight"}]," und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLight"}]," heben sich also nie gegenseitig auf — der Beitrag der dunkleren Seite wird schlicht verworfen — deshalb dunkelt abgeschwächtes Sky-Licht von blockLight dominierte Stellen kaum ab. Belichtungs- und Abfall-Rezepte um diese Struktur herum bauen (der lokale Lichtschutz in ",["$","$L23",null,{"href":"/de/guides/night/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Nacht-Looks gestalten"}]," existiert als Ausgleich dafür)."]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Handlicht (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"heldLight"}],") hat Reichweite nach hellstem Kanal (max 15 Blöcke) mit ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dist^0.75"}],"-Vorverarbeitung, demselben 35-%-Floor, und ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"l.heldLight"}]," ist der ",["$","strong",null,{"children":"Pre"}],"-Ambient-Boost-Wert. Der Kegelabfall, restauriert aus dem Lichtmodul der Engine: Die Winkelabschwächung des Strahls ist ","$L24",", wobei ","$L25"," der normierte Winkel von der Kegelachse ist (0 = Zentrum, 1 = Rand); die Reichweite ist ","$L26",", wobei ","$L27"," aus dem Alpha der Handlicht-Farbe gelesen wird; innerhalb der Reichweite dämpft ein Override mit ","$L28",", während der Standard die (vorverarbeitete) Distanz kanalweise abzieht; danach folgen der 35-%-Floor, Division durch 15, die Lift-Kurve und schließlich der Ambient-Boost. Custom-Items können ","$L29"," und Kegelwinkel setzen — ein „Strahl im Halten”-Modus, dessen Kegel der Kamera folgt. Pakete können die Strahlrichtung nicht wissen."]}],"\n","$L2a"]
+22:null
+8:C
+24:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"1 − 0.5 × (smoothstep(0.12, 0.65, t) + smoothstep(0.62, 0.95, t))"}]
+25:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"t"}]
+26:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(rangeOverride > 0 ? rangeOverride : hellster Kanal) × Kegelabfall"}]
+27:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"rangeOverride"}]
+28:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"(range − dist) / range"}]
+29:["$","code",null,{"className":"nextra-code","dir":"ltr","children":"spotlightRange"}]
+2a:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Custom-Blöcke können ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"skyLightEmission"}]," (0–15) tragen, das ",["$","strong",null,{"children":"in den skyLight-Kanal selbst injiziert, separat zum blockLight-BFS"}],". R9.12-artige Pakete, die Sonne/Schatten per skyLight-Schwelle beurteilen, können in Welten mit künstlich gehobenem skyLight danebenliegen. Vertriebspakete beurteilen robuster kombiniert mit blockLight."]}]
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

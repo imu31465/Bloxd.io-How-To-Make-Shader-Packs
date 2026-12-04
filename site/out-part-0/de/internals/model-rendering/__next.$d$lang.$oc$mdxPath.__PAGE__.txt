@@ -1,0 +1,137 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+15:"ViewportBoundary"
+16:I[484,[],"$15"]
+17:"MetadataBoundary"
+18:I[484,[],"$17"]
+19:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:Tab5,---
+title: 'Model-Rendering-Interna'
+---
+
+# Model-Rendering-Interna
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Die Interna des v5-Model-Programms. Der nutzerseitige Leitfaden: [Modelle und Texturen](/de/guides/models/).
+
+## Was das Model-Programm ist
+
+Vor v5 konnten Pakete nur in Terrain / Liquid andocken; Block-Modelle (Stufen, Treppen, Pflanzen) und Entities (Spieler, Mobs, Items) lagen **außerhalb der Paket-Zuständigkeit**. v5 fügte Model als drittes Programm hinzu, es zeichnet:
+
+- Blöcke, die als Block-Modelle gezeichnet werden (Header-Notiz: *"Drawn as block models, so never part of terrain or flagged as opaque"*)
+- gehaltene / fallengelassene / geworfene Items
+- Spieler, Mobs, NPCs (Rüstung und Kosmetik eingeschlossen)
+
+## Flag- & Eingabe-Übergabe
+
+- **`bloxdSpFlags`** — der Übergabeweg für die `BloxdFlags`-Struktur; die 8 neuen Felder (`slab` / `stairs` / `flat` / `placed` / `held` / `dropped` / `thrown` / `lifeform`) tragen Werte, die nur auf Modell-Flächen bedeutungstragend sind
+- **`bloxdSpItemLocalPosition`** — Übergabe von `localPosition`; `vec3f(0.0)` auf Terrain/Liquid
+- **`bloxdSpEnchant`** — Übergabe der Enchant-Eingaben (`enchantTier` / `enchantColour` / `enchantSpeed`)
+
+## Enchant-Berechnung
+
+Die Engine animiert den Glint-Sweep und liefert ihn als `enchantColour.a` an die Surface-/Light-Hooks ([Enchant-Effekte](/de/recipes/enchant-effects/)). Das Mischen geschieht innerhalb von `bloxdLitColour()` — direkt nach dem Shading, vor dem Weltlicht ([Beleuchtung](/de/api/lighting/#die-komplette-pipeline)).
+
+## Das Overlay (Schadens-Blitz etc.)
+
+`overlayColour` trägt den Entity-Zustands-Farbwert (Schadens-Blitz etc.) als RGB + Alpha. `bloxdLitColour` mischt es **vor der Beleuchtung**, daher reitet der Zustands-Ausdruck mit, ohne die Grundfarbe zu brechen. Die Verarbeitung existierte intern schon in v4 und wurde in v5 für Ein-/Ausgaben geöffnet.
+
+## Der Textur-Pfad
+
+Die meisten Modell-Flächen nutzen `textureId: 0` (keine Textur) — Spieler-Skins und Mob-Texturen liegen nicht im Namensraum des Block-Textur-Atlas. `surface.colour` kommt mit Skin × Tint gebacken an, die Modell-Flächen-Verarbeitung startet also bei `colour` ([modell-eigene Texturen](/de/api/texture-api/#modell-eigene-texturen-textureid-0)).
+
+## Varianten
+
+Das Model-Programm bildet eine Achse der Varianten-Matrix: `strict.model` / `allow.model`. `BLOXD_ALPHA` ist nur in allow.model definiert ([Präprozessor](/de/api/preprocessor/#makro--varianten-matrix)); strict.model hat keine Vertex-Hooks.
+
+## Verwandte Seiten
+
+- [Modelle und Texturen](/de/guides/models/) · [Modell-Shader-Rezepte](/de/recipes/model-shaders/) · [Flags](/de/api/flags/) · [Rendering-Pipeline](/de/internals/rendering-pipeline/)9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Was das Model-Programm ist","id":"was-das-model-programm-ist","depth":2},{"value":"Flag- & Eingabe-Übergabe","id":"flag---eingabe-übergabe","depth":2},{"value":"Enchant-Berechnung","id":"enchant-berechnung","depth":2},{"value":"Das Overlay (Schadens-Blitz etc.)","id":"das-overlay-schadens-blitz-etc","depth":2},{"value":"Der Textur-Pfad","id":"der-textur-pfad","depth":2},{"value":"Varianten","id":"varianten","depth":2},{"value":"Verwandte Seiten","id":"verwandte-seiten","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Model-Rendering-Interna","filePath":"content/de/internals/model-rendering.md"},"sourceCode":"$10","children":["$L11","$L12"]}]]}]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"internals/model-rendering","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"de","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Model-Rendering-Interna"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$8"}},"a":"$@1b","u":"$@1c","b":"A1TUuccypro6u16a2m4xM"}
+1d:"CopyPageLocalized"
+1e:I[5900,["545","$a","765","$b","466","$c"],"$1d"]
+30:I[484,[],"OutletBoundary"]
+11:["$","div",null,{"id":"nextra-skip-nav"}]
+1f:Tab5,---
+title: 'Model-Rendering-Interna'
+---
+
+# Model-Rendering-Interna
+
+> Ziel-API: 5 · Typ: technische Referenz
+
+Die Interna des v5-Model-Programms. Der nutzerseitige Leitfaden: [Modelle und Texturen](/de/guides/models/).
+
+## Was das Model-Programm ist
+
+Vor v5 konnten Pakete nur in Terrain / Liquid andocken; Block-Modelle (Stufen, Treppen, Pflanzen) und Entities (Spieler, Mobs, Items) lagen **außerhalb der Paket-Zuständigkeit**. v5 fügte Model als drittes Programm hinzu, es zeichnet:
+
+- Blöcke, die als Block-Modelle gezeichnet werden (Header-Notiz: *"Drawn as block models, so never part of terrain or flagged as opaque"*)
+- gehaltene / fallengelassene / geworfene Items
+- Spieler, Mobs, NPCs (Rüstung und Kosmetik eingeschlossen)
+
+## Flag- & Eingabe-Übergabe
+
+- **`bloxdSpFlags`** — der Übergabeweg für die `BloxdFlags`-Struktur; die 8 neuen Felder (`slab` / `stairs` / `flat` / `placed` / `held` / `dropped` / `thrown` / `lifeform`) tragen Werte, die nur auf Modell-Flächen bedeutungstragend sind
+- **`bloxdSpItemLocalPosition`** — Übergabe von `localPosition`; `vec3f(0.0)` auf Terrain/Liquid
+- **`bloxdSpEnchant`** — Übergabe der Enchant-Eingaben (`enchantTier` / `enchantColour` / `enchantSpeed`)
+
+## Enchant-Berechnung
+
+Die Engine animiert den Glint-Sweep und liefert ihn als `enchantColour.a` an die Surface-/Light-Hooks ([Enchant-Effekte](/de/recipes/enchant-effects/)). Das Mischen geschieht innerhalb von `bloxdLitColour()` — direkt nach dem Shading, vor dem Weltlicht ([Beleuchtung](/de/api/lighting/#die-komplette-pipeline)).
+
+## Das Overlay (Schadens-Blitz etc.)
+
+`overlayColour` trägt den Entity-Zustands-Farbwert (Schadens-Blitz etc.) als RGB + Alpha. `bloxdLitColour` mischt es **vor der Beleuchtung**, daher reitet der Zustands-Ausdruck mit, ohne die Grundfarbe zu brechen. Die Verarbeitung existierte intern schon in v4 und wurde in v5 für Ein-/Ausgaben geöffnet.
+
+## Der Textur-Pfad
+
+Die meisten Modell-Flächen nutzen `textureId: 0` (keine Textur) — Spieler-Skins und Mob-Texturen liegen nicht im Namensraum des Block-Textur-Atlas. `surface.colour` kommt mit Skin × Tint gebacken an, die Modell-Flächen-Verarbeitung startet also bei `colour` ([modell-eigene Texturen](/de/api/texture-api/#modell-eigene-texturen-textureid-0)).
+
+## Varianten
+
+Das Model-Programm bildet eine Achse der Varianten-Matrix: `strict.model` / `allow.model`. `BLOXD_ALPHA` ist nur in allow.model definiert ([Präprozessor](/de/api/preprocessor/#makro--varianten-matrix)); strict.model hat keine Vertex-Hooks.
+
+## Verwandte Seiten
+
+- [Modelle und Texturen](/de/guides/models/) · [Modell-Shader-Rezepte](/de/recipes/model-shaders/) · [Flags](/de/api/flags/) · [Rendering-Pipeline](/de/internals/rendering-pipeline/)12:["$","main",null,{"data-pagefind-body":true,"children":[["$","$L1e",null,{"sourceCode":"$1f"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Model-Rendering-Interna","$undefined"]}],"\n",["$","blockquote",null,{"className":"x:not-first:mt-[1.25em] x:border-gray-300 x:italic x:text-gray-700 x:dark:border-gray-700 x:dark:text-gray-400 x:border-s-2 x:ps-[1.5em]","children":["\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":"Ziel-API: 5 · Typ: technische Referenz"}],"\n"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die Interna des v5-Model-Programms. Der nutzerseitige Leitfaden: ","$L20","."]}],"\n","$L21","\n","$L22","\n","$L23","\n","$L24","\n","$L25","\n","$L26","\n","$L27","\n","$L28","\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f"]]}]
+13:["$","$L30",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@31"}]}]
+1c:true
+32:I[8500,["545","$a","765","$b","466","$c"],""]
+33:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+8:300
+20:["$","$L32",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modelle und Texturen"}]
+21:["$","h2",null,{"id":"was-das-model-programm-ist","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Was das Model-Programm ist",["$","$L33",null,{"id":"was-das-model-programm-ist"}]]}]
+22:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Vor v5 konnten Pakete nur in Terrain / Liquid andocken; Block-Modelle (Stufen, Treppen, Pflanzen) und Entities (Spieler, Mobs, Items) lagen ",["$","strong",null,{"children":"außerhalb der Paket-Zuständigkeit"}],". v5 fügte Model als drittes Programm hinzu, es zeichnet:"]}]
+23:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":["Blöcke, die als Block-Modelle gezeichnet werden (Header-Notiz: ",["$","em",null,{"children":"“Drawn as block models, so never part of terrain or flagged as opaque”"}],")"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"gehaltene / fallengelassene / geworfene Items"}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":"Spieler, Mobs, NPCs (Rüstung und Kosmetik eingeschlossen)"}],"\n"]}]
+24:["$","h2",null,{"id":"flag---eingabe-übergabe","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Flag- & Eingabe-Übergabe",["$","$L33",null,{"id":"flag---eingabe-übergabe"}]]}]
+25:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpFlags"}]}]," — der Übergabeweg für die ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BloxdFlags"}],"-Struktur; die 8 neuen Felder (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"slab"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"stairs"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"flat"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"placed"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"held"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"dropped"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"thrown"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"lifeform"}],") tragen Werte, die nur auf Modell-Flächen bedeutungstragend sind"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpItemLocalPosition"}]}]," — Übergabe von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"localPosition"}],"; ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"vec3f(0.0)"}]," auf Terrain/Liquid"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","strong",null,{"children":["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdSpEnchant"}]}]," — Übergabe der Enchant-Eingaben (",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantTier"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantColour"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantSpeed"}],")"]}],"\n"]}]
+26:["$","h2",null,{"id":"enchant-berechnung","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Enchant-Berechnung",["$","$L33",null,{"id":"enchant-berechnung"}]]}]
+27:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die Engine animiert den Glint-Sweep und liefert ihn als ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"enchantColour.a"}]," an die Surface-/Light-Hooks (",["$","$L32",null,{"href":"/de/recipes/enchant-effects/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Enchant-Effekte"}],"). Das Mischen geschieht innerhalb von ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour()"}]," — direkt nach dem Shading, vor dem Weltlicht (",["$","$L32",null,{"href":"/de/api/lighting/#die-komplette-pipeline","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Beleuchtung"}],")."]}]
+28:["$","h2",null,{"id":"das-overlay-schadens-blitz-etc","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Das Overlay (Schadens-Blitz etc.)",["$","$L33",null,{"id":"das-overlay-schadens-blitz-etc"}]]}]
+29:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":[["$","code",null,{"className":"nextra-code","dir":"ltr","children":"overlayColour"}]," trägt den Entity-Zustands-Farbwert (Schadens-Blitz etc.) als RGB + Alpha. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"bloxdLitColour"}]," mischt es ",["$","strong",null,{"children":"vor der Beleuchtung"}],", daher reitet der Zustands-Ausdruck mit, ohne die Grundfarbe zu brechen. Die Verarbeitung existierte intern schon in v4 und wurde in v5 für Ein-/Ausgaben geöffnet."]}]
+2a:["$","h2",null,{"id":"der-textur-pfad","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Der Textur-Pfad",["$","$L33",null,{"id":"der-textur-pfad"}]]}]
+2b:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Die meisten Modell-Flächen nutzen ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"textureId: 0"}]," (keine Textur) — Spieler-Skins und Mob-Texturen liegen nicht im Namensraum des Block-Textur-Atlas. ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"surface.colour"}]," kommt mit Skin × Tint gebacken an, die Modell-Flächen-Verarbeitung startet also bei ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"colour"}]," (",["$","$L32",null,{"href":"/de/api/texture-api/#modell-eigene-texturen-textureid-0","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"modell-eigene Texturen"}],")."]}]
+2c:["$","h2",null,{"id":"varianten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Varianten",["$","$L33",null,{"id":"varianten"}]]}]
+2d:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Das Model-Programm bildet eine Achse der Varianten-Matrix: ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"strict.model"}]," / ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"allow.model"}],". ",["$","code",null,{"className":"nextra-code","dir":"ltr","children":"BLOXD_ALPHA"}]," ist nur in allow.model definiert (",["$","$L32",null,{"href":"/de/api/preprocessor/#makro--varianten-matrix","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Präprozessor"}],"); strict.model hat keine Vertex-Hooks."]}]
+2e:["$","h2",null,{"id":"verwandte-seiten","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Verwandte Seiten",["$","$L33",null,{"id":"verwandte-seiten"}]]}]
+2f:["$","ul",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-disc x:ms-[1.5em]","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L32",null,{"href":"/de/guides/models/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modelle und Texturen"}]," · ",["$","$L32",null,{"href":"/de/recipes/model-shaders/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Modell-Shader-Rezepte"}]," · ",["$","$L32",null,{"href":"/de/api/flags/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Flags"}]," · ",["$","$L32",null,{"href":"/de/internals/rendering-pipeline/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Rendering-Pipeline"}]]}],"\n"]}]
+31:null
+8:C
+1b:0
+6:"$undefined"
+1a:"$undefined"
+14:"$undefined"

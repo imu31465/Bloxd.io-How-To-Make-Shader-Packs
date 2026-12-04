@@ -1,0 +1,79 @@
+3:"$Sreact.fragment"
+4:I[7121,[],""]
+5:I[4581,[],""]
+a:"static/chunks/c16f53c3-d1dc27298ca4c9c2.js"
+b:"static/chunks/765-023a7af50e73386f.js"
+c:"static/chunks/app/%5Blang%5D/%5B%5B...mdxPath%5D%5D/page-7cf7ea12bb94fe0a.js"
+d:I[826,["545","$a","765","$b","466","$c"],"TOCProvider"]
+e:I[4637,["545","$a","765","$b","466","$c"],"Sidebar"]
+f:I[772,["545","$a","765","$b","466","$c"],"ClientWrapper"]
+11:"CopyPageLocalized"
+12:I[5900,["545","$a","765","$b","466","$c"],"$11"]
+1a:"ViewportBoundary"
+1b:I[484,[],"$1a"]
+1c:"MetadataBoundary"
+1d:I[484,[],"$1c"]
+1e:"$Sreact.suspense"
+7:X
+7:C
+8:X
+10:T4bc,---
+title: 'Getting Started'
+---
+
+# Getting Started
+
+Build your first shader pack by following the guide from the basics through testing and distribution. It uses the current API v5; migration from older versions is covered in [Version History](/en/history/).
+
+## Guide outline
+
+1. [Overview & prerequisites](/en/getting-started/overview/) — what shader packs can and cannot do
+2. [Requirements](/en/getting-started/requirements/) — browser and renderer requirements
+3. [Quick start](/en/getting-started/quick-start/) — your first pack in 5 minutes
+4. [Pack structure](/en/getting-started/pack-structure/) — zip contents and size limits
+5. [pack.json](/en/getting-started/manifest/) — every manifest field
+6. [Shader hooks](/en/getting-started/hooks/) — the roles of the 10 hooks and the cloud texture hook
+7. [Variants](/en/getting-started/variants/) — the 8 variants and macro guards
+8. [Validation](/en/getting-started/validation/) — the 3-stage load check and on-device testing
+9. [Distribution](/en/getting-started/distribution/) — zipping and release hygiene
+
+When you need the full specification, continue to [API Reference](/en/api/); for ready-made effects see [Recipes](/en/recipes/).13:T4bc,---
+title: 'Getting Started'
+---
+
+# Getting Started
+
+Build your first shader pack by following the guide from the basics through testing and distribution. It uses the current API v5; migration from older versions is covered in [Version History](/en/history/).
+
+## Guide outline
+
+1. [Overview & prerequisites](/en/getting-started/overview/) — what shader packs can and cannot do
+2. [Requirements](/en/getting-started/requirements/) — browser and renderer requirements
+3. [Quick start](/en/getting-started/quick-start/) — your first pack in 5 minutes
+4. [Pack structure](/en/getting-started/pack-structure/) — zip contents and size limits
+5. [pack.json](/en/getting-started/manifest/) — every manifest field
+6. [Shader hooks](/en/getting-started/hooks/) — the roles of the 10 hooks and the cloud texture hook
+7. [Variants](/en/getting-started/variants/) — the 8 variants and macro guards
+8. [Validation](/en/getting-started/validation/) — the 3-stage load check and on-device testing
+9. [Distribution](/en/getting-started/distribution/) — zipping and release hygiene
+
+When you need the full specification, continue to [API Reference](/en/api/); for ready-made effects see [Recipes](/en/recipes/).9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","div",null,{"className":"x:mx-auto x:flex x:max-w-(--nextra-content-width)","children":["$","$Ld",null,{"value":[{"value":"Guide outline","id":"guide-outline","depth":2}],"children":[["$","$Le",null,{}],["$","$Lf",null,{"metadata":{"title":"Getting Started","filePath":"content/en/getting-started/index.md"},"sourceCode":"$10","children":[["$","div",null,{"id":"nextra-skip-nav"}],["$","main",null,{"data-pagefind-body":true,"children":[["$","$L12",null,{"sourceCode":"$13"}],[["$","h1",null,{"className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-bold x:mt-2 x:text-4xl","children":["Getting Started","$undefined"]}],"\n",["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["Build your first shader pack by following the guide from the basics through testing and distribution. It uses the current API v5; migration from older versions is covered in ","$L14","."]}],"\n","$L15","\n","$L16","\n","$L17"]]}]]}]]}]}],null,"$L18"]}],"p":"$@19","v":null,"s":"$8"}}]]
+2:[["children",{"s":{"n":"mdxPath","t":"oc","k":"getting-started","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+1:[["children",{"s":{"n":"lang","t":"d","k":"en","s":["_not-found","_global-error"]},"h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1b",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1d",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1e",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Getting Started"}],["$","meta","1",{"name":"description","content":"How to make shader packs for Bloxd.io — the full guide in 10 languages."}]]}]}],null]}],null]}],"p":"$@1f","v":null,"s":"$8"}},"a":"$@20","u":"$@21","b":"A1TUuccypro6u16a2m4xM"}
+22:I[8500,["545","$a","765","$b","466","$c"],""]
+23:I[721,["545","$a","765","$b","466","$c"],"HeadingAnchor"]
+24:I[484,[],"OutletBoundary"]
+14:["$","$L22",null,{"href":"/en/history/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Version History"}]
+15:["$","h2",null,{"id":"guide-outline","className":"x:tracking-tight x:text-slate-900 x:dark:text-slate-100 x:font-semibold x:target:animate-[fade-in_1.5s] x:mt-10 x:border-b x:pb-1 x:text-3xl nextra-border","children":["Guide outline",["$","$L23",null,{"id":"guide-outline"}]]}]
+16:["$","ol",null,{"className":"x:[:is(ol,ul)_&]:my-[.75em] x:not-first:mt-[1.25em] x:list-decimal x:ms-6","children":["\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/overview/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Overview & prerequisites"}]," — what shader packs can and cannot do"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/requirements/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Requirements"}]," — browser and renderer requirements"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/quick-start/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Quick start"}]," — your first pack in 5 minutes"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/pack-structure/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Pack structure"}]," — zip contents and size limits"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/manifest/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"pack.json"}]," — every manifest field"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/hooks/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Shader hooks"}]," — the roles of the 10 hooks and the cloud texture hook"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/variants/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Variants"}]," — the 8 variants and macro guards"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/validation/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Validation"}]," — the 3-stage load check and on-device testing"]}],"\n",["$","li",null,{"className":"x:my-[.5em]","children":[["$","$L22",null,{"href":"/en/getting-started/distribution/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Distribution"}]," — zipping and release hygiene"]}],"\n"]}]
+17:["$","p",null,{"className":"x:not-first:mt-[1.25em] x:leading-7","children":["When you need the full specification, continue to ",["$","$L22",null,{"href":"/en/api/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"API Reference"}],"; for ready-made effects see ",["$","$L22",null,{"href":"/en/recipes/","className":"x:focus-visible:nextra-focus x:text-primary-600 x:underline x:hover:no-underline x:decoration-from-font x:[text-underline-position:from-font]","children":"Recipes"}],"."]}]
+18:["$","$L24",null,{"children":["$","$1e",null,{"name":"Next.MetadataOutlet","children":"$@25"}]}]
+21:true
+8:300
+25:null
+8:C
+20:0
+6:"$undefined"
+1f:"$undefined"
+19:"$undefined"
