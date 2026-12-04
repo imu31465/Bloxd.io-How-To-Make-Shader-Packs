@@ -216,6 +216,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **Significado**: fija cuánto queda cubierto este píxel de cielo, de 0 (despejado, el valor por defecto) a 1; cuenta la última llamada. Las estrellas, el sol y la luna solo se ven por la parte que quede despejada
 - **Llamable desde**: solo el hook de cielo (a través de `bloxdSky` no hace nada)
+- **Recetas**: [ocultar el sol nativo tras un reemplazo](../recipes/sky.md), [nubes que se apropian del sol](../recipes/clouds.md)
 
 ### Funciones de ruido (8)
 
@@ -241,6 +242,8 @@ Leen la textura de nubes definida por el hook `bloxdCloudTexture` (inutilizables
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | el valor de la textura de nubes en ese texel (con envoltura) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | distancia con signo, en texels, al texel más cercano del otro tipo (limitada a ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | `bloxdCloudSignedDistance` contando solo los texels por delante — una marcha en esa dirección puede saltarse sus siguientes `|r| - 1` pasos |
+
+Las recetas prácticas de todo esto — horneado, pintado del cielo, sombras en el suelo — están en [Recetas de nubes](../recipes/clouds.md).
 
 ## Funciones especiales
 

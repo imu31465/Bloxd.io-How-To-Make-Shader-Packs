@@ -73,12 +73,15 @@ Corre cuando se dibuja el cielo terrestre (el cielo que muestran la mayoría de 
 - **Sin hook**: los skyboxes (`gloomy` / `interstellar` / `space_*`, …) y el sol, la luna y las estrellas. Se dibujan después del hook y solo se ven por la parte que `bloxdSetCloudCover` deja despejada
 - **Superposiciones**: la niebla, luego las estrellas del ciclo día/noche y luego su sol y su luna se dibujan sobre el cielo después de este hook (sus opacidades están en `BloxdSkyIn`)
 - **El cielo para los reflejos**: los hooks surface / light pueden leer el color del cielo en cualquier dirección con [`bloxdSky(direction)`](functions.md#bloxdsky)
+- **Recetas**: [Cielo, sol y luna](../recipes/sky.md) — ocultar los cuerpos nativos detrás de `bloxdSetCloudCover` y pintar reemplazos
 
 ## El hook de textura de nubes (`bloxdCloudTexture`)
 
 Necesario para usar `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. La textura de nubes es de 512×512 (`bloxdCloudTextureSize`) y se hornea una vez por texel fuera de todo dibujado (para mover un patrón, desplaza los texels que lees; para que no haya costura, haz que el hook se repita cada `bloxdCloudTextureSize`).
 
 Dentro de este hook **puedes leer las funciones de ruido**, pero no los accesores (`bloxdTexel`, …), ni las derivadas, ni `discard`, ni las funciones que devuelven el mismo valor durante todo el fotograma (`bloxdEyePosition`, …), ni `bloxdWorldPosition`.
+
+Las recetas que la hornean y leen — cúmulos, cirros, deriva, sombras en el suelo — están en [Recetas de nubes](../recipes/clouds.md).
 
 ## Restricciones de llamada a funciones especiales
 
