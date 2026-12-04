@@ -659,12 +659,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **不在钩子之列**: 天空盒 (`gloomy` / `interstellar` / `space_*`…) 与太阳、月亮、星星。它们绘制在钩子之后，只透过 `bloxdSetCloudCover` 留出的晴朗部分显示
 - **叠加层**: 雾、然后是昼夜循环的星星、再是它的太阳和月亮，在钩子之后按顺序叠绘在天空上 (它们的不透明度见 `BloxdSkyIn`)
 - **用于反射的天空**: surface / light 钩子可以用 [`bloxdSky(direction)`](api/functions.md#bloxdsky) 读取任意方向的天空颜色
+- **配方**: [天空、太阳与月亮](recipes/sky.md) — 把原生天体藏到 `bloxdSetCloudCover` 背后并绘制替代品
 
 ### 云纹理钩子 (`bloxdCloudTexture`)
 
 要使用 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`，必须先由这个钩子定义云纹理。云纹理为 512×512 (`bloxdCloudTextureSize`)，在绘制之外逐纹素烘焙一次 (要移动图样，就偏移读取的纹素；要不留接缝，就让钩子以 `bloxdCloudTextureSize` 为周期重复)。
 
 在这个钩子内部**可以读取噪声函数**，但访问器 (`bloxdTexel`…)、导数、`discard`、整帧同值的函数 (`bloxdEyePosition`…) 以及 `bloxdWorldPosition` 都不可用。
+
+烘焙与读取它的配方——积云、卷云、漂移、地面阴影——见[云的配方](recipes/clouds.md)。
 
 ### 特殊函数调用限制
 
@@ -1287,6 +1290,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **含义**: 设置这个天空像素被云覆盖的程度，从 0 (晴朗，默认) 到 1；以最后一次调用为准。星星、太阳和月亮只透过留下的晴朗部分显示
 - **可调用处**: 仅 Sky 钩子 (经 `bloxdSky` 调用时没有任何作用)
+- **配方**: [把原生太阳藏到替代品身后](recipes/sky.md)、[主宰太阳的云](recipes/clouds.md)
 
 #### 噪声函数 (8)
 
@@ -1312,6 +1316,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 云纹理在该纹素处的值 (环绕) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 到最近的异类纹素的带符号距离，以纹素计 (封顶 ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | 只统计前方纹素的 `bloxdCloudSignedDistance` — 朝该方向步进时可跳过接下来的 `|r| - 1` 步 |
+
+这些函数的可用配方——烘焙、天空绘制、地面阴影——见[云的配方](recipes/clouds.md)。
 
 ### 特殊函数
 
@@ -3466,6 +3472,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 3. **共用函数整体守卫**：以 `BloxdLightIn` 为参数的共用函数须整个 fn 用 `#ifdef BLOXD_LIGHTING` 包裹 (仅守卫调用处不够)
 4. **无太阳方向时**：`bloxdSunDirection()` 为零则不计算方向性高光。`l.directional` 是光量标量而非方向向量，无法恢复高光方向。必要时切换为无方向弱环境光。月亮方向经 `-bloxdSunDirection()` 可得 (只在昼夜循环世界移动——见[引擎内部机制：太阳与月亮](internals/sun-and-moon.md))
 
+### 流派 S：天空
+
+天空自成一派，因为它的画布不同：`bloxdSkyLight` 逐像素绘制颜色，引擎再把雾、星星与太阳/月亮的 billboard 叠在上面。这里的写实化意味着三个承诺——按大气的道理重绘地平线、把方形 billboard 天体藏到 `bloxdSetCloudCover` 背后或加以替换、用一张 light 钩子同样读取的烘焙云纹理来画云，让地形阴影与天空一致。附可用代码的完整手册见[天空、太阳与月亮配方](recipes/sky.md)与[云的配方](recipes/clouds.md)；引擎侧的事实 (尺寸、绘制顺序、cover 管线) 见[引擎内部机制：太阳与月亮](internals/sun-and-moon.md)。
+
 
 ---
 
@@ -3672,6 +3682,8 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [坐标配方](recipes/coordinates.md) | 世界/方块坐标、棋盘、哈希、视线向量 |
 | [时间配方](recipes/animation.md) | 昼夜循环、摆动、极光 |
 | [液体配方](recipes/liquids.md) | 涟漪、alpha、水下浑浊 |
+| [云的配方](recipes/clouds.md) | 云纹理、积云/卷云、明暗、漂移、地面阴影 |
+| [天空、太阳与月亮配方](recipes/sky.md) | 原生天体的先藏后画、形状、辉光、星星、日出日落 |
 | [顶点配方 (仅 allow)](recipes/vertices.md) | 草摇摆、波浪、脉动地形 |
 | [数学小技巧](recipes/math.md) | smoothstep、三角波、亮度 |
 | [写实系配方](recipes/realism.md) | 暖×冷、高光、ACES、投影阴影 |
@@ -4087,6 +4099,826 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ---
 
+## 云的配方
+> 目标API: 5 · 状态: Analyzed (依 v5 标头撰写；全部代码块均通过 8 种变体的 WGSL 验证器，并在离线 WebGPU 环境中完成渲染验证 — 尚未实机复核)
+
+引擎不绘制云。它给你的是: 一张由你的包一次性烘焙的 **512×512 云纹理**、三个把它读回来的函数，以及用来把原生太阳、月亮和星星藏到你绘制内容之后的 `bloxdSetCloudCover`。逼真的云从此完全是你 Sky 钩子的工作——本页就是这份手册: 从第一朵能认出是「云」的云，到一整片会漂移、有明暗、能投影的天空。
+
+### 各部件如何配合
+
+| 部件 | 作用 | 规则 |
+|---|---|---|
+| `bloxdCloudTexture` 钩子 | 烘焙纹理，每纹素一个 `f32`，`> 0` =「云」 | 在任何绘制之外逐纹素运行一次: 噪声可以；访问器、导数、`discard`、帧函数 (`bloxdSeconds` 等) 和 `bloxdWorldPosition` 不行 |
+| `bloxdCloudTexel(texel)` | 读取烘焙值 (每 512 环绕) | 需要烘焙钩子；包能运行的地方都能调用 |
+| `bloxdCloudSignedDistance(texel)` | 到最近异类纹素的带符号切比雪夫距离 (以纹素计): 云内 −1…−16，云外 +1…+16，跨边缘 ±1 | 读一次；「0 表示引擎没能算出来」 |
+| `bloxdCloudSignedDistanceAhead(texel, direction)` | 同上，但只统计前方的纹素——沿该方向的步进可以跳过接下来的 `abs(r) − 1` 步 | 用于在纹理上步进 |
+| `bloxdSetCloudCover(cover)` | 逐天空像素: 该像素被「覆盖」的程度 (0 晴朗，1 全覆盖)；星星、太阳和月亮只透过留下的晴朗部分显示 | 仅 Sky 钩子；以最后一次调用为准 |
+
+让这一切自洽的模式: **一个场，三处使用。**
+
+1. **烘焙** 把场按阈值刻进纹理——它的带符号距离就是引擎替你预计算的部分。
+2. **Sky 钩子** 绘制云，读取纹理 (为了平滑的边缘，还会连续地重新求值同一噪声——它是确定性的)。
+3. **light 钩子** 用相同的 world→texel 映射读取同一张纹理，于是地形阴影正好落在云的正下方。
+
+烘焙只发生一次 (包加载或其代码变更时)，因此一切运动——风、形变——都来自*读取的位置*，绝不来自重新烘焙。
+
+> 太阳/月亮/星星的配方与 cover 机制在[天空、太阳与月亮配方](recipes/sky.md)中讲解；本页用 `bloxdSetCloudCover` 让原生天体藏到云后。
+
+### C1. 基础的云
+
+仍能读出「云」的最小构成: 一次周期噪声调用烘焙进纹理，绘制在相机上方的平面层上，不透明度足以把原生太阳藏到身后。
+
+```wgsl
+// --- 烘焙: 阈值化的周期噪声 ----------------------------------------------
+// Gradient noise 2D periodic 每 period 精确平铺一次；把 p 缩放到
+// 一个 period 横跨 512 纹素，纹理便无缝。
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) * (16.0 / 512.0);          // 纹理上 16 个噪声单元格
+    let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
+    return select(-1.0, 1.0, n.x > 0.60);
+}
+
+// --- 天空: 把图样绘制到平面层上 --------------------------------------------
+const packCloudHeight = 192.0;   // 层的世界 Y
+const packCloudScale = 8.0;      // 每纹素对应的方块数 (图样每 4096 方块重复一次)
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // 仅当层在相机上方且位于视线前方时。
+    if (sky.direction.y > 0.02) {
+        let cam = bloxdWorldPosition(bloxdEyePosition());
+        let t = (packCloudHeight - cam.y) / sky.direction.y;
+        let hit = cam.xz + sky.direction.xz * t;
+        let texel = vec2i(hit / packCloudScale);
+        if (bloxdCloudTexel(texel) > 0.0) {
+            // 足够不透明，把原生太阳、月亮和星星藏到身后。
+            bloxdSetCloudCover(0.95);
+            out.colour = vec3f(0.97, 0.97, 0.99);
+        }
+    }
+    return out;
+}
+```
+
+两件事让它看起来正确，而它们正是每一层云都需要的同样两件事:
+
+- **是平面，不是穹顶。** 让视线与高度 `packCloudHeight` 的平面层求交，透视是白送的: 云向地平线压缩，移动相机时云以正确的视差移动。
+- **锚定到世界的映射。** `hit` 是世界方块坐标，因此云图样固定在世界上 (`bloxdWorldPosition(bloxdEyePosition())` 是相机的世界位置；Sky 钩子里可以使用帧函数——「禁用帧函数」是烘焙钩子的规则)。
+
+### C2. 写实积云
+
+升级版: 多尺度噪声带来有机的云团，连续重新求值场以获得平滑 (无方块感) 的边缘，烘焙纹理的带符号距离负责内部明暗，再取一个太阳侧采样让云缘朝向光源。要抄就抄这份配方。
+
+```wgsl
+const packCloudHeight = 192.0;   // 层的世界 Y
+const packCloudScale = 6.0;      // 每纹素对应的方块数: 图样横跨 512 * 6 = 3072 方块
+const packCloudThreshold = 0.60;
+
+// 云场: 大于 packCloudThreshold 即为云。三个八度、无缝平铺的
+// 周期噪声。p 乘 2 则特征尺寸减半；每个 period 都整除其八度在
+// 纹理上的范围，因此三者都精确平铺。
+fn pack_cloudField(p: vec2f) -> f32 {
+    // p 把纹理映射到 [0, 16)；1 个 p 单位 = 16 纹素 = 96 方块。
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // 云区: ~45 纹素
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // 云团: ~22 纹素
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // 细粒: ~11 纹素
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+// 世界 XZ -> 连续噪声坐标 (1 个 p 单位 = 512 * scale / 16 方块)。
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// --- 烘焙: 同一个场，按阈值刻进纹理 ----------------------------------------
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 天空: 带太阳侧照明的柔和积云 ------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 1. 由连续场得到平滑覆盖 (没有纹素台阶)。
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 2. 由烘焙纹理的带符号距离得到内部明暗。
+    let texel = vec2i(hit / packCloudScale);
+    let d = bloxdCloudSignedDistance(texel);          // 内侧 -16..-1，外侧 +1..+16
+    let depth = clamp(-d, 0.0, 16.0);                 // 边缘处 1，深处 16 以上
+
+    // 3. 太阳侧照明: 朝太阳一侧的纹素是晴空吗?
+    var sunFacing = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+        sunFacing = select(1.0, 0.0, dLit < 0.0);
+    }
+
+    // 4. 上色: 明亮的受光边缘、蓝灰色云底、太阳低垂时偏暖。
+    let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
+    let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
+    let lit = mix(0.72, 1.02, sunFacing);
+    let core = mix(1.0, 0.80, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    // 5. 合成，并让原生太阳、月亮和星星只从缝隙里露出。
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+逐项说明它为什么有效:
+
+- **无缝平铺。** 纹理必须每 512 纹素重复一次，否则每 `512 × scale` 方块就会出现一道接缝。规则有两条: 把纹理映射到 `p ∈ [0, 16)` 后，每个 `bloxdGradientNoise2dPeriodic` 的 period 必须整除其八度的范围 (8 整除 8，16 整除 16，32 整除 32——读 `p * 2` 的那个八度范围是 32)；而 `bloxdValueNoise2d` / `Lattice` 只在半纹素尺度 (1–2 纹素的特征) 下平铺，更粗的部分必须使用周期梯度噪声。
+- **特征尺寸由 p 的尺度决定，而非 period。** 1 个 p 单位是 `512 × scale / 16` 方块；梯度噪声的特征约 0.7 个 p 单位。period 只决定纹理里装得下几次重复。想再细一个八度，就把 `p` (连同 period) 乘 2——不要只加大 period。
+- **种子必须互不相关。** period 不超过 64 时，两个种子 (mod 256) 至少相隔较大 period 的两倍，噪声才互不相关；靠得太近可能得到移位的复制品。上面的 `(0,0)`、`(40,40)`、`(120,120)` 彼此安全。
+- **阈值就是云量旋钮。** 梯度噪声以 0.5 为中心且大多落在 0.2–0.8，因此 0.55–0.66 的阈值能把云量从约 40% 一路扫到零星云团。`packCloudThreshold + 0.07` 是边缘羽化宽度。
+- **cover 跟随 alpha。** 把绘制用的 alpha 传给 `bloxdSetCloudCover`，原生太阳在薄云后渐隐、在厚云后消失——整片天空里对真实感贡献最大的一行代码。
+
+### C3. 薄卷云条纹
+
+各向异性噪声——沿一条轴压缩、沿另一条轴拉伸——再加上更高的层和更低的 alpha。换掉场来绘制即可，其余与 C2 相同。
+
+```wgsl
+const packCirrusHeight = 320.0;
+const packCirrusScale = 5.0;      // 每纹素对应的方块数: 图样横跨 2560 方块
+
+// 条纹: p.x 压缩、p.y 拉伸。period (8, 64) 整除该尺度下纹理的
+// 跨度，因此可以平铺。
+fn pack_cirrusField(p: vec2f) -> f32 {
+    let q = vec2f(p.x * 0.5, p.y * 4.0);
+    let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
+    let breakUp = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(60, 60));
+    return streak.x * 0.8 + breakUp.y * 0.2;
+}
+
+fn pack_cirrusCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCirrusScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cirrusField(p) > 0.60);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.18, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCirrusHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 薄而柔化的覆盖: 永不完全不透明。
+    let v = pack_cirrusField(pack_cirrusCoords(hit));
+    let coverage = smoothstep(0.60, 0.78, v) * 0.55;
+
+    // 细薄的边缘更亮 (带符号距离)，不打浓重的明暗。
+    let texel = vec2i(hit / packCirrusScale);
+    let d = bloxdCloudSignedDistance(texel);
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // 边缘更亮
+
+    let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, colour, alpha);
+    // 卷云很薄: cover 也压低 (太阳仍然透得出来)。
+    bloxdSetCloudCover(alpha * 0.5);
+    return out;
+}
+```
+
+### C4. 明暗: 太阳侧照明、银边、蓝灰云底
+
+把 C2 的明暗再推进一步，做成一个可直接替换的完整 Sky 钩子 (场与烘焙与 C2 相同——只换钩子即可看出差别)。三种成分与 `bloxdCloudSignedDistance` 一一对应:
+
+- **深度** (`-d`，边缘处为 1，深处 16 以上) —— 云底随厚度增加偏向蓝灰；
+- **太阳侧采样** (沿太阳方位 `texel + step` 处的 `d`) —— 太阳一侧是晴空的边缘会被照亮；
+- **银边** —— 受光边缘上深度接近于零: 那圈轮廓辉光。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+const packCloudThreshold = 0.60;
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = vec2i(hit / packCloudScale);
+
+    let v = pack_cloudField(pack_cloudCoords(hit));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 明暗的输入。
+    let d = bloxdCloudSignedDistance(texel);              // 内侧 -16..-1
+    let depth = clamp(-d, 0.0, 16.0);                     // 边缘处 1
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 1.0;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+
+    // 1. 太阳侧照明: 朝太阳一侧的纹素。
+    let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
+    let dLit = bloxdCloudSignedDistance(texel + step);
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    // 2. 银边: 受光边缘的内侧一圈。
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+    // 3. 蓝灰云底: 越深、太阳越高越暗 (显得更厚)。
+    let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
+    // 4. 距离霭: 云溶进地平线光带。
+    let haze = horizonFade;
+
+    var shade = mix(base, 1.04, sunFacing * 0.5);
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // 暖色轮廓光
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // 向地平线溶入霭色
+
+    let alpha = coverage * haze;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+```
+
+> `6.0 / packCloudScale` 的 step 意为「朝太阳方向看约 6 方块远」——默认尺度下正好一个纹素。step 更大时照亮的是更厚的云板；在 ±step 各取一次采样则得到更柔和的双色明暗。
+
+### C5. 会动的云与它们的影子
+
+纹理只烘焙一次，因此运动全在*读取的位置*上。两条规则让天空和地面保持同步:
+
+- **共用同一个映射函数。** `pack_cloudTexelAt(worldXZ)` 负责施加风偏移；Sky 钩子和所有 light 钩子都通过它读取，于是影子永远落在投下它的那朵云正下方。
+- **逆着风偏移。** 在 `worldXZ - wind × t` 处读取，图样就*顺着*风向移动。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// 风: 沿 +x 每秒 4 方块、沿 +z 每秒 1 方块。所有钩子共同
+// 读取的唯一共享映射。
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 天空: 图样随风向漂移 --------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
+    if (horizonFade <= 0.0) { return out; }
+
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+    let t = (packCloudHeight - cam.y) / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+
+    // 连续场同样在漂移后的位置求值。
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    let texel = pack_cloudTexelAt(hit);
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    let core = mix(1.0, 0.84, smoothstep(3.0, 14.0, depth));
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, vec3f(0.99, 0.99, 1.0) * core, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- 地形: 与头顶的云一致的影子 --------------------------------------------
+// 世界中一点的受光程度: 1 为向阳，云之下更低。
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }               // 太阳太低，无云影
+    // 从该点指向太阳的光线与云层相交的位置。
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }                        // 层在下方: 无影子
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    // 柔和的影子边缘；保留天空散射下限，避免全黑。
+    return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+影子的数学就是一次平面求交: 从世界中的点出发*朝太阳走*，到达层的高度为止；该处的纹素决定向阳还是背阴。由于两个钩子共用 `pack_cloudTexelAt`，影子贴着地面滑动的速度与头顶的云完全一致——同样的风、同样的秒数。
+
+### C6. 完整的天空
+
+全部合体——多尺度的场、漂移、太阳侧明暗、银边、地形*和*模型上的地面影子，以及飞到层上方也依然成立的天空。先发布这个，再慢慢调。
+
+```wgsl
+const packCloudHeight = 192.0;
+const packCloudScale = 6.0;
+const packCloudThreshold = 0.60;
+
+fn pack_cloudField(p: vec2f) -> f32 {
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120));
+    let patchMask = smoothstep(0.40, 0.62, region.x);
+    return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
+}
+
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 16.0);
+}
+
+// 风与所有钩子达成一致的唯一纹素映射。
+fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
+    let wind = vec2f(4.0, 1.0) * bloxdSeconds();
+    return vec2i((worldXZ - wind) / vec2f(packCloudScale));
+}
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
+    return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
+}
+
+// --- 天空 --------------------------------------------------------------------
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    let cam = bloxdWorldPosition(bloxdEyePosition());
+
+    // 层下、层上都成立: 淡入淡出取决于视线从相机所在位置
+    // 朝层「爬升」的程度。
+    let toLayer = packCloudHeight - cam.y;
+    let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
+    let horizonFade = smoothstep(0.02, 0.14, rising);
+    if (horizonFade <= 0.0) { return out; }
+
+    let t = toLayer / sky.direction.y;
+    let hit = cam.xz + sky.direction.xz * t;
+    let texel = pack_cloudTexelAt(hit);
+
+    // 覆盖: 连续场，在漂移后的位置求值。
+    let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
+    let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
+
+    // 明暗: 深度、太阳侧、银边。
+    let d = bloxdCloudSignedDistance(texel);
+    let depth = clamp(-d, 0.0, 16.0);
+    var sunAz = vec2f(1.0, 0.0);
+    var sunUp = 0.5;
+    if (sunLen > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        sunAz = normalize(vec2f(sunDir.x, sunDir.z) + vec2f(1e-5, 0.0));
+        sunUp = sunDir.y;
+    }
+    let dLit = bloxdCloudSignedDistance(texel + vec2i(sunAz * vec2f(6.0 / packCloudScale)));
+    let sunFacing = select(1.0, 0.0, dLit < 0.0);
+    let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
+
+    let lowness = 1.0 - clamp(sunUp * 3.0, 0.0, 1.0);
+    let lit = mix(0.74, 1.03, sunFacing * 0.5 + 0.5 * clamp(1.0 - depth / 6.0, 0.0, 1.0));
+    let core = mix(1.0, 0.78, smoothstep(3.0, 14.0, depth));
+    var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.30;
+    cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
+
+    let alpha = coverage * horizonFade;
+    out.colour = mix(out.colour, cloudColour, alpha);
+    bloxdSetCloudCover(alpha);
+    return out;
+}
+
+// --- 地面: 跟随同一批云的影子 ------------------------------------------------
+fn pack_sunlight(worldPos: vec3f) -> f32 {
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen <= 0.0) { return 1.0; }
+    let sunDir = bloxdSunDirection() / sunLen;
+    if (sunDir.y <= 0.05) { return 1.0; }
+    let t = (packCloudHeight - worldPos.y) / sunDir.y;
+    if (t < 0.0) { return 1.0; }
+    let hit = worldPos.xz + sunDir.xz * t;
+    let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
+    return mix(0.58, 1.0, smoothstep(-2.0, 2.0, d));
+}
+
+fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+
+fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
+    var out = bloxdDefaultLight(surface, light);
+    if (bloxdLit()) {
+        out.colour *= pack_sunlight(bloxdWorldPosition(light.position));
+    }
+    return out;
+}
+```
+
+### 调整表
+
+| 旋钮 | 效果 | 看起来仍像云的范围 |
+|---|---|---|
+| `packCloudThreshold` | 云量 | 0.55 (破碎, ~40%) → 0.66 (零星云团) |
+| `packCloudScale` | 图样的世界尺寸 | 每纹素 4–10 方块；重复周期为 `512 × scale` 方块 |
+| `packCloudHeight` | 层的高度 | 150–250；随世界的建筑高度上限上调 |
+| 八度的 period | 特征尺寸 | 云区 ≈ 云团的 3 倍最自然 |
+| 风向量 | 速度与方向 | 每秒 2–8 方块；场与映射中保持同一向量 |
+| cover 系数 | 原生天体损失多少光 | 云后 1.0；卷云 ×0.5 |
+
+### 限制与细则
+
+- **烘焙是冻结的。** `bloxdCloudTexture` 在包加载 (或其代码变更) 时逐纹素运行一次。任何运动或形变——风、生长、消散——都必须来自*读取位置*的偏移。烘焙完全不能读取 `bloxdSeconds()` 或任何帧函数。
+- **纹理每 512 纹素重复一次。** 世界看到的是一块 `512 × scale` 方块的瓷砖。默认每纹素 6 方块时即 3,072 方块——比多数绘制距离都远；若调低 scale，请留意地平线。
+- **值噪声不平铺 (1–2 纹素的特征除外)。** `bloxdValueNoise2d` 与 `Lattice` 每 256 单位重复；在 512 纹素的纹理上只有半纹素尺度能整除。更粗尺度上的接缝必须交给 `bloxdGradientNoise2dPeriodic`。
+- **`bloxdCloudSignedDistance` 以纹素量化**，且封顶 ±16。边缘约 2 纹素内变柔；更宽的半影需要连续场，而不是这个距离。
+- **cover 是逐像素的，不按天体区分。** 它把星星、太阳和月亮一起减暗——在云后这正是你想要的，但你无法在一个藏住太阳的云洞里保留星星。
+- **层是一个平面。** 真实的云有高度和体积；单一平面无法与自身叠加。两层不同高度 (C5 的图样配两个不同的场用两次) 可以伪造主要效果——层与层之间的视差，以及飞行时头顶仍有一层云。
+- **light 钩子读纹理；天空两者都读。** 若 light 钩子跳过风偏移 (或用了不同的值)，影子就会与云脱节——务必走同一个共享映射函数。
+- **液体变体会把 light 钩子编译两次** (带与不带 `BLOXD_ALPHA` / `BLOXD_SCENE_DEPTH`)；`pack_sunlight` 两者都不涉及，因此无需守卫即可在所有变体中编译。
+
+### 性能说明
+
+- 烘焙在运行时是免费的: 262,144 个纹素，一次，且不在帧路径上。这里可以大方投入——每纹素三次噪声调用，之后不会再付任何代价。
+- 天空路径是热点: C2/C6 每个天空像素要 3 次梯度噪声求值 (每次约 1 次纹理读取 + ALU) 外加 2 次带符号距离读取。1080p 的天空没有问题；需要更省时，可以放弃连续场，改由纹理 + 带符号距离导出覆盖 (接受纹素量化的边缘)。
+- light 钩子在每个受光片段上运行: `pack_sunlight` 是 1–2 次纹理读取加少量 ALU。`bloxdLit()` 守卫会在光照关闭处跳过它。
+- `bloxdCloudSignedDistanceAhead` 就是为了让步进更便宜: 在某个纹素处它返回 `r`，沿该方向的步进即可跳过接下来的 `abs(r) − 1` 步——引擎建议的用法包括朝太阳方向的云影步进，以及求上风处最近的晴缝有多远。
+
+### 相关
+
+- [天空、太阳与月亮配方](recipes/sky.md) — 先藏后画、形状、星星、cover 机制
+- [太阳与月亮](internals/sun-and-moon.md) — 引擎自己画了什么
+- [云纹理钩子](api/hooks.md) · [云读取与 `bloxdSetCloudCover`](api/functions.md) · [噪声函数](api/functions.md)
+- [写实化的两大流派](guides/realism.md) · [性能](guides/performance.md)
+
+
+---
+
+## 天空、太阳与月亮配方
+> 目标API: 5 · 状态: Analyzed (依 v5 标头撰写；全部代码块均通过 8 种变体的 WGSL 验证器，并在离线 WebGPU 环境中完成渲染验证 — 尚未实机复核)
+
+Sky 钩子绘制的是大地天空的颜色——这也是天空交给你的唯一画布。引擎自带的太阳、月亮和星星**没有钩子**：它们是带纹理的 billboard，由引擎在你的天空颜色*之后*、雾的*上方*绘制。着色器包*能*做的有两件事，这两个杠杆合起来足以重塑整片天空：
+
+1. **重绘天空** —— `bloxdSkyLight` 逐像素输出颜色，输入是 `sky.direction`、游戏的天空设置以及太阳/月亮/星星的不透明度 ([Sky 钩子](api/hooks.md))。
+2. **设置云量** —— 逐像素调用 `bloxdSetCloudCover(cover)` (仅 Sky 钩子)。引擎按「*留下的晴朗份额*」绘制星星、太阳和月亮，因此 cover 为 1 时它们在该处被藏起来: 躲进你的云、画出的天际线，或你接下来要画的替代太阳后面。
+
+引擎画了什么、按什么顺序画，请先阅读[太阳与月亮](internals/sun-and-moon.md)。云的配方在单独一页: [云的配方](recipes/clouds.md)。
+
+### 隐藏原生太阳 (关键技巧)
+
+```wgsl
+// 与太阳方向垂直的稳定「右」向量。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// 原生太阳的角半宽: 1x1 billboard 平面，宽度为其距离的 12%。
+// atan(0.12 / 2) = 0.0599。
+const packSunHalfWidth = 0.0599;
+
+// 隐藏原生太阳的 cover: billboard 是半宽为 packSunHalfWidth 的正方形，
+// 四角位于其 sqrt(2) 倍距离处。用约 1.05 倍半径的圆盘、边缘羽化，
+// 即可盖住正方形任何朝向的四个角。
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+```
+
+下面每个形状配方共用的模式: 算出该像素相对太阳的角偏移 `(u, v)`，用一块 cover 圆盘把原生 billboard 藏到身后，再在同一位置把自己的形状画进天空颜色。把一切乘上 `sky.sunOpacity`，让你的太阳跟随游戏自身的昼夜可见性；并以 `bloxdSunDirection()` 非零作为守卫条件。
+
+### S1. 暖色 tint (一行重绘)
+
+基线做法: 从 `bloxdDefaultSkyLight` 出发做 tint。下面的一切都是它的变体。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let warm = 1.0 - smoothstep(0.35, 0.0, sky.direction.y);   // 靠近地平线更强
+    out.colour = mix(out.colour, out.colour * vec3f(1.04, 0.94, 0.86), warm * 0.5);
+    return out;
+}
+```
+
+> 默认天空是读取 `luminance` / `turbidity` / `rayleigh` / `tint` 的 Preetham 式散射模型。直接覆盖 `colour` 会把它整个替换掉；默认天空自带的小太阳圆盘 (约半度，是天空颜色的一部分——不是 billboard) 也会随之而去，除非你从 `bloxdDefaultSkyLight` 出发。
+
+### S2. 菱形太阳
+
+经典的「我在某个包里见过」的效果: 把引擎的方形太阳换成菱形。先藏，再画。
+
+```wgsl
+// 与太阳方向垂直的稳定「右」向量。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+// 原生太阳的角半宽 (atan(0.12 / 2))。
+const packSunHalfWidth = 0.0599;
+
+// 隐藏原生太阳的 cover: 一块盖住其四角的不透明圆盘。
+fn pack_hideSunCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packSunHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let right = pack_sunRight(sunDir);
+        let trueUp = cross(sunDir, right);
+        // 相对太阳中心的角偏移 (弧度)。
+        let u = dot(sky.direction, right);
+        let v = dot(sky.direction, trueUp);
+
+        // 1. 把原生 billboard 太阳藏到我们绘制的形状后面。
+        bloxdSetCloudCover(pack_hideSunCover(u, v));
+
+        // 2. 画替代品: 菱形 |u| + |v| < 1 (以半宽为单位)。
+        let d = (abs(u) + abs(v)) / packSunHalfWidth;
+        let diamond = 1.0 - smoothstep(0.86, 1.0, d);
+        // 边缘内侧一圈暖色 rim。
+        let rim = smoothstep(0.55, 0.86, d) * diamond;
+        let sunColour = mix(vec3f(1.00, 0.99, 0.92), vec3f(1.00, 0.82, 0.45), rim);
+        out.colour = mix(out.colour, sunColour, diamond * sky.sunOpacity);
+    }
+    return out;
+}
+```
+
+把 `packMoonHalfWidth = 0.0500` 与 `-bloxdSunDirection()` 代入同一结构，即可替换月亮 (见 S5)。
+
+### S3. 形状库
+
+只需换掉掩码——其余部分与 S2 相同。距离以原生半宽为单位 (1.0 = 原生太阳的半宽)，每个掩码内部返回 1、外部返回 0，边缘羽化。
+
+```wgsl
+fn pack_shapeDisc(u: f32, v: f32, radius: f32) -> f32 {
+    return 1.0 - smoothstep(radius * 0.92, radius, length(vec2f(u, v)));
+}
+
+fn pack_shapeSquare(u: f32, v: f32, half: f32) -> f32 {
+    let d = max(abs(u), abs(v)) / half;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+}
+
+fn pack_shapeDiamond(u: f32, v: f32, half: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / half;
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+
+// 四芒星: 尖端比腰部伸得更远的菱形。
+fn pack_shapeStar4(u: f32, v: f32, tip: f32, waist: f32) -> f32 {
+    let d = (abs(u) + abs(v)) / mix(waist, tip, abs(abs(v) - abs(u)) / max(abs(u) + abs(v), 1e-5));
+    return 1.0 - smoothstep(0.86, 1.0, d);
+}
+```
+
+### S4. 辉光与颜色
+
+光晕只需一个关于太阳夹角的 smoothstep，颜色则可以联动太阳高度，让低垂的太阳偏橙。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let angle = acos(clamp(dot(sky.direction, sunDir), -1.0, 1.0));
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.5, angle), 2.0);       // 宽而柔和
+        let core = pow(1.0 - smoothstep(0.0, 0.09, angle), 1.5);      // 紧实核心
+        let glow = (halo * 0.35 + core * 0.65) * sky.sunOpacity;
+        // 太阳越接近地平线越偏橙。
+        let lowness = 1.0 - clamp(sunDir.y * 3.0, 0.0, 1.0);
+        let glowColour = mix(vec3f(1.00, 0.95, 0.80), vec3f(1.00, 0.55, 0.25), lowness);
+        out.colour += glow * glowColour * (1.0 - out.colour);
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+### S5. 自制月亮
+
+原生月亮是一块淡色方形 billboard (宽度为其距离的 10%，半宽 `atan(0.10 / 2) = 0.05`)，永远位于太阳的正对面。用同样的方法藏起它，再画一弯月牙——或一轮用哈希「月海」和淡淡光晕装点的满月。
+
+```wgsl
+// 与某方向垂直的稳定「右」向量。
+fn pack_sunRight(sunDir: vec3f) -> vec3f {
+    let up = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), abs(sunDir.y) < 0.99);
+    return normalize(cross(up, sunDir));
+}
+
+const packMoonHalfWidth = 0.0500;   // 原生月亮的半宽 (atan(0.10 / 2))
+
+fn pack_hideMoonCover(u: f32, v: f32) -> f32 {
+    let r = length(vec2f(u, v)) / (packMoonHalfWidth * 1.4142);
+    return 1.0 - smoothstep(1.03, 1.15, r);
+}
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.moonOpacity > 0.0) {
+        let moonDir = -bloxdSunDirection() / sunLen;      // 月亮在太阳的反方向
+        let right = pack_sunRight(moonDir);
+        let trueUp = cross(moonDir, right);
+        let u = dot(sky.direction, right) / packMoonHalfWidth;    // 以半宽为单位
+        let v = dot(sky.direction, trueUp) / packMoonHalfWidth;
+
+        bloxdSetCloudCover(pack_hideMoonCover(u, v));
+
+        // 满月圆盘……
+        let disc = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u, v)));
+        // ……减去一块向左上偏移的圆盘: 月牙。
+        let bite = 1.0 - smoothstep(0.92, 1.0, length(vec2f(u - 0.55, v - 0.35)));
+        let moonMask = disc * (1.0 - bite * 0.92);
+
+        // 表面细节: 用噪声格点廉价地哈希出「月海」。
+        let cell = bloxdValueNoise2dLattice(vec2i(i32(u * 8.0), i32(v * 8.0)) + vec2i(190, 88));
+        let maria = smoothstep(0.35, 0.65, cell.x);
+        let moonColour = mix(vec3f(0.93, 0.93, 0.90), vec3f(0.70, 0.71, 0.74), maria);
+
+        let halo = pow(1.0 - smoothstep(0.0, 0.25, length(vec2f(u, v))), 2.0);
+        out.colour = mix(out.colour, moonColour, moonMask * sky.moonOpacity);
+        out.colour += halo * 0.06 * vec3f(0.85, 0.88, 1.00) * sky.moonOpacity;
+        out.colour = clamp(out.colour, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+> 游戏在黎明或黄昏同时显示两个天体时，太阳和月亮位于天空两侧，两块 cover 圆盘不会打架。cover 会把星星、太阳**和**月亮一起隐藏——藏到一块月亮大小的圆盘后面，这正是你想要的效果。
+
+### S6. 自制星空
+
+用全屏 cover 藏掉引擎的星立方，再用值噪声格点撒上自己的星星——这正是标头自己建议的用法 (「在网格的每个单元格中散布星星」)。八面体映射把每个方向转换为方形单元格地址，让星星在整个天球上保持大致均匀的圆形。
+
+```wgsl
+fn pack_octa(dir: vec3f) -> vec2f {
+    let n = dir / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    var uv = n.xy;
+    if (n.z <= 0.0) {
+        uv = (vec2f(1.0) - abs(vec2f(n.y, n.x)))
+             * vec2f(select(f32(-1.0), f32(1.0), n.x >= 0.0),
+                     select(f32(-1.0), f32(1.0), n.y >= 0.0));
+    }
+    return uv;
+}
+
+const packStarGrid = 24.0;   // 沿八面体单面棱边的星单元格数
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.starOpacity > 0.0) {
+        // 用 cover 把引擎的星立方完全藏起来。
+        bloxdSetCloudCover(1.0);
+
+        // 八面体网格的每个单元格放一颗候选星。
+        let uv = pack_octa(sky.direction) * packStarGrid;
+        let cell = floor(uv);
+        let inCell = uv - cell - vec2f(0.5);
+        let hash = bloxdValueNoise2dLattice(vec2i(cell));          // 4 个随机通道
+        let present = select(0.0, 1.0, hash.x > 0.82);             // 约 18% 的单元格
+        let jitter = vec2f(hash.y, hash.z) - vec2f(0.5);           // 单元格内的位置
+        let offset = inCell - jitter * vec2f(0.7);
+        let star = present * (1.0 - smoothstep(0.0, 0.09, dot(offset, offset)));
+        // 闪烁，以及少数亮星。
+        let twinkle = 0.72 + 0.28 * sin(bloxdSeconds() * (1.5 + 2.0 * hash.w) + hash.y * bloxdTau);
+        let bright = 0.35 + 0.65 * smoothstep(0.82, 1.0, hash.x);
+        let col = out.colour + vec3f(0.9, 0.93, 1.0) * star * bright * twinkle * sky.starOpacity;
+        out.colour = clamp(col, vec3f(0.0), vec3f(1.0));
+    }
+    return out;
+}
+```
+
+与[夜间表现设计](guides/night.md) (太阳落到地平线下时压暗地形) 和 S5 的月亮组合使用。在太阳静止的世界中 `starOpacity` 始终为 0，这个钩子什么也不做——这正是正确且安全的行为。
+
+### S7. 日出与日落光带
+
+不需要 cover——只需一段跟随太阳方位与高度的地平线渐变。它单独看效果就不错，还能叠在任何太阳形状之下。
+
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    let sunLen = length(bloxdSunDirection());
+    if (sunLen > 0.0 && sky.sunOpacity > 0.0) {
+        let sunDir = bloxdSunDirection() / sunLen;
+        let horizonness = 1.0 - smoothstep(0.0, 0.35, abs(sunDir.y));          // 太阳贴着地平线
+        let cosAzimuth = dot(normalize(vec3f(sky.direction.x, 0.0, sky.direction.z)),
+                             normalize(vec3f(sunDir.x, 0.0, sunDir.z)));
+        let towardSun = smoothstep(-0.2, 1.0, cosAzimuth);                     // 该像素朝向太阳
+        let band = 1.0 - smoothstep(0.0, 0.45, sky.direction.y);               // 贴近地平线
+
+        let warm = horizonness * towardSun * band;
+        let cool = horizonness * (1.0 - towardSun) * band * 0.5;
+        var col = mix(out.colour, vec3f(1.00, 0.45, 0.18), warm * 0.75);
+        col = mix(col, vec3f(0.35, 0.35, 0.55), cool);
+        out.colour = col;
+    }
+    return out;
+}
+```
+
+### 限制与细则
+
+- **原生天体本身无法变形。** 它们没有钩子；「改变」太阳的唯一方式就是先藏再重画。包在天空中展示的任何东西都是天空颜色的一部分，并继承下述所有特性。
+- **雾叠在你的绘制之上。** 引擎在钩子*之后*先往天空上画雾，然后是星星，再是太阳和月亮。画出来的太阳会溶进地平线的薄雾；原生 billboard 太阳则不会 (它画在雾之上)。你无法画在雾之后——钩子的输出永远在雾之前。
+- **cover 在单个像素上非此即彼。** 它按同一比例减暗星星、太阳和月亮。你无法在同一个像素里只藏太阳而留下星星；藏了多少，就得重画多少。
+- **反射里出现的是你的绘制，不是 billboard。** `bloxdSky(direction)` 返回的就是 `bloxdSkyLight` 返回的内容——所以你画的太阳*确实*会出现在水面镜面反射中，而引擎的 billboard 太阳和月亮从来不会。这通常是改进；但请留意这一点。
+- **`sunOpacity` / `moonOpacity` / `starOpacity` 是输入，不是旋钮。** 它们是游戏的昼夜设置；读取它们，让你的绘制跟随游戏的循环。
+- **太阳静止的世界:** 默认世界中 `bloxdSunDirection()` 是固定向量；这些配方照常工作 (只是太阳从不移动)。在没有大地天空盒的世界里，Sky 钩子完全不运行。
+- **UI 预览** (包浏览器) 不运行天空；那里的 `bloxdSky` 返回单一白天颜色。请在游戏内测试天空。
+- **strict 模式在这里无关紧要** —— Sky 钩子不需要 `#ifndef BLOXD_STRICT` 守卫 (没有顶点动画，也没有 `discard`)。
+
+### 性能说明
+
+- 天空每帧对每个天空像素运行一个片段: 每像素的工作量请控制在几十次 ALU 运算和 0–2 次纹理读取。上面的每个配方都在这个预算内。
+- `bloxdSetCloudCover` 只是对私有变量的一次写入 (每像素以最后一次调用为准)——它本身没有开销；而且引擎只在天体确实出现在屏幕上时才以 cover 模式重新运行天空，所以隐藏代码只在有意义的地方运行。
+- 星星闪烁和云的漂移是逐像素重算的；把每帧不变的量 (如风偏移) 提到 `let` 里，并优先用一次 `bloxdValueNoise2dLattice` 读取代替多次哈希。
+
+### 相关
+
+- [太阳与月亮](internals/sun-and-moon.md) — 引擎画了什么、尺寸、不透明度、cover 管线
+- [云的配方](recipes/clouds.md) — 云纹理、由 cover 驱动的云、地面阴影
+- [Sky 钩子](api/hooks.md) · [BloxdSkyIn / BloxdSky](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
+- [夜间表现设计](guides/night.md) · [写实化的两大流派](guides/realism.md)
+
+
+---
+
 ## 顶点（仅 allow）
 > 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
 
@@ -4423,6 +5255,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 投影阴影
 
+> **在当前构建上可以跳过阈值切割**: `bloxdShadow()` 直接给出引擎真实的、随太阳移动的阴影因子 (0–1，含实体阴影)——见[阴影](guides/shadows.md)。下面的配方仍是全构建通用的经典做法，也是风格化的半调 (half-tone) 外观。
+
 > **前提复核 (第 10 章)**：`l.skyLight` 不是体素原始值 (n/15)，而是引擎「提升曲线」  
 > `y = 1-(1-x/(3-2x))³` (提亮暗部的 S 曲线) 之后的值。
 > | 位置 | 体素原始 | 提升后 (= l.skyLight) | pow( · , 5.0) |  
@@ -4482,7 +5316,6 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > 的两点偏移决定。黄昏想扩大阴影请加  
 > 若要近似日落时逐渐变长的阴影，可将 `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` 加到阈值中。
 > `sunDir` 等于 `bloxdSunDirection() / length(bloxdSunDirection())`。若要让阴影更偏蓝，请提高 `vec3f(0.72, 0.82, 1.05)` 的 B 通道值。
-> `sunDir` 为 `bloxdSunDirection() / length(bloxdSunDirection())`)。阴影偏蓝请调高 `vec3f(0.72, 0.82, 1.05)` 的 B。
 
 
 ---
@@ -6574,6 +7407,33 @@ strict 侧特别容易误解的点:
 
 地形只使用场景启动时创建的两盏方向光，**它们的方向和强度始终固定，昼夜之间不会变化**。也就是说，地形亮度不随时间改变；昼夜视觉效果仅由天空盒和 `bloxdSunDirection()` 决定。因此，想在夜间调暗地形的着色器包，需要根据 `bloxdSunDirection()` 自行推断当前时段，例如使用[夜间效果设计](guides/night.md)中的 `sunPresent` 方法。
 
+### 引擎如何绘制它们 (以及包为何要重画)
+
+太阳、月亮和星星**没有钩子**——「天空盒与太阳、月亮、星星不使用钩子」正是标头自己的措辞。从渲染器的天空管线看，引擎画的是：
+
+| 天体 | 实体 | 角尺寸 |
+|---|---|---|
+| 太阳 | 朝向相机的 1×1 billboard 平面，缩放到其距离的 12%，贴 `dayNight/sun.png` (8×8: 带黄边的白色方块) | `2 × atan(0.06)` ≈ **6.9°** |
+| 月亮 | 同样结构、缩放 10%，贴 `dayNight/moon.png` (8×8: 淡色双色方块) | `2 × atan(0.05)` ≈ **5.7°** |
+| 星星 | 大盒子上的一张亮度立方体贴图 (`dayNight/stars_*.png`)，加法混合 | 整个天球 |
+
+太阳的位置恰为 `bloxdSunDirection()`，月亮则是它的取反 (由天空盒相同的 `inclination` / `azimuth` / `up` 计算，或在世界设定了 `sunPosition` 时取其显式值)，摆放在相机远平面的 80% 距离处，并无视雾。它们的不透明度来自游戏的昼夜设置——正是你的 Sky 钩子以 `sky.sunOpacity` / `moonOpacity` / `starOpacity` 收到的那些值 (隐藏时为 0，其余情况钳制到 0–1)。
+
+按 `BloxdSkyIn` 的注释，叠在你的天空颜色上的绘制顺序是：**先雾，再昼夜循环的星星，然后是它的太阳和月亮**。因此 `bloxdSkyLight` 的绘制永远位于游戏雾的*下方*，而 billboard 位于其*上方*——即便是最忠实的替换，也得接受地平线附近被雾罩住的太阳。
+
+#### cover 管线
+
+`bloxdSetCloudCover(cover)`——只能从 Sky 钩子调用——是你的绘制与原生天体之间的桥梁。它逐天空像素记录一个从 0 (晴朗，默认) 到 1 (完全覆盖) 的 cover；以最后一次调用为准。随后引擎按「*留下的晴朗份额*」(`1 − cover`) 绘制星星、太阳和月亮：cover 为 1 时，三者都藏到你画的东西后面——云、天际线、行星，或[天空、太阳与月亮配方](recipes/sky.md)里的替代太阳。经 `bloxdSky` 调用它没有任何作用，而且只有 Sky 钩子能触达它。
+
+两个值得知道的推论：
+
+- **cover 是逐像素的，不按天体区分。** 你无法在同一个像素里只藏太阳而留下星星；三者一起变暗。
+- **billboard 不受雾影响** (`applyFog` 关闭，画在雾之后)，而你的替代品受影响。在原生太阳依然清晰的同一段地平线上，画出来的太阳会溶进薄雾。
+
+#### 地球天空自带的太阳圆盘
+
+在 billboard 之外，`bloxdDefaultSkyLight` 的 Preetham 式散射还给天空颜色烘焙了一个小太阳圆盘 (约 0.53°——真实太阳的大小，而非 billboard 的尺寸)，外加太阳方向周围的 rayleigh/mie 辉光。因为它是天空颜色的一部分，`bloxdSky(direction)` **确实**包含它 (连同你的钩子画上去的任何东西)，而 billboard 太阳、月亮、星星与雾都不包含。从 `bloxdDefaultSkyLight(sky)` 出发覆盖 `colour` 会保留它；从零开始画则会失去它。
+
 ### R-A. 月光效果
 
 仅月亮在上时叠加青白色 Lambert 与弱高光。`moonUp` 在默认静止太阳世界为 0，那里什么都不发生——**仅在实现昼夜循环的世界中生效的月光效果**。
@@ -6593,10 +7453,16 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
             let spec  = pow(max(0.0, dot(n, halfV)), 48.0) * 0.25;
             out.colour += vec3f(0.10, 0.14, 0.24) * (diff * 0.6 + spec) * moonUp;
         }
-}
+    }
     return out;
 }
 ```
+
+### 相关
+
+- [天空、太阳与月亮配方](recipes/sky.md) — 先藏后画原生天体、形状、星星、日出日落
+- [云的配方](recipes/clouds.md) — 云纹理与由 cover 驱动的云
+- [Sky 钩子](api/hooks.md) · [BloxdSkyIn](api/structures.md) · [bloxdSetCloudCover](api/functions.md#bloxdsetcloudcover)
 
 
 ---

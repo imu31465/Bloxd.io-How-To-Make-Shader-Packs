@@ -73,12 +73,15 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
 - **不在钩子之列**: 天空盒 (`gloomy` / `interstellar` / `space_*`…) 与太阳、月亮、星星。它们绘制在钩子之后，只透过 `bloxdSetCloudCover` 留出的晴朗部分显示
 - **叠加层**: 雾、然后是昼夜循环的星星、再是它的太阳和月亮，在钩子之后按顺序叠绘在天空上 (它们的不透明度见 `BloxdSkyIn`)
 - **用于反射的天空**: surface / light 钩子可以用 [`bloxdSky(direction)`](functions.md#bloxdsky) 读取任意方向的天空颜色
+- **配方**: [天空、太阳与月亮](../recipes/sky.md) — 把原生天体藏到 `bloxdSetCloudCover` 背后并绘制替代品
 
 ## 云纹理钩子 (`bloxdCloudTexture`)
 
 要使用 `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`，必须先由这个钩子定义云纹理。云纹理为 512×512 (`bloxdCloudTextureSize`)，在绘制之外逐纹素烘焙一次 (要移动图样，就偏移读取的纹素；要不留接缝，就让钩子以 `bloxdCloudTextureSize` 为周期重复)。
 
 在这个钩子内部**可以读取噪声函数**，但访问器 (`bloxdTexel`…)、导数、`discard`、整帧同值的函数 (`bloxdEyePosition`…) 以及 `bloxdWorldPosition` 都不可用。
+
+烘焙与读取它的配方——积云、卷云、漂移、地面阴影——见[云的配方](../recipes/clouds.md)。
 
 ## 特殊函数调用限制
 

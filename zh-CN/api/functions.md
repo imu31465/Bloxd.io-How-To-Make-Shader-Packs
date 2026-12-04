@@ -221,6 +221,7 @@ fn bloxdSetCloudCover(cover: f32)
 
 - **含义**: 设置这个天空像素被云覆盖的程度，从 0 (晴朗，默认) 到 1；以最后一次调用为准。星星、太阳和月亮只透过留下的晴朗部分显示
 - **可调用处**: 仅 Sky 钩子 (经 `bloxdSky` 调用时没有任何作用)
+- **配方**: [把原生太阳藏到替代品身后](../recipes/sky.md)、[主宰太阳的云](../recipes/clouds.md)
 
 ### 噪声函数 (8)
 
@@ -246,6 +247,8 @@ fn bloxdSetCloudCover(cover: f32)
 | `bloxdCloudTexel` | `(texel: vec2i) -> f32` | 云纹理在该纹素处的值 (环绕) |
 | `bloxdCloudSignedDistance` | `(texel: vec2i) -> f32` | 到最近的异类纹素的带符号距离，以纹素计 (封顶 ±16) |
 | `bloxdCloudSignedDistanceAhead` | `(texel: vec2i, direction: vec2f) -> f32` | 只统计前方纹素的 `bloxdCloudSignedDistance` — 朝该方向步进时可跳过接下来的 `|r| - 1` 步 |
+
+这些函数的可用配方——烘焙、天空绘制、地面阴影——见[云的配方](../recipes/clouds.md)。
 
 ## 特殊函数
 
