@@ -12,6 +12,8 @@
   "coordinates": "Coordenadas",
   "animation": "Tempo e animação",
   "liquids": "Líquidos",
+  "clouds": "Nuvens",
+  "sky": "Céu, sol e lua",
   "vertices": "Vértices (só allow)",
   "math": "Truques matemáticos",
   "realism": "Realismo",

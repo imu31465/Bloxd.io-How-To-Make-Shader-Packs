@@ -240,6 +240,8 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 Sombras projetadas
 
+> **Nos builds atuais você pode pular o corte por limiar**: `bloxdShadow()` devolve diretamente o fator de sombra real do motor, que segue o sol (0–1, sombras de entidades incluídas) — veja [Sombras](../guides/shadows.md). A receita abaixo continua sendo o clássico de uma rota só para todos os builds e o visual estilizado de meio-tom.
+
 > **Revisão da premissa (seção 10)**: `l.skyLight` não é o valor de voxel cru (n/15) mas o valor após a "curva de lift" do motor
 > `y = 1-(1-x/(3-2x))³` (curva S que levanta áreas escuras).
 >
@@ -300,5 +302,4 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > A dureza da borda é `shSoft` (0.02 = duro / 0.08 = suave). A escuridão do núcleo é o duplo ajuste de `0.09` (ambiente mínimo) e `0.16` (luz dispersa do céu).
 > Para aproximar sombras mais longas ao entardecer, some `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` ao limite.
 > `sunDir` é `bloxdSunDirection() / length(bloxdSunDirection())`. Para deixar as sombras mais azuladas, aumente o canal B de `vec3f(0.72, 0.82, 1.05)`.
-> `sunDir` é `bloxdSunDirection() / length(bloxdSunDirection())`). Para sombras mais azuis suba o B de `vec3f(0.72, 0.82, 1.05)`.
 >

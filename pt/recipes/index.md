@@ -12,6 +12,8 @@ Exemplos de código orientados a objetivo. O lado do "como funciona" vive em [Gu
 | [Receitas de coordenadas](coordinates.md) | coordenadas de mundo/bloco, xadrez, hashes, vetores de vista |
 | [Receitas de animação](animation.md) | ciclos dia, oscilação, aurora |
 | [Receitas de líquidos](liquids.md) | ondulações, alpha, turvação submarina |
+| [Receitas de nuvens](clouds.md) | a textura de nuvens, cúmulos/cirros, sombreado, deriva, sombras no chão |
+| [Receitas de céu, sol e lua](sky.md) | ocultar-e-repintar os corpos nativos, formas, brilho, estrelas, entardeceres |
 | [Receitas de vértices (só allow)](vertices.md) | vaivém de grama, ondas, terreno pulsante |
 | [Caixa de ferramentas matemática](math.md) | smoothstep, ondas triangulares, luma |
 | [Receitas de realismo](realism.md) | quente×frio, especular, ACES, sombras projetadas |

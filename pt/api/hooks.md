@@ -73,12 +73,15 @@ Executa quando o céu da Terra (o céu que a maioria dos jogos mostra) é desenh
 - **Sem hook**: skyboxes (`gloomy` / `interstellar` / `space_*`, …) e o sol, a lua e as estrelas. São desenhados depois do hook, aparecendo apenas pela fração que `bloxdSetCloudCover` deixa livre
 - **Camadas por cima**: a névoa, depois as estrelas do ciclo dia/noite, depois o seu sol e a sua lua são desenhados sobre o céu depois deste hook (as opacidades deles estão em `BloxdSkyIn`)
 - **O céu para reflexos**: hooks surface / light podem ler a cor do céu em qualquer direção com [`bloxdSky(direction)`](functions.md#bloxdsky)
+- **Receitas**: [Céu, sol e lua](../recipes/sky.md) — ocultar os corpos nativos atrás de `bloxdSetCloudCover` e pintar substitutos
 
 ## O hook de textura de nuvens (`bloxdCloudTexture`)
 
 Obrigatório para usar `bloxdCloudTexel` / `bloxdCloudSignedDistance` / `bloxdCloudSignedDistanceAhead`. A textura de nuvens tem 512×512 (`bloxdCloudTextureSize`) e é gerada uma vez por texel fora de qualquer desenho (para mover um padrão, desloque os texels que lê; para não haver emenda, faça o hook repetir a cada `bloxdCloudTextureSize`).
 
 Dentro deste hook **pode ler as funções de ruído**, mas não os acessores (`bloxdTexel`, …), nem derivadas, nem `discard`, nem as funções que retornam o mesmo valor durante todo o frame (`bloxdEyePosition`, …), nem `bloxdWorldPosition`.
+
+As receitas que a geram e leem — cúmulos, cirros, deriva, sombras no chão — estão em [Receitas de nuvens](../recipes/clouds.md).
 
 ## Restrições de chamada de funções especiais
 

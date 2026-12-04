@@ -10,3 +10,7 @@
 2. **Fallback unlit**: passe para `defaultLight` fora de `#ifdef BLOXD_LIGHTING`
 3. **Proteja funções compartilhadas inteiras**: envolva em `#ifdef BLOXD_LIGHTING`, como funções completas, as funções compartilhadas que tomam `BloxdLightIn` (proteger só os pontos de chamada não basta)
 4. **Quando não há direção do sol**: se `bloxdSunDirection()` for zero, não calcule especular direcional. `l.directional` é um escalar de quantidade de luz, não um vetor de direção, então não consegue restaurar a direção do brilho. Troque para um ambiente fraco sem direção conforme necessário. A direção da lua está disponível via `-bloxdSunDirection()` (só se move em mundos com ciclo dia/noite — [O sol e a lua](../internals/sun-and-moon.md))
+
+## Escola S: o céu
+
+O céu é uma escola à parte porque a tela dele é diferente: `bloxdSkyLight` pinta uma cor por pixel, e o motor compõe por cima a névoa, as estrelas e os billboards de sol e lua. Realismo ali significa três compromissos — repintar o horizonte com lógica atmosférica, substituir ou ocultar os corpos quadrados em billboard atrás de `bloxdSetCloudCover`, e pintar nuvens a partir de uma textura de nuvens gerada que os hooks de light também leem, para que as sombras do terreno concordem com o céu. Os manuais completos com código funcional estão em [Receitas de céu, sol e lua](../recipes/sky.md) e [Receitas de nuvens](../recipes/clouds.md); os fatos do lado do motor (tamanhos, ordem de desenho, o pipeline de cobertura) estão em [O sol e a lua](../internals/sun-and-moon.md).
