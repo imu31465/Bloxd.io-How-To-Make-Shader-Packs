@@ -1,5 +1,7 @@
 # Wasser natürlich aussehen lassen
 
+> Diese Seite ist der Anfängerpfad: eine Fresnel-Mischung, ein Glint. Das vollständige geschichtete System — analytische Wellen-Gradienten, Funkeln auf festen Texeln, Uferschaum — steht in [Rezepte für Wasser](../recipes/water.md).
+
 > Ziel-API: 5 · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
 
 Diese API kann die Szenenfarbe nicht sampeln: Es ist **Pseudo-Rendering per Fresnel-Farbmischung und Sonnen-Highlights, keine echte Reflexion/Refraktion** (die Tiefenberechnung nutzt das liquid-exklusive `bloxdOpaqueBehind()` — das Rezept für Dickenabsorption steht weiter unten auf dieser Seite). Das Sample behält die Basisfarbe, mischt bei streifenden Blickwinkeln etwas Richtung Himmelsfarbe und addiert nur mit Sonne einen kleinen Glint.

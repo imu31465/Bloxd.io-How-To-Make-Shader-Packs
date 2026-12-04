@@ -31,8 +31,8 @@ Du erstellst dein erstes Shader-Pack? Beginne mit [Erste Schritte](getting-start
 
 - **[Erste Schritte](getting-started/)** — Überblick, Quick Start, Pack-Struktur, pack.json, die 10 Hooks, Varianten, Validierung, Vertrieb. Ein durchgängiges Tutorial bis zum ersten Paket.
 - **[API-Referenz](api/)** — die systematische v5-Spezifikation: Hooks, Flags, Ein-/Ausgabe-Strukturen, alle Funktionen (einschließlich Himmel, Wolken und Noise), Beleuchtung, Textur-API, Konstanten, Präprozessor, Einschränkungen, Kompatibilität und der 1.018-Namen-Texturkatalog.
-- **[Leitfäden](guides/)** — wie Beleuchtung funktioniert, Schatten, Wasser, Nacht, Modell-Rendering, Performance, Realismus-Konzepte.
-- **[Rezepte](recipes/)** — zielgerichtete Codebeispiele: Farben, Beleuchtung, Emission, Koordinaten, Animation, Flüssigkeiten, Vertices, Mathematik, Realismus, Modell-Shader, Enchant-Effekte.
+- **[Leitfäden](guides/)** — wie Beleuchtung funktioniert, Schatten, Wasser, Nacht, Modell-Rendering, Performance, Realismus-Konzepte, Pack-Architektur.
+- **[Rezepte](recipes/)** — zielgerichtete Codebeispiele: Farben, Beleuchtung, Emission, Koordinaten, Animation, Flüssigkeiten, Wasser, Eis, Vertices, Mathematik, Realismus, Modell-Shader, Enchant-Effekte.
 - **[Fehlerbehebung](troubleshooting/)** — symptomgetriebene Fehlerlösung: Laden, API-Version, Kompilierung, Validierung, Varianten, Darstellung, Texturen, Beleuchtung, Modelle, Performance.
 - **[Funktionsweise der Engine](internals/)** — Rendering-Pipeline, Hook-Aufruf, Engine-Header, interne Abläufe von Validator und Compiler, reservierte Bezeichner, interne Abläufe von Beleuchtung und Nebel, Textur-Sampling & Registry, Modell-Rendering, Messdaten.
 - **[Versionsgeschichte](history/)** — v1 bis v5: Änderungen je Version, Migrationsschritte, entfernte APIs.

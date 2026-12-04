@@ -1,5 +1,7 @@
 # Flüssigkeiten
 
+> Einfache Ganzteich-Effekte. Das vollständige Wellen-/Glint-/Schaum-System steht in [Rezepte für Wasser](water.md).
+
 > Ziel-API: 5 · Status: Verified (auf die aktuelle API portiert — Prüfung auf dem Gerät empfohlen)
 
 ## Gekräuselte Oberfläche (Farbschimmer)

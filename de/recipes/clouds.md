@@ -29,29 +29,29 @@ Weil der Bake einmalig passiert (wenn das Pack lädt oder sein Code sich ändert
 Das Minimum, das sich noch als „Wolken“ liest: ein periodischer Noise-Aufruf, in die Textur gebacken, auf einer flachen Ebene über der Kamera gemalt, deckend genug, um die native Sonne dahinter zu verstecken.
 
 ```wgsl
-// --- der Bake: periodisches Noise mit Schwellwert ------------------------
-// Periodisches 2D-Gradient-Noise kachelt exakt jede Periode; mit p so
-// skaliert, dass eine Periode 512 Texel überspannt, ist die Textur nahtlos.
+// --- the bake: thresholded periodic noise ------------------------------
+// Gradient noise 2D periodic tiles exactly every period; with p scaled so
+// one period spans 512 texels, the texture is seamless.
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
-    let p = vec2f(texel) * (16.0 / 512.0);          // 16 Noise-Zellen über die Textur
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 noise cells across the texture
     let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
     return select(-1.0, 1.0, n.x > 0.60);
 }
 
-// --- der Himmel: das Muster auf eine flache Ebene malen -------------------
-const packCloudHeight = 192.0;   // Welt-Y der Ebene
-const packCloudScale = 8.0;      // Blöcke pro Texel (das Muster wiederholt sich alle 4096 Blöcke)
+// --- the sky: paint the pattern on a flat layer ------------------------
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 8.0;      // blocks per texel (pattern repeats every 4096 blocks)
 
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
-    // Nur wo die Ebene über der Kamera und vor uns liegt.
+    // Only where the layer is above the camera and in front of us.
     if (sky.direction.y > 0.02) {
         let cam = bloxdWorldPosition(bloxdEyePosition());
         let t = (packCloudHeight - cam.y) / sky.direction.y;
         let hit = cam.xz + sky.direction.xz * t;
         let texel = vec2i(hit / packCloudScale);
         if (bloxdCloudTexel(texel) > 0.0) {
-            // Deckend genug, um die native Sonne, den Mond und die Sterne dahinter zu verstecken.
+            // Opaque enough to hide the native sun, moon and stars behind it.
             bloxdSetCloudCover(0.95);
             out.colour = vec3f(0.97, 0.97, 0.99);
         }
@@ -70,35 +70,34 @@ Zwei Dinge lassen das richtig aussehen, und es sind dieselben zwei Dinge, die je
 Das Upgrade: Multi-Skalen-Noise für organische Quellwolken, das kontinuierlich neu ausgewertete Feld für weiche (nicht klötzchige) Kanten, die vorzeichenbehaftete Distanz der gebackenen Textur für die Schattierung des Inneren und eine Abtastung zur Sonnenseite, sodass die Wolkenkanten dem Licht zugewandt sind. Dies ist das Rezept zum Kopieren.
 
 ```wgsl
-const packCloudHeight = 192.0;   // Welt-Y der Ebene
-const packCloudScale = 6.0;      // Blöcke pro Texel: das Muster überspannt 512 * 6 = 3072 Blöcke
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 6.0;      // blocks per texel: the pattern spans 512 * 6 = 3072 blocks
 const packCloudThreshold = 0.60;
 
-// Das Wolkenfeld: > packCloudThreshold ist Wolke. Drei Oktaven kachelnden
-// periodischen Noises. p mit 2 zu skalieren halbiert die Strukturgröße;
-// jede Periode teilt den Bereich ihrer Oktave über die Textur, deshalb
-// kacheln alle drei exakt.
+// The cloud field: > packCloudThreshold is cloud. Three octaves of tiling
+// periodic noise. Scaling p by 2 halves the feature size; every period
+// divides its octave's range across the texture, so all three tile exactly.
 fn pack_cloudField(p: vec2f) -> f32 {
-    // p bildet die Textur auf [0, 16) ab; eine p-Einheit = 16 Texel = 96 Blöcke.
-    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // Flecken: ~45 Texel
-    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // Quellwolken: ~22 Texel
-    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // Körnung: ~11 Texel
+    // p maps the texture to [0, 16); one p unit = 16 texels = 96 blocks.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // patches: ~45 texels
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // puffs: ~22 texels
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain: ~11 texels
     let patchMask = smoothstep(0.40, 0.62, region.x);
     return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
 }
 
-// Welt-XZ -> kontinuierliche Noise-Koordinaten (eine p-Einheit = 512 * scale / 16 Blöcke).
+// World XZ -> continuous noise coordinates (one p unit = 512 * scale / 16 blocks).
 fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// --- der Bake: dasselbe Feld, per Schwellwert in die Textur --------------
+// --- the bake: the same field, thresholded into the texture ------------
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
     let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- der Himmel: weiche Cumuluswolken mit Beleuchtung zur Sonnenseite ----
+// --- the sky: soft cumulus with sun-side lighting ----------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
@@ -109,16 +108,16 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 1. Weiche Bedeckung aus dem kontinuierlichen Feld (keine Texel-Stufen).
+    // 1. Smooth coverage from the continuous field (no texel stair-steps).
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 2. Schattierung des Inneren aus der vorzeichenbehafteten Distanz der gebackenen Textur.
+    // 2. Interior shading from the baked texture's signed distance.
     let texel = vec2i(hit / packCloudScale);
-    let d = bloxdCloudSignedDistance(texel);          // -16..-1 innen, +1..+16 außen
-    let depth = clamp(-d, 0.0, 16.0);                 // 1 an der Kante, 16+ tief innen
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 inside, +1..+16 outside
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 at the edge, 16+ deep inside
 
-    // 3. Beleuchtung zur Sonnenseite: Ist das Texel zur Sonne hin frei?
+    // 3. Sun-side lighting: is the texel toward the sun clear?
     var sunFacing = 0.5;
     if (sunLen > 0.0) {
         let sunDir = bloxdSunDirection() / sunLen;
@@ -127,7 +126,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunFacing = select(1.0, 0.0, dLit < 0.0);
     }
 
-    // 4. Farbe: helle, beschienene Kanten, blaugraue Basen, warm bei tiefer Sonne.
+    // 4. Colour: bright sunlit edges, blue-grey bases, warm when the sun is low.
     let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
     let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
     let lit = mix(0.72, 1.02, sunFacing);
@@ -135,7 +134,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
     cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
 
-    // 5. Komponieren — die native Sonne, der Mond und die Sterne scheinen nur durch Lücken.
+    // 5. Compose, and let the native sun, moon and stars show only through gaps.
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, cloudColour, alpha);
     bloxdSetCloudCover(alpha);
@@ -157,10 +156,10 @@ Anisotropes Noise — entlang einer Achse gequetscht, entlang der anderen gestre
 
 ```wgsl
 const packCirrusHeight = 320.0;
-const packCirrusScale = 5.0;      // Blöcke pro Texel: das Muster überspannt 2560 Blöcke
+const packCirrusScale = 5.0;      // blocks per texel: the pattern spans 2560 blocks
 
-// Streifen: p.x gequetscht, p.y gestreckt. Die Periode (8, 64) teilt die
-// Spannweite der Textur bei diesen Skalen, deshalb kachelt sie.
+// Streaks: p.x squeezed, p.y stretched. The period (8, 64) divides the
+// texture's span at those scales, so it tiles.
 fn pack_cirrusField(p: vec2f) -> f32 {
     let q = vec2f(p.x * 0.5, p.y * 4.0);
     let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
@@ -186,19 +185,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCirrusHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // Dünne, weich auslaufende Bedeckung: nie ganz deckend.
+    // Thin, feathered coverage: never fully opaque.
     let v = pack_cirrusField(pack_cirrusCoords(hit));
     let coverage = smoothstep(0.60, 0.78, v) * 0.55;
 
-    // Blasse Helligkeit an den dünnen Rändern (vorzeichenbehaftete Distanz), keine schwere Schattierung.
+    // Faint brightness at the thin fringes (signed distance), no heavy shading.
     let texel = vec2i(hit / packCirrusScale);
     let d = bloxdCloudSignedDistance(texel);
-    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // an den Rändern heller
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // brighter at the fringes
 
     let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, colour, alpha);
-    // Cirren sind dünn: nur etwas Cover behalten (die Sonne glüht noch durch).
+    // Cirrus is thin: keep only a little cover (the sun still glows through).
     bloxdSetCloudCover(alpha * 0.5);
     return out;
 }
@@ -249,9 +248,9 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // Eingaben der Schattierung.
-    let d = bloxdCloudSignedDistance(texel);              // -16..-1 innen
-    let depth = clamp(-d, 0.0, 16.0);                     // 1 an der Kante
+    // Shading inputs.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 inside
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 at the edge
     var sunAz = vec2f(1.0, 0.0);
     var sunUp = 1.0;
     if (sunLen > 0.0) {
@@ -260,21 +259,21 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunUp = sunDir.y;
     }
 
-    // 1. Beleuchtung zur Sonnenseite: das Texel zur Sonne hin.
+    // 1. Sun-side lighting: the texel toward the sun.
     let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
     let dLit = bloxdCloudSignedDistance(texel + step);
     let sunFacing = select(1.0, 0.0, dLit < 0.0);
-    // 2. Silbersaum: knapp innerhalb der sonnenzugewandten Kante.
+    // 2. Silver lining: just inside the sun-facing edge.
     let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
-    // 3. Blaugraue Basen: dunkler, je tiefer und je höher die Sonne (dickerer Eindruck).
+    // 3. Blue-grey bases: darker the deeper and the higher the sun (thicker look).
     let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
-    // 4. Distanz-Dunst: Wolken verschmelzen mit dem Horizontband.
+    // 4. Distance haze: clouds melt into the horizon band.
     let haze = horizonFade;
 
     var shade = mix(base, 1.04, sunFacing * 0.5);
     var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
-    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warmes Kantenlicht
-    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // Dunst Richtung Horizont
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warm rim light
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // haze toward the horizon
 
     let alpha = coverage * haze;
     out.colour = mix(out.colour, cloudColour, alpha);
@@ -309,8 +308,8 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// Wind: 4 Blöcke/s entlang +x, 1 Block/s entlang +z. Die eine geteilte
-// Abbildung, durch die jeder Hook liest.
+// Wind: 4 blocks/s along +x, 1 block/s along +z. The one shared mapping
+// every hook reads through.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -321,7 +320,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- der Himmel: das Muster driftet jetzt mit dem Wind --------------------
+// --- the sky: the pattern now drifts with the wind ---------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
@@ -331,7 +330,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // Das kontinuierliche Feld wird auch an der gedrifteten Stelle ausgewertet.
+    // The continuous field also evaluates at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
@@ -346,19 +345,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- das Terrain: Schatten, die zu den Wolken oben passen ------------------
-// Wie stark ein Weltpunkt beleuchtet ist: 1 in der Sonne, weniger unter Wolke.
+// --- the terrain: shadows that match the clouds above ------------------
+// How lit a world point is: 1 in sunlight, less under cloud.
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
     let sunDir = bloxdSunDirection() / sunLen;
-    if (sunDir.y <= 0.05) { return 1.0; }               // Sonne zu tief für Wolkenschatten
-    // Wo der Sonnenstrahl durch diesen Punkt die Wolkenschicht kreuzt.
+    if (sunDir.y <= 0.05) { return 1.0; }               // sun too low for cloud shadows
+    // Where the sun's ray through this point crosses the cloud layer.
     let t = (packCloudHeight - worldPos.y) / sunDir.y;
-    if (t < 0.0) { return 1.0; }                        // Schicht darunter: kein Schatten
+    if (t < 0.0) { return 1.0; }                        // layer below: no shadow
     let hit = worldPos.xz + sunDir.xz * t;
     let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
-    // Weiche Schattenkante; einen Himmelsstreuungs-Floor behalten, damit es nie schwarz wird.
+    // Soft shadow edge; keep a sky-scatter floor so it never goes black.
     return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
 }
 
@@ -394,7 +393,7 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// Wind und die eine geteilte Texel-Abbildung, auf die sich jeder Hook einigt.
+// Wind and the one shared texel mapping every hook agrees on.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -405,14 +404,14 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- der Himmel --------------------------------------------------------------
+// --- the sky --------------------------------------------------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
     let cam = bloxdWorldPosition(bloxdEyePosition());
 
-    // Funktioniert unter und über der Schicht: Der Fade nutzt den Anstieg des
-    // Strahls zur Schicht, von wo auch immer die Kamera steht.
+    // Works both below and above the layer: the fade uses the ray's rise
+    // toward the layer from wherever the camera is.
     let toLayer = packCloudHeight - cam.y;
     let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
     let horizonFade = smoothstep(0.02, 0.14, rising);
@@ -422,11 +421,11 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let hit = cam.xz + sky.direction.xz * t;
     let texel = pack_cloudTexelAt(hit);
 
-    // Bedeckung: das kontinuierliche Feld, an der gedrifteten Stelle.
+    // Coverage: the continuous field, at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // Schattierung: Tiefe, Sonnenseite, Silbersaum.
+    // Shading: depth, sun side, silver lining.
     let d = bloxdCloudSignedDistance(texel);
     let depth = clamp(-d, 0.0, 16.0);
     var sunAz = vec2f(1.0, 0.0);
@@ -453,7 +452,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- der Boden: Schatten, die denselben Wolken folgen -------------------------
+// --- the ground: shadows that follow the same clouds -----------------------
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
@@ -482,6 +481,151 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return out;
 }
 ```
+
+## C7. Wolken aus Blöcken (die Textur marschieren)
+
+C1–C6 malen Wolken auf Ebenen mit kontinuierlichen Feldern. Die andere Schule, aus dem Referenz-Pack „Ultra“: Behandle die Wolkentextur **als Geometrie** — Wolken, die sichtbar aus quadratischen Texeln gebaut sind, mit ausgeprägten **Böden und Seiten**, einer **dicken Schicht**, die der Blick kreuzt, statt einer Ebene, die er streift, und einer **gewölbten** Abbildung, sodass Wolken am Horizont nicht zu unendlich dünnen Bändern zerlaufen. Die Wolken der Engine selbst sehen so aus; ein Pack kann sie nachbauen.
+
+Drei Techniken machen das funktionieren:
+
+1. **Ein auf Bedeckung kalibrierter Bake.** Noise bei einem rohen Wert zu schwellen sagt dir nicht, wie viel Himmel übrig bleibt. Die Referenz bildet ihr Zwei-Oktaven-Feld affin ab — `saturate(0.90913·(coarse + 0.5·fine) − 0.18585)` —, sodass die Schwellwertsetzung bei `CLOUD_THRESHOLD` nach Konstruktion etwa ein Drittel des Himmels bedeckt lässt, nicht nach Augenmaß. (Simplex-Strukturen sind klein, deshalb wird das Feld 2,68× größer ausgewertet als das Texel-Gitter — die Strukturgröße in Texeln, nicht in Blöcken, ist es, was ein Schwellwert sieht.)
+2. **Ein Strahlen-Marsch über Texel, beschleunigt durch `bloxdCloudSignedDistanceAhead`.** Der Blick tritt bei `bottom` in die Schicht ein und verlässt sie bei `top` (eine Schicht*tiefe*, keine Ebene). Dieses Segment Texel für Texel zu gehen ist eine 2D-DDA: hinübertreten in das nächste Texel über x oder z, je nachdem, welche Kante zuerst kommt. Die vorzeichenbehaftete Distanz nach vorn ist der Beschleuniger — wo sie `r` zurückgibt, sind die nächsten `r − 1` Texel von derselben Art wie dieses, der Marsch kann sie also überspringen.
+3. **Böden und Seiten teilen unterschiedlich.** Ein Texel, in dem der Marsch *startet*, ist ein Wolkenboden (er sieht Himmel unter sich): `SKY_IN_CLOUDS`. Ein Texel, das durch eine Kantenüberquerung betreten wird, zeigt seine Seite (Himmel neben ihm): `SKY_IN_SIDES`. Der Himmelsanteil, den jeder zurückgibt, malt die Unterseite der Schicht heller und ihre Wände dunkler — der Look „aus Blöcken gebaut“.
+
+```wgsl
+// --- the bake: two octaves, affine-remapped so the threshold calibrates ----
+const packCloudSize = vec2f(9.0, 13.0);   // texels across a cloud, x and z
+const packCloudThreshold = 0.57;          // ~34% coverage, by construction
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let size = 2.6833 * packCloudSize;
+    let p = (vec2f(texel) + 0.5) / size;
+    let period = f32(bloxdCloudTextureSize) / size;
+    let coarse = bloxdGradientNoise2dPeriodic(p, period, vec2i(187, 209)).x;
+    let fine = bloxdGradientNoise2dPeriodic(
+        2.5 * p, 2.5 * period, vec2i(27, 231)).y;
+    let density = saturate(0.90913 * (coarse + 0.5 * fine) - 0.18585);
+    return density - packCloudThreshold;
+}
+
+// --- the march: how much sky a view crossing the layer keeps ---------------
+// SKY_IN_CLOUDS = sky share at a cloud's bottom, SKY_IN_SIDES at its side,
+// 1.0 for open sky. `bottom`/`top` are the entry/exit points, in texels.
+const packSkyInClouds = 0.5;
+const packSkyInSides = 0.25;
+
+// blockShare's walk, reading every texel's density — the fallback when the
+// engine couldn't work out the distance ahead (it returns 0).
+fn pack_walkShare(bottom: vec2f, top: vec2f) -> f32 {
+    let delta = top - bottom;
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    var texel = floor(bottom);
+    let crossings = abs(floor(top) - texel);
+    let last = i32(crossings.x + crossings.y);
+    var share = packSkyInClouds;
+    for (var i = 0; i <= last; i++) {
+        if (bloxdCloudTexel(vec2i(texel)) > 0.0) {
+            return share;
+        }
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        share = packSkyInSides;
+    }
+    return 1.0;
+}
+
+fn pack_blockShare(bottom: vec2f, top: vec2f) -> f32 {
+    let span = abs(floor(top) - floor(bottom));
+    let delta = top - bottom;
+    var texel = floor(bottom);
+    let ahead = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+    if (ahead > max(span.x, span.y) + 1.0) {
+        return 1.0;   // clear longer than the crossing: open sky
+    }
+    if (ahead == 0.0) {
+        return pack_walkShare(bottom, top);
+    }
+    if (ahead < 0.0) {
+        return packSkyInClouds;   // the march starts inside cloud
+    }
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    let last = i32(span.x + span.y);
+    var readAt = i32(ahead);
+    for (var i = 1; i <= last; i++) {
+        // Step into the next texel across x or z, so we'd see its side.
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        if (i >= readAt) {
+            let r = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+            if (r < 0.0) {
+                return packSkyInSides;
+            }
+            readAt = i + i32(r);   // skip the next r - 1 texels
+        }
+    }
+    return 1.0;
+}
+
+// --- the sky: a thick, drifting, domed layer -------------------------------
+const packCloudHeight = 300.0;   // blocks above the camera
+const packCloudDepth = 16.0;     // blocks from bottom to top
+const packCloudTexel = 16.0;     // blocks across a cloud texel
+const packDome = 0.125;          // curves into a dome. 0 = flat
+const packCloudDrift = vec2f(0.0, 2.5);  // blocks a second, x and z
+const packHorizonFade = 0.2;     // fade out near the horizon
+const packDayCloud = vec3f(1.0, 1.0, 1.0);
+const packNightCloud = vec3f(0.4, 0.3, 0.4);
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.direction.y <= 0.0) {
+        return out;
+    }
+    // World coordinates, so the clouds stay put as the camera moves, and
+    // drift. The dome term curves the flat mapping: slope/(up + DOME).
+    let eye = bloxdWorldPosition(bloxdEyePosition()).xz;
+    let drifted = eye - packCloudDrift * bloxdSeconds();
+    let slope = sky.direction.xz / (sky.direction.y + packDome);
+    let bottom = (drifted + slope * packCloudHeight) / packCloudTexel;
+    let top = (drifted + slope * (packCloudHeight + packCloudDepth))
+        / packCloudTexel;
+    let share = pack_blockShare(bottom, top);
+
+    // Far clouds are small on screen and would flicker: fade them out.
+    let fade = smoothstep(0.0, packHorizonFade, sky.direction.y);
+    let day = smoothstep(-0.1, 0.1, bloxdSunDirection().y);
+    let cloud = mix(packNightCloud, packDayCloud, day);
+    out.colour = mix(out.colour, cloud, (1.0 - share) * fade);
+    bloxdSetCloudCover(select(0.0, fade, share < 1.0));
+    return out;
+}
+```
+
+**Wie die DDA funktioniert.** `perTexel = 1/|delta|` ist die Überquerungs*zeit* pro Texel in jeder Achse; `next` ist, wann das Segment die nächste Texel-Kante kreuzt. Welche Kante zuerst kommt, ist das Texel, in das du trittst — und die Richtung, in die du getreten bist, entscheidet, ob du seine Seite sehen würdest. Die anfängliche `ahead`-Prüfung macht dasselbe für den *Start*: Eine Distanz nach vorn, die länger ist als die gesamte Überquerung, bedeutet, dass das Segment diese freie Strecke nie verlässt.
+
+**Die Kuppel.** Eine flache Abbildung dividiert `direction.xz` durch `direction.y`, was zum Horizont explodiert — die unendliche Distanz der Ebene, in wenige Pixel gepresst, sodass Wolken zu Splittern zerlaufen und flackern. Stattdessen durch `direction.y + packDome` zu dividieren deckelt die Steigung, die die Abbildung je verwendet: Der ferne Himmel bildet sich ab, als läge er auf einer Kuppel, die Wolken behalten ihre scheinbare Größe, und `packHorizonFade` blendet den Rest aus.
+
+**Tuning.** `packCloudDepth` 8–32: Dünne Schichten lesen sich als Dunstbänder, dicke als Cumulus-Decken. `packSkyInClouds/Sides` 0.4–0.7 / 0.15–0.3: der Kontrast zwischen Unterseite und Wänden — starker Kontrast ist der Look „aus Blöcken gebaut“; beide auf 1.0 schmilzt die Schicht zurück in eine flache Ebene. `packCloudTexel` setzt die Blockgröße (8–24 Blöcke).
+
+**Fehler und Abhilfen.** Wolken, die am Horizont zu Ringen zerlaufen: `packDome` zu klein oder `packHorizonFade` zu spät. Der Marsch liefert Himmel innerhalb einer Wolke: Du bist in x getreten, als die Kante in z lag — der Vergleich `next.x < next.y` muss in jeder Iteration das *aktualisierte* `next` benutzen. Wolken poppen, wenn der Wind ein Texel überquert: Der Drift liegt in der *Abbildung* (`drifted`), nie im Bake.
+
+**Performance.** Der Marsch läuft nur auf aufwärts gerichteten Himmel-Pixeln, und das Skip-Ahead macht ihn typischerweise zu 2–4 Distanz-Lesungen pro Pixel (der Fallback-Walk ist der Worst Case, eine Lesung pro überquertem Texel — begrenze `packCloudDepth/packCloudTexel`, damit `last` klein bleibt). Der Bake ist, wie immer, einmalig.
 
 ## Tuning-Tabelle
 
