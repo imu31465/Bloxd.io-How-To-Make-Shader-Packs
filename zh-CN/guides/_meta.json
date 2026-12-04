@@ -3,6 +3,7 @@
     "title": "指南",
     "theme": { "toc": false, "typesetting": "article" }
   },
+  "architecture": "包架构",
   "lighting": "光照的机制",
   "shadows": "阴影",
   "water": "让水看起来自然",

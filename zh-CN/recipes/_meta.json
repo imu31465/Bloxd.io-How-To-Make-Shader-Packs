@@ -9,6 +9,8 @@
   "coordinates": "坐标",
   "animation": "时间与动画",
   "liquids": "液体",
+  "water": "水",
+  "ice": "冰",
   "clouds": "云",
   "sky": "天空、太阳与月亮",
   "vertices": "顶点（仅 allow）",
