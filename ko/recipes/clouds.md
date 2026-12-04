@@ -29,29 +29,29 @@
 그래도 「구름」으로 읽히는 최소 구성: 주기 노이즈 호출 하나를 텍스처에 굽고, 카메라 위의 평평한 층에 그리고, 네이티브 태양을 뒤로 숨길 만큼은 불투명하게 만든다.
 
 ```wgsl
-// --- 굽기: 임계값 처리한 주기 노이즈 ------------------------------------
-// Gradient noise 2D periodic 는 period 마다 정확히 타일링된다. p 의
-// 축척을 「1 주기 = 512 텍셀」 로 맞추면 텍스처는 이음매가 없다.
+// --- the bake: thresholded periodic noise ------------------------------
+// Gradient noise 2D periodic tiles exactly every period; with p scaled so
+// one period spans 512 texels, the texture is seamless.
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
-    let p = vec2f(texel) * (16.0 / 512.0);          // 텍스처에 노이즈 셀 16 개
+    let p = vec2f(texel) * (16.0 / 512.0);          // 16 noise cells across the texture
     let n = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(0, 0));
     return select(-1.0, 1.0, n.x > 0.60);
 }
 
-// --- 하늘: 패턴을 평평한 층에 그린다 ------------------------------------
-const packCloudHeight = 192.0;   // 층의 월드 Y
-const packCloudScale = 8.0;      // 텍셀당 블록 수 (패턴은 4096 블록마다 반복)
+// --- the sky: paint the pattern on a flat layer ------------------------
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 8.0;      // blocks per texel (pattern repeats every 4096 blocks)
 
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
-    // 층이 카메라보다 위에 있고 시선 앞에 있을 때만.
+    // Only where the layer is above the camera and in front of us.
     if (sky.direction.y > 0.02) {
         let cam = bloxdWorldPosition(bloxdEyePosition());
         let t = (packCloudHeight - cam.y) / sky.direction.y;
         let hit = cam.xz + sky.direction.xz * t;
         let texel = vec2i(hit / packCloudScale);
         if (bloxdCloudTexel(texel) > 0.0) {
-            // 네이티브 태양·달·별을 뒤로 숨길 만큼은 불투명하게.
+            // Opaque enough to hide the native sun, moon and stars behind it.
             bloxdSetCloudCover(0.95);
             out.colour = vec3f(0.97, 0.97, 0.99);
         }
@@ -70,34 +70,34 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
 본격적인 업그레이드다. 유기적인 뭉치에는 멀티스케일 노이즈, 매끈한 (계단 없는) 가장자리에는 필드의 연속 재평가, 내부 음영에는 구운 텍스처의 부호 있는 거리, 그리고 구름 가장자리가 빛을 향하게 하는 태양 쪽 샘플. 훔쳐 올 거라면 이 레시피에서 훔쳐라.
 
 ```wgsl
-const packCloudHeight = 192.0;   // 층의 월드 Y
-const packCloudScale = 6.0;      // 텍셀당 블록 수: 패턴은 512 * 6 = 3072 블록
+const packCloudHeight = 192.0;   // world Y of the layer
+const packCloudScale = 6.0;      // blocks per texel: the pattern spans 512 * 6 = 3072 blocks
 const packCloudThreshold = 0.60;
 
-// 구름 필드: packCloudThreshold 를 넘으면 구름. 이음매 없이 타일링되는
-// 3옥타브 주기 노이즈. p 를 2 배로 하면 특징 크기는 절반이 된다. 각
-// period 는 그 옥타브의 텍스처 범위를 나누어떨어뜨리므로 셋 다 정확히 타일링된다.
+// The cloud field: > packCloudThreshold is cloud. Three octaves of tiling
+// periodic noise. Scaling p by 2 halves the feature size; every period
+// divides its octave's range across the texture, so all three tile exactly.
 fn pack_cloudField(p: vec2f) -> f32 {
-    // p 는 텍스처를 [0, 16) 에 대응시킨다. p 1 단위 = 텍셀 16 개 = 블록 96 개.
-    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // 구름판: ~45 텍셀
-    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // 뭉치: ~22 텍셀
-    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // 결: ~11 텍셀
+    // p maps the texture to [0, 16); one p unit = 16 texels = 96 blocks.
+    let region = bloxdGradientNoise2dPeriodic(p * 0.5, vec2f(8.0), vec2i(0, 0));     // patches: ~45 texels
+    let puff = bloxdGradientNoise2dPeriodic(p, vec2f(16.0), vec2i(40, 40));          // puffs: ~22 texels
+    let detail = bloxdGradientNoise2dPeriodic(p * 2.0, vec2f(32.0), vec2i(120, 120)); // grain: ~11 texels
     let patchMask = smoothstep(0.40, 0.62, region.x);
     return puff.x * mix(0.84, 1.10, patchMask) + 0.15 * (detail.x - 0.5);
 }
 
-// 월드 XZ -> 연속 노이즈 좌표 (p 1 단위 = 512 * scale / 16 블록).
+// World XZ -> continuous noise coordinates (one p unit = 512 * scale / 16 blocks).
 fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// --- 굽기: 같은 필드를 임계값으로 텍스처에 --------------------------------
+// --- the bake: the same field, thresholded into the texture ------------
 fn bloxdCloudTexture(texel: vec2i) -> f32 {
     let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * vec2f(16.0);
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 하늘: 태양 쪽 라이팅이 붙은 부드러운 적운 ---------------------------
+// --- the sky: soft cumulus with sun-side lighting ----------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
@@ -108,16 +108,16 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 1. 연속 필드에서 얻는 매끈한 피복 (텍셀 계단 없음).
+    // 1. Smooth coverage from the continuous field (no texel stair-steps).
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 2. 구운 텍스처의 부호 있는 거리로 내부 음영.
+    // 2. Interior shading from the baked texture's signed distance.
     let texel = vec2i(hit / packCloudScale);
-    let d = bloxdCloudSignedDistance(texel);          // 안 -16..-1, 밖 +1..+16
-    let depth = clamp(-d, 0.0, 16.0);                 // 가장자리 1, 깊은 곳 16 이상
+    let d = bloxdCloudSignedDistance(texel);          // -16..-1 inside, +1..+16 outside
+    let depth = clamp(-d, 0.0, 16.0);                 // 1 at the edge, 16+ deep inside
 
-    // 3. 태양 쪽 라이팅: 태양 방향의 텍셀은 맑은가?
+    // 3. Sun-side lighting: is the texel toward the sun clear?
     var sunFacing = 0.5;
     if (sunLen > 0.0) {
         let sunDir = bloxdSunDirection() / sunLen;
@@ -126,7 +126,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunFacing = select(1.0, 0.0, dLit < 0.0);
     }
 
-    // 4. 색: 밝게 빛나는 가장자리, 청회색 밑면, 낮은 태양 아래에서는 난색으로.
+    // 4. Colour: bright sunlit edges, blue-grey bases, warm when the sun is low.
     let sunY = select(0.0, bloxdSunDirection().y / sunLen, sunLen > 0.0);
     let lowness = 1.0 - clamp(sunY * 3.0, 0.0, 1.0);
     let lit = mix(0.72, 1.02, sunFacing);
@@ -134,7 +134,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var cloudColour = vec3f(0.99, 0.99, 1.00) * (lit * core);
     cloudColour = mix(cloudColour, cloudColour * vec3f(1.05, 0.75, 0.55), lowness * 0.6);
 
-    // 5. 합성하고, 네이티브 태양·달·별은 틈으로만 보여 준다.
+    // 5. Compose, and let the native sun, moon and stars show only through gaps.
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, cloudColour, alpha);
     bloxdSetCloudCover(alpha);
@@ -156,10 +156,10 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
 
 ```wgsl
 const packCirrusHeight = 320.0;
-const packCirrusScale = 5.0;      // 텍셀당 블록 수: 패턴은 2560 블록
+const packCirrusScale = 5.0;      // blocks per texel: the pattern spans 2560 blocks
 
-// 줄무늬: p.x 를 압축하고 p.y 를 늘인다. period (8, 64) 는 그 축척에서의
-// 텍스처 범위를 나누므로 타일링된다.
+// Streaks: p.x squeezed, p.y stretched. The period (8, 64) divides the
+// texture's span at those scales, so it tiles.
 fn pack_cirrusField(p: vec2f) -> f32 {
     let q = vec2f(p.x * 0.5, p.y * 4.0);
     let streak = bloxdGradientNoise2dPeriodic(q, vec2f(8.0, 64.0), vec2i(0, 0));
@@ -185,19 +185,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCirrusHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 얇고 부드러운 피복: 완전한 불투명으로는 만들지 않는다.
+    // Thin, feathered coverage: never fully opaque.
     let v = pack_cirrusField(pack_cirrusCoords(hit));
     let coverage = smoothstep(0.60, 0.78, v) * 0.55;
 
-    // 가는 가장자리의 옅은 밝기 (부호 있는 거리). 짙은 음영은 넣지 않는다.
+    // Faint brightness at the thin fringes (signed distance), no heavy shading.
     let texel = vec2i(hit / packCirrusScale);
     let d = bloxdCloudSignedDistance(texel);
-    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // 가장자리에서 밝게
+    let thin = 1.0 - smoothstep(1.0, 8.0, -d);      // brighter at the fringes
 
     let colour = mix(vec3f(0.96, 0.97, 1.00), vec3f(1.0), thin * 0.4);
     let alpha = coverage * horizonFade;
     out.colour = mix(out.colour, colour, alpha);
-    // 권운은 얇다: cover 는 조금만 (태양은 아직 빛나 보인다).
+    // Cirrus is thin: keep only a little cover (the sun still glows through).
     bloxdSetCloudCover(alpha * 0.5);
     return out;
 }
@@ -248,9 +248,9 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let v = pack_cloudField(pack_cloudCoords(hit));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 음영 입력.
-    let d = bloxdCloudSignedDistance(texel);              // 안 -16..-1
-    let depth = clamp(-d, 0.0, 16.0);                     // 가장자리에서 1
+    // Shading inputs.
+    let d = bloxdCloudSignedDistance(texel);              // -16..-1 inside
+    let depth = clamp(-d, 0.0, 16.0);                     // 1 at the edge
     var sunAz = vec2f(1.0, 0.0);
     var sunUp = 1.0;
     if (sunLen > 0.0) {
@@ -259,21 +259,21 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
         sunUp = sunDir.y;
     }
 
-    // 1. 태양 쪽 라이팅: 태양 방향의 텍셀.
+    // 1. Sun-side lighting: the texel toward the sun.
     let step = vec2i(sunAz * vec2f(6.0 / packCloudScale));
     let dLit = bloxdCloudSignedDistance(texel + step);
     let sunFacing = select(1.0, 0.0, dLit < 0.0);
-    // 2. 은색 테: 빛을 향한 가장자리의 바로 안쪽.
+    // 2. Silver lining: just inside the sun-facing edge.
     let silver = sunFacing * (1.0 - smoothstep(0.0, 4.0, depth));
-    // 3. 청회색 밑면: 깊을수록, 태양이 높을수록 어둡게 (두꺼워 보이게).
+    // 3. Blue-grey bases: darker the deeper and the higher the sun (thicker look).
     let base = mix(1.0, 0.72, smoothstep(2.0, 16.0, depth) * clamp(sunUp * 2.0, 0.0, 1.0));
-    // 4. 거리 아지랑이: 구름은 지평선 띠에 녹아든다.
+    // 4. Distance haze: clouds melt into the horizon band.
     let haze = horizonFade;
 
     var shade = mix(base, 1.04, sunFacing * 0.5);
     var cloudColour = vec3f(0.99, 0.99, 1.00) * shade;
-    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // 따뜻한 림 라이트
-    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // 지평선을 향해 아지랑이
+    cloudColour += vec3f(1.00, 0.97, 0.88) * silver * 0.35;          // warm rim light
+    cloudColour = mix(cloudColour, out.colour, (1.0 - haze) * 0.6);  // haze toward the horizon
 
     let alpha = coverage * haze;
     out.colour = mix(out.colour, cloudColour, alpha);
@@ -308,8 +308,8 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// 바람: +x 방향으로 초당 4 블록, +z 방향으로 초당 1 블록.
-// 모든 훅이 통과해 읽는, 유일한 공유 사상.
+// Wind: 4 blocks/s along +x, 1 block/s along +z. The one shared mapping
+// every hook reads through.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -320,7 +320,7 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 하늘: 이제 패턴이 바람과 함께 흐른다 -------------------------------
+// --- the sky: the pattern now drifts with the wind ---------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let horizonFade = smoothstep(0.02, 0.14, sky.direction.y);
@@ -330,7 +330,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let t = (packCloudHeight - cam.y) / sky.direction.y;
     let hit = cam.xz + sky.direction.xz * t;
 
-    // 연속 필드도 흘러간 위치에서 평가한다.
+    // The continuous field also evaluates at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
@@ -345,19 +345,19 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- 지형: 머리 위의 구름과 일치하는 그림자 ------------------------------
-// 월드 위의 한 점이 얼마나 양지인가: 직사광이면 1, 구름 아래에서는 줄어든다.
+// --- the terrain: shadows that match the clouds above ------------------
+// How lit a world point is: 1 in sunlight, less under cloud.
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
     let sunDir = bloxdSunDirection() / sunLen;
-    if (sunDir.y <= 0.05) { return 1.0; }               // 태양이 너무 낮아 구름 그림자 없음
-    // 이 점을 지나는 태양 광선이 구름 층과 만나는 지점.
+    if (sunDir.y <= 0.05) { return 1.0; }               // sun too low for cloud shadows
+    // Where the sun's ray through this point crosses the cloud layer.
     let t = (packCloudHeight - worldPos.y) / sunDir.y;
-    if (t < 0.0) { return 1.0; }                        // 층이 아래에 있음: 그림자 없음
+    if (t < 0.0) { return 1.0; }                        // layer below: no shadow
     let hit = worldPos.xz + sunDir.xz * t;
     let d = bloxdCloudSignedDistance(pack_cloudTexelAt(hit));
-    // 부드러운 그림자 가장자리. 하늘 산란광 바닥을 남겨 완전히 검게 되지 않게 한다.
+    // Soft shadow edge; keep a sky-scatter floor so it never goes black.
     return mix(0.55, 1.0, smoothstep(-2.0, 2.0, d));
 }
 
@@ -393,7 +393,7 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
     return worldXZ / vec2f(packCloudScale * 16.0);
 }
 
-// 바람과, 모든 훅이 합의한 유일한 텍셀 사상.
+// Wind and the one shared texel mapping every hook agrees on.
 fn pack_cloudTexelAt(worldXZ: vec2f) -> vec2i {
     let wind = vec2f(4.0, 1.0) * bloxdSeconds();
     return vec2i((worldXZ - wind) / vec2f(packCloudScale));
@@ -404,14 +404,14 @@ fn bloxdCloudTexture(texel: vec2i) -> f32 {
     return select(-1.0, 1.0, pack_cloudField(p) > packCloudThreshold);
 }
 
-// --- 하늘 --------------------------------------------------------------
+// --- the sky --------------------------------------------------------------
 fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     var out = bloxdDefaultSkyLight(sky);
     let sunLen = length(bloxdSunDirection());
     let cam = bloxdWorldPosition(bloxdEyePosition());
 
-    // 층 아래에서도 위에서도 동작: 페이드는 카메라 위치에서 층을 향한
-    // 광선의 상승으로 판정한다.
+    // Works both below and above the layer: the fade uses the ray's rise
+    // toward the layer from wherever the camera is.
     let toLayer = packCloudHeight - cam.y;
     let rising = sky.direction.y * select(f32(1.0), f32(-1.0), toLayer < 0.0);
     let horizonFade = smoothstep(0.02, 0.14, rising);
@@ -421,11 +421,11 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     let hit = cam.xz + sky.direction.xz * t;
     let texel = pack_cloudTexelAt(hit);
 
-    // 피복: 연속 필드를, 흘러간 위치에서.
+    // Coverage: the continuous field, at the drifted position.
     let v = pack_cloudField(pack_cloudCoords(hit - vec2f(4.0, 1.0) * bloxdSeconds()));
     let coverage = smoothstep(packCloudThreshold, packCloudThreshold + 0.07, v);
 
-    // 음영: 깊이, 태양 쪽, 은색 테.
+    // Shading: depth, sun side, silver lining.
     let d = bloxdCloudSignedDistance(texel);
     let depth = clamp(-d, 0.0, 16.0);
     var sunAz = vec2f(1.0, 0.0);
@@ -452,7 +452,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
     return out;
 }
 
-// --- 지면: 같은 구름을 따라오는 그림자 ------------------------------------
+// --- the ground: shadows that follow the same clouds -----------------------
 fn pack_sunlight(worldPos: vec3f) -> f32 {
     let sunLen = length(bloxdSunDirection());
     if (sunLen <= 0.0) { return 1.0; }
@@ -481,6 +481,151 @@ fn bloxdModelLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
     return out;
 }
 ```
+
+## C7. 블록으로 지은 구름 (텍스처 마치)
+
+C1–C6 은 연속 필드로 구름을 평면에 그렸다. 「Ultra」 레퍼런스 팩에서 온 또 하나의 유파: 구름 텍스처를 **지오메트리 그 자체로** 다룬다 — 정사각 텍셀로 지어져 있음이 눈에 보이는 구름, 뚜렷이 구분되는 **밑면과 옆면**, 닿는 평면이 아니라 시선이 가로지르는 **두꺼운 층**, 그리고 구름이 지평선에서 무한히 얇은 띠로 늘어나지 않게 하는 **돔** 사상. 엔진 자신의 구름이 이렇게 생겼다; 팩도 맞출 수 있다.
+
+이것을 작동시키는 세 기법:
+
+1. **피복이 교정된 굽기.** 생 노이즈 값에서 임계값을 자르면 하늘이 얼마나 남는지 알 수 없다. 레퍼런스는 2옥타브 필드를 아핀으로 리맵한다 — `saturate(0.90913·(coarse + 0.5·fine) − 0.18585)` — 해서 `CLOUD_THRESHOLD` 에서의 임계값 처리가 눈대중이 아니라 구조 자체가 하늘의 약 3분의 1을 덮은 채로 남겨 두게 한다. (심플렉스 특징은 작으므로 필드는 텍셀 격자보다 2.68배 크게 평가된다 — 임계값이 보는 것은 블록이 아니라 텍셀로 잰 특징 크기다.)
+2. **`bloxdCloudSignedDistanceAhead` 로 가속된, 텍셀 가로지르기 레이 마치.** 시선은 `bottom` 에서 층에 들어가 `top` 에서 나온다 (평면이 아니라 층의 *깊이*). 그 구간을 텍셀씩 걷는 것은 2D DDA 다: x 와 z 중 먼저 다다르는 가장자리 쪽의 다음 텍셀로 발을 들인다. 앞쪽 부호 거리가 가속기다 — `r` 을 반환한 곳에서는 다음 `r − 1` 개 텍셀이 이 텍셀과 같은 종류이므로, 마치는 그것들을 건너뛸 수 있다.
+3. **밑면과 옆면은 다르게 나눈다.** 마치가 *시작할 때부터 안에* 있는 텍셀은 구름의 밑면이다 (자기 아래에 하늘이 보인다): `SKY_IN_CLOUDS`. 가장자리를 넘어 들어간 텍셀은 옆면을 보여 준다 (옆에 하늘이 있다): `SKY_IN_SIDES`. 각각이 돌려주는 하늘의 몫이 층의 아랫면은 밝게, 벽은 어둡게 칠한다 — 블록으로 지은 듯한 룩.
+
+```wgsl
+// --- the bake: two octaves, affine-remapped so the threshold calibrates ----
+const packCloudSize = vec2f(9.0, 13.0);   // texels across a cloud, x and z
+const packCloudThreshold = 0.57;          // ~34% coverage, by construction
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    let size = 2.6833 * packCloudSize;
+    let p = (vec2f(texel) + 0.5) / size;
+    let period = f32(bloxdCloudTextureSize) / size;
+    let coarse = bloxdGradientNoise2dPeriodic(p, period, vec2i(187, 209)).x;
+    let fine = bloxdGradientNoise2dPeriodic(
+        2.5 * p, 2.5 * period, vec2i(27, 231)).y;
+    let density = saturate(0.90913 * (coarse + 0.5 * fine) - 0.18585);
+    return density - packCloudThreshold;
+}
+
+// --- the march: how much sky a view crossing the layer keeps ---------------
+// SKY_IN_CLOUDS = sky share at a cloud's bottom, SKY_IN_SIDES at its side,
+// 1.0 for open sky. `bottom`/`top` are the entry/exit points, in texels.
+const packSkyInClouds = 0.5;
+const packSkyInSides = 0.25;
+
+// blockShare's walk, reading every texel's density — the fallback when the
+// engine couldn't work out the distance ahead (it returns 0).
+fn pack_walkShare(bottom: vec2f, top: vec2f) -> f32 {
+    let delta = top - bottom;
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    var texel = floor(bottom);
+    let crossings = abs(floor(top) - texel);
+    let last = i32(crossings.x + crossings.y);
+    var share = packSkyInClouds;
+    for (var i = 0; i <= last; i++) {
+        if (bloxdCloudTexel(vec2i(texel)) > 0.0) {
+            return share;
+        }
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        share = packSkyInSides;
+    }
+    return 1.0;
+}
+
+fn pack_blockShare(bottom: vec2f, top: vec2f) -> f32 {
+    let span = abs(floor(top) - floor(bottom));
+    let delta = top - bottom;
+    var texel = floor(bottom);
+    let ahead = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+    if (ahead > max(span.x, span.y) + 1.0) {
+        return 1.0;   // clear longer than the crossing: open sky
+    }
+    if (ahead == 0.0) {
+        return pack_walkShare(bottom, top);
+    }
+    if (ahead < 0.0) {
+        return packSkyInClouds;   // the march starts inside cloud
+    }
+    let forward = delta > vec2f(0.0);
+    let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+    let perTexel = 1.0 / max(abs(delta), vec2f(1e-6));
+    var next = select(fract(bottom), 1.0 - fract(bottom), forward) * perTexel;
+    let last = i32(span.x + span.y);
+    var readAt = i32(ahead);
+    for (var i = 1; i <= last; i++) {
+        // Step into the next texel across x or z, so we'd see its side.
+        if (next.x < next.y) {
+            texel.x += texelStep.x;
+            next.x += perTexel.x;
+        } else {
+            texel.y += texelStep.y;
+            next.y += perTexel.y;
+        }
+        if (i >= readAt) {
+            let r = bloxdCloudSignedDistanceAhead(vec2i(texel), delta);
+            if (r < 0.0) {
+                return packSkyInSides;
+            }
+            readAt = i + i32(r);   // skip the next r - 1 texels
+        }
+    }
+    return 1.0;
+}
+
+// --- the sky: a thick, drifting, domed layer -------------------------------
+const packCloudHeight = 300.0;   // blocks above the camera
+const packCloudDepth = 16.0;     // blocks from bottom to top
+const packCloudTexel = 16.0;     // blocks across a cloud texel
+const packDome = 0.125;          // curves into a dome. 0 = flat
+const packCloudDrift = vec2f(0.0, 2.5);  // blocks a second, x and z
+const packHorizonFade = 0.2;     // fade out near the horizon
+const packDayCloud = vec3f(1.0, 1.0, 1.0);
+const packNightCloud = vec3f(0.4, 0.3, 0.4);
+
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    if (sky.direction.y <= 0.0) {
+        return out;
+    }
+    // World coordinates, so the clouds stay put as the camera moves, and
+    // drift. The dome term curves the flat mapping: slope/(up + DOME).
+    let eye = bloxdWorldPosition(bloxdEyePosition()).xz;
+    let drifted = eye - packCloudDrift * bloxdSeconds();
+    let slope = sky.direction.xz / (sky.direction.y + packDome);
+    let bottom = (drifted + slope * packCloudHeight) / packCloudTexel;
+    let top = (drifted + slope * (packCloudHeight + packCloudDepth))
+        / packCloudTexel;
+    let share = pack_blockShare(bottom, top);
+
+    // Far clouds are small on screen and would flicker: fade them out.
+    let fade = smoothstep(0.0, packHorizonFade, sky.direction.y);
+    let day = smoothstep(-0.1, 0.1, bloxdSunDirection().y);
+    let cloud = mix(packNightCloud, packDayCloud, day);
+    out.colour = mix(out.colour, cloud, (1.0 - share) * fade);
+    bloxdSetCloudCover(select(0.0, fade, share < 1.0));
+    return out;
+}
+```
+
+**DDA 의 동작.** `perTexel = 1/|delta|` 는 각 축에서 텍셀 하나를 가로지르는 데 드는 *시간* 이다; `next` 는 구간이 다음 텍셀 가장자리를 넘는 시점이다. 먼저 오는 가장자리가 당신이 들어갈 텍셀이고 — 들어간 방향이 그 옆면이 보일지를 정한다. 초기 `ahead` 검사는 *시작점* 에 대해 같은 일을 한다: 가로지름 전체보다 긴 앞쪽 거리는, 이 구간이 이 맑은 구간을 끝내 벗어나지 않는다는 뜻이다.
+
+**돔.** 평면 사상은 `direction.xz` 를 `direction.y` 로 나누는데, 이것은 지평선을 향해 발산한다 — 평면의 무한 거리가 몇 픽셀로 압축되어, 구름은 가닥으로 늘어나고 깜빡인다. 대신 `direction.y + packDome` 으로 나누면 사상이 한 번이라도 쓰는 기울기에 상한이 생긴다: 먼 하늘은 마치 돔에 사상된 것처럼 대우되고, 구름은 겉보기 크기를 유지하며, `packHorizonFade` 가 나머지를 완화해 지운다.
+
+**튜닝.** `packCloudDepth` 8–32: 얇은 층은 안개 띠로, 두꺼운 층은 적운 데크로 읽힌다. `packSkyInClouds/Sides` 0.4–0.7 / 0.15–0.3: 아랫면과 벽의 콘트라스트 — 강한 콘트라스트가 「블록으로 지은」 룩이고, 둘 다 1.0 이면 다시 평면 한 장으로 녹아든다. `packCloudTexel` 이 블록 크기를 정한다 (8–24 블록).
+
+**실패와 수정.** 구름이 지평선에서 고리 모양으로 늘어난다: `packDome` 이 너무 작거나 `packHorizonFade` 가 너무 늦다. 마치가 구름 안에서 하늘을 반환한다: 가장자리가 z 에 있는데 x 로 들어간 것이다 — `next.x < next.y` 비교는 매 반복에서 *갱신된* `next` 를 써야 한다. 바람이 텍셀 하나를 넘어설 때 구름이 튄다: 흐름은 *사상* (`drifted`) 에 있어야지 굽기에 있으면 안 된다.
+
+**퍼포먼스.** 마치는 위쪽을 향한 하늘 픽셀에서만 돌고, skip-ahead 덕분에 픽셀당 거리 읽기는 보통 2–4 회다 (폴백 걷기가 최악의 경우로, 건너는 텍셀당 읽기 한 번 — `last` 가 작게 유지되도록 `packCloudDepth/packCloudTexel` 에 상한을 둘 것). 굽기는 언제나처럼 한 번뿐이다.
 
 ## 튜닝 표
 

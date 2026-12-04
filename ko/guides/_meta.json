@@ -6,6 +6,7 @@
       "typesetting": "article"
     }
   },
+  "architecture": "팩 아키텍처",
   "lighting": "조명이 작동하는 방식",
   "shadows": "그림자",
   "water": "물을 자연스럽게 보이게 하기",
