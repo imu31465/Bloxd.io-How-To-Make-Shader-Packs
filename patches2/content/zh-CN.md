@@ -20,8 +20,8 @@ fn packSunShadow() -> f32 { return bloxdShadow(); }
 - **不能带值。** *"#define takes only a flag name; values use const."* 标志就是开/关；数字由 `const` 承担。
 - **引擎名字是禁区。** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
 - **条件块里不能 define。** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* 标志不能是条件性的，而且没有 `#undef`、没有 `#elif`。
-- **只存在这五条指令。** 其他任何 `#` 开头的行： *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
-- **每个块只能有一个 `#else`。** 出现第二个： *"This #ifdef or #ifndef already has an #else."* 孤立的 `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+- **只存在这五条指令。** 其他任何 `#` 开头的行：*"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **每个块只能有一个 `#else`。** 出现第二个：*"This #ifdef or #ifndef already has an #else."* 孤立的 `#else`/`#endif`：*"… has no #ifdef or #ifndef to belong to."*
 
 > 参考包把它的六个特性各变成一个标志（`SHADOWS`、`SCENE_DEPTH`、`SPARKLES`、`RINGS`、`ICE_GLINTS`、`CLOUDS`），这样注释掉一行，代码、常量和开销就一起消失 ([着色器包架构](../guides/architecture.md))。
 
