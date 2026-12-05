@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**调整。** `packIceGlintShare` 0.2–0.5 配 `packIceGlintOn` 0.1–0.25: 更多的纹素亮得更久，或者更少、更亮——后者读起来更冷。周期散布 `360 + random·360` 给出 5–10 秒的周期；想要更慵懒的冰就拉宽。`1048576` 偏移是任取的，但必须*大*——小偏移会与基础哈希相关。
+**调整。** `packIceGlintShare` 0.2–0.5 配 `packIceGlintOn` 0.1–0.25: 更多的纹素亮得更久，或者更少、更亮——后者读起来更冷。周期散布 `360 + random·360` 给出 5–10 秒的周期；想要更慵懒的冰就拉宽。`1048576` 偏移可以是任意不同的整数——见[加盐单元格](math.md)；远单元格只是双保险。
 
 **失败与修正。**
 - **闪光随相机爬动**——你哈希的是渲染纹素，没加 `bloxdRenderOffset()·8`。

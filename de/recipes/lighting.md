@@ -143,7 +143,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Für Effekte, die die *Höhe der Sonne* wollen (Golden-Hour-Färbung), teste die Richtung — aber halte die beiden Begriffe getrennt: Welten ohne Sonne haben trotzdem Tag und Nacht ([Sonne und Mond](../internals/sun-and-moon.md)).
+Für Effekte, die die *Höhe der Sonne* wollen (Golden-Hour-Färbung), teste die Richtung — aber halte die beiden Begriffe getrennt: Welten ohne Sonne haben trotzdem Tag und Nacht ([Sonne und Mond](../internals/sun-and-moon.md)). Die vollständige Entscheidungsregel — welche Effekte welches Signal nehmen, und warum Spiegelwelt-Effekte dieses hier bewusst ignorieren — steht in [Wasser-Rezepte W6](water.md).
 
 ### L2. Echte Schatten, die das Flächen-Shading des Spiels behalten
 

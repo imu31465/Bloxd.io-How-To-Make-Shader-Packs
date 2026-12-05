@@ -6,7 +6,7 @@ Cómo se sostiene un pack de sombreadores *grande*: interruptores de caracterís
 
 ## Un pack, un archivo, muchas fuentes
 
-El cargador lee un **único `pack.wgsl`** (más `pack.json`). Ese es el formato del pack; nada en él carga un segundo archivo WGSL. Un pack grande se *autora* en piezas — la referencia mantiene `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` y `common.wgsl` junto a `pack.wgsl` — y los concatena (en el caso de la referencia: primero `pack.wgsl`, para que sus interruptores de características y constantes queden definidos, luego los módulos, luego nada — los hooks viven en `pack.wgsl`) en el único archivo que publica. Las declaraciones de ámbito de módulo de WGSL son independientes del orden, así que solo el **preprocesador** se preocupa por el orden: cada `#define` debe preceder textualmente al `#ifdef` que lo pone a prueba.
+El cargador lee **todos los archivos `.wgsl` del zip** (más `pack.json`) y los concatena en un único módulo, en **orden de ruta** — no existe `#include` ni archivo de entrada especial. `pack.wgsl` es solo la *convención* para la entrada (el pack por defecto del propio motor usa ese nombre); el cargador no le da ningún trato especial, y en el zip del propio paquete de referencia el orden de ruta la coloca sexta, entre `light.wgsl` y `water.wgsl`. Nada se rompe, por dos razones: las declaraciones de ámbito de módulo de WGSL son independientes del orden, y **los flags del preprocesador son globales al pack** — cada `#define` se reúne de cada archivo antes de evaluar cualquier `#ifdef`, de modo que `light.wgsl` puede comprobar un `#ifdef SHADOWS` definido en `pack.wgsl` aunque se ordene antes ([Preprocesador](../api/preprocessor.md)). El único orden que importa es la inicialización de los `var` de ámbito de módulo ([Estructura del pack](../getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        interruptores de características (#define), constantes de ajuste, los hooks
@@ -22,6 +22,21 @@ clouds.wgsl      el horneado de nubes + la marcha del cielo
 **Reparto de responsabilidades.** La matemática vive en `common`; un *material* por archivo; la tubería de iluminación — a la que llama cada material — en `light`; la atmósfera independiente de la geometría en `clouds`; y los hooks, el único código sobre el que el motor tiene opiniones, en `pack`. Si una función es usada por dos materiales, baja un nivel. El pago es la facilidad de diff y la reutilización: los destellos del hielo y los del agua comparten `hashCell` y `hourCycle` sin que ningún material sepa que el otro existe.
 
 Mantén tu paso de build trivial y visible (un `cat` en un script, o la función de exportación de tu editor); un pack que no pueda reensamblarse desde su fuente en un comando se desviará de su fuente en una semana.
+
+## Qué hooks sobrescribe la referencia
+
+Un pack puede definir diez hooks de render más el horneado de nubes; la referencia implementa exactamente seis, y cada ausencia también es una decisión:
+
+| Hook | Vive en | Por qué
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | el despachador: hielo frente al camino sólido
+| `bloxdModelLight` | `pack.wgsl` | una línea — `return solidLight(surface, light);` — los modelos comparten el grado sólido del terreno, así que mobs, objetos y jugadores nunca parecen pegados al mundo
+| `bloxdLiquidSurface` | `pack.wgsl` | normales de oleaje, color de profundidad, la pila de opacidad
+| `bloxdLiquidLight` | `pack.wgsl` | cielo espejado, destellos, espuma, graduado, niebla
+| `bloxdSkyLight` | `pack.wgsl` | la capa de nubes, tras `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | el horneado de nubes, con sus ayudantes
+
+Los cinco que quedan en los valores por defecto del motor: los tres **hooks de vértice** (el pack mueve las olas a las normales, no a la geometría — la regla más estricta satisfecha por no participar), **`bloxdTerrainSurface`** (sin distorsión por texel del terreno) y **`bloxdModelSurface`** (los modelos conservan el tratamiento de superficie propio del motor). Cada hook que escribes es una variante que debes probar; un hook que no necesitas es un hook que no escribes.
 
 ## Interruptores de características: tus propios `#define`
 

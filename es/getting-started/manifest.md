@@ -26,6 +26,16 @@
 
 El cargador ignora todos los demás campos.
 
+## El manifiesto más pequeño que carga
+
+`apiVersion` más `name` es todo lo que la validación exige — los campos opcionales son opcionales en la práctica, no solo en el esquema. El pack de referencia "Ultra" entrega un manifiesto de exactamente tres campos y 64 bytes:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+Sin `description` (la interfaz de ajustes simplemente no muestra nada extra) y sin `keepCircleShadows` — así, en los juegos que proyectan sombras de sol de entidades, el uso que hace el pack de `bloxdShadow()` hace que el motor descarte las sombras circulares bajo jugadores y mobs, que es justo el aspecto que ese pack busca ([Sombras](../guides/shadows.md)). Cada campo que omites es un comportamiento cuyo valor por defecto aceptas; el manifiesto mínimo es una declaración de intenciones, no un atajo.
+
 ## Si la versión no coincide
 
 El cargador compara `manifest.apiVersion !== 5` estrictamente y **falla en el instante mismo de la carga**. Mensajes, literales del diccionario i18n en vivo:

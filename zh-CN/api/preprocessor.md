@@ -4,6 +4,31 @@
 
 条件编译只支持 `#define NAME` (不带值) / `#ifdef` / `#ifndef` / `#else` / `#endif`。`#` 须在行首 (函数体内也可以)。宏名匹配不区分大小写；`#ifdef` 的名称写错时，错误消息会列出官方集合。
 
+## 包自定义的标志
+
+`#define NAME` 声明一个**属于你自己**的标志；在包里的任何地方——包括从*另一个文件*——用 `#ifdef` / `#ifndef` 检测它：
+
+```wgsl
+// light.wgsl —— 检测 pack.wgsl 定义的 SHADOWS
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**标志是对整个包定义的。** 预处理器在评估任何 `#ifdef` *之前*，先从每个文件收集每一个 `#define`，因此文件顺序对标志从来都不重要。参考包把它的六个开关定义在 `pack.wgsl` 里，而按加载器的路径序拼接时排在 `pack.wgsl` *之前*的 `light.wgsl`，照样能顺利检测 `#ifdef SHADOWS` ([包结构](../getting-started/pack-structure.md))。开关放在哪里读起来最顺就放哪里；它不必先于使用它的地方出现。
+
+对一个你的包从未定义的标志做 `#ifdef`，结果就是 **false**——这正是特性开关关闭特性的方式（把 `#define` 那行注释掉，所有被保护的代码块就全部消失）。例外是保留名：`bloxd` 前缀只属于引擎，因此检测一个拼作 `bloxd` 开头、又不是三个官方宏之一的名字会验证失败，错误消息会列出官方集合。
+
+规则，用验证器自己的话：
+
+- **不能带值。** *"#define takes only a flag name; values use const."* 标志就是开/关；数字由 `const` 承担。
+- **引擎名字是禁区。** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **条件块里不能 define。** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* 标志不能是条件性的，而且没有 `#undef`、没有 `#elif`。
+- **只存在这五条指令。** 其他任何 `#` 开头的行：*"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **每个块只能有一个 `#else`。** 出现第二个：*"This #ifdef or #ifndef already has an #else."* 孤立的 `#else`/`#endif`：*"… has no #ifdef or #ifndef to belong to."*
+
+> 参考包把它的六个特性各变成一个标志（`SHADOWS`、`SCENE_DEPTH`、`SPARKLES`、`RINGS`、`ICE_GLINTS`、`CLOUDS`），这样注释掉一行，代码、常量和开销就一起消失 ([着色器包架构](../guides/architecture.md))。
+
 ## 已定义的宏 (3 个)
 
 | 宏 | 定义于 | 典型用法 |

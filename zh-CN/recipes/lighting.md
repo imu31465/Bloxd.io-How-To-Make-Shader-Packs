@@ -143,7 +143,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-要的是*太阳*高度的效果 (黄金时刻的着色)，请检测方向——但把两个概念分开: 没有太阳的世界照样有昼夜 ([太阳与月亮](../internals/sun-and-moon.md))。
+要的是*太阳*高度的效果 (黄金时刻的着色)，请检测方向——但把两个概念分开: 没有太阳的世界照样有昼夜 ([太阳与月亮](../internals/sun-and-moon.md))。 哪些效果取哪个信号、镜像世界的效果为何刻意无视这一个 —— 完整的判断规则在[水配方 W6](water.md)。
 
 ### L2. 保住游戏面着色的真实阴影
 

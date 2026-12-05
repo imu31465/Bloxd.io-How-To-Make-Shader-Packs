@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**튜닝.** `packIceGlintShare` 0.2–0.5 와 `packIceGlintOn` 0.1–0.25: 더 많은 텍셀을 더 오래, 아니면 더 적고 더 밝게 — 후자가 더 차갑게 읽힌다. 주기 폭 `360 + random·360` 은 5–10 초 주기를 준다; 더 느긋한 얼음에는 넓힐 것. `1048576` 오프셋은 임의지만 *커야* 한다 — 작은 오프셋은 기본 해시와 상관된다.
+**튜닝.** `packIceGlintShare` 0.2–0.5 와 `packIceGlintOn` 0.1–0.25: 더 많은 텍셀을 더 오래, 아니면 더 적고 더 밝게 — 후자가 더 차갑게 읽힌다. 주기 폭 `360 + random·360` 은 5–10 초 주기를 준다; 더 느긋한 얼음에는 넓힐 것. `1048576` 오프셋은 서로 다른 정수라면 무엇이든 된다 — 자세한 것은 [솔트 셀](math.md) 참조. 먼 셀은 만약을 위한 것일 뿐이다.
 
 **증상과 해결.**
 - **글린트가 카메라와 함께 기어간다** — `bloxdRenderOffset()·8` 없이 렌더 텍셀을 해시했다.

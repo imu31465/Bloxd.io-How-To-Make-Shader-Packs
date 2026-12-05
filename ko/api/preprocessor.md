@@ -4,6 +4,31 @@
 
 조건부 컴파일이 지원하는 것은 `#define NAME` (값 없음) / `#ifdef` / `#ifndef` / `#else` / `#endif` 뿐이다. `#` 은 행 머리에 붙인다 (함수 안도 상관없다). 플래그명 대조는 대소문자를 구별하지 않으며, 틀린 `#ifdef` 이름을 쓰면 오류 메시지가 공식 목록을 보여준다.
 
+## 팩이 정의하는 플래그
+
+`#define NAME` 은 **당신 자신의** 플래그를 선언한다; 팩 어디에서든 — *다른 파일*에서조차 — `#ifdef` / `#ifndef` 로 검사하라:
+
+```wgsl
+// light.wgsl — pack.wgsl 이 정의하는 SHADOWS 를 검사
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**플래그는 팩 전체에 대해 정의된다.** 전처리기는 어떤 `#ifdef` 하나를 평가하기 *전에* 모든 파일의 모든 `#define` 을 수거한다. 따라서 플래그에게는 파일 순서가 결코 문제되지 않는다. 레퍼런스 팩은 여섯 개의 스위치를 `pack.wgsl` 에 정의하고, 로더의 경로순 연결에서 `pack.wgsl` 보다 *앞에* 정렬되는 `light.wgsl` 이 그래도 `#ifdef SHADOWS` 를 아무 문제 없이 검사한다 ([팩 구조](../getting-started/pack-structure.md)). 스위치는 가장 잘 읽히는 자리에 두면 된다; 사용처보다 앞설 필요는 없다.
+
+팩이 한 번도 정의하지 않는 플래그에 대한 `#ifdef` 는 그냥 **false** 로 평가된다 — 기능 스위치가 기능을 끄는 방식이 정확히 이것이다 (`#define` 줄을 주석 처리하면 보호된 블록 전체가 사라진다). 예외는 예약된 이름이다: `bloxd` 접두사는 엔진 전용이어서, 공식 매크로 3개 중 하나가 아닌 `bloxd` 표기 이름을 검사하면 검증이 실패하고 메시지가 공식 목록을 나열한다.
+
+규칙을, 검증기 자신의 말로:
+
+- **값은 불가.** *"#define takes only a flag name; values use const."* 플래그는 on/off 다. 숫자는 `const` 가 담는다.
+- **엔진 이름은 금지.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **조건부 안에서의 define 은 불가.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* 플래그는 조건부일 수 없고, `#undef` 도 `#elif` 도 존재하지 않는다.
+- **존재하는 건 다섯 디렉티브뿐.** 그 외의 `#` 행: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **블록당 `#else` 는 하나만.** 두 번째: *"This #ifdef or #ifndef already has an #else."* 남는 `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+
+> 레퍼런스 팩은 여섯 기능 각각을 플래그로 만든다 (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) — 한 줄을 주석 처리하면 코드·상수·비용이 함께 사라지도록 ([팩 아키텍처](../guides/architecture.md)).
+
 ## 정의되는 매크로 (3개)
 
 | 매크로 | 정의되는 곳 | 전형적 용도 |

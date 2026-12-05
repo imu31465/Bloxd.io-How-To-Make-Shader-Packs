@@ -6,7 +6,7 @@
 
 - **Format**: a single `.zip`, or a folder (folder loading is desktop browsers only)
 - **Contents**: one `pack.json` (at the top level of the pack; case-insensitive) + 1–256 `.wgsl` files
-- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; this only affects code that depends on the initialization order of `var`). Non-`.wgsl` files (such as README files) are ignored.
+- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; the only order-sensitive code is the initialization of module-scope `var`s — never `#define`/`#ifdef`, because preprocessor flags are gathered from the whole pack before any conditional is evaluated, see [Preprocessor](../api/preprocessor.md)). Non-`.wgsl` files (such as README files) are ignored.
 
 ## Size and format limits
 

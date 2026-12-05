@@ -64,7 +64,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-Brauchst du einen **vierten** unabhängigen Wert aus derselben Zelle? Hashe eine weit entfernte Zelle: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. Der Offset ist beliebig, aber er muss groß sein — kleine Offsets korrelieren mit dem Basis-Hash.
+Die letzte Zeile ist das Bit-Idiom, das einen Hash in eine Zahl verwandelt: `v >> vec3u(8)` behält die oberen 24 Bits jedes Kanals (genug Streuung, schon lawinenartig gemischt), und `/ 16777216.0` — also ÷2²⁴ — bildet sie auf 0–1 ab.
+
+### Ein Hash, viele Ströme: gesalzene Zellen
+
+Die drei Zufallswerte eines `hashCell`-Aufrufs sind unabhängig *voneinander*, aber zwei Effekte, die **dieselbe Zelle** hashen, bekämen *dieselben* drei Werte — das Texel, das glitzert, würde immer im selben Augenblick schäumen. Die Lösung ist das Salt-Idiom des Referenzpakets: Gib jedem Effekt seinen eigenen festen Offset und hashe die gesalzene Zelle. **Eine Hash-Funktion, so viele unabhängige Zufallsströme, wie du brauchst:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // Wasser: Texel-Glitzer
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // Uferschaum-Körnung
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // ein 4. Wert für Eis
+```
+
+Jeder **verschiedene ganzzahlige Offset** ergibt einen unkorrelierten Strom: PCG3D ist ein Permutations-Hash, verschiedene Integer-Eingaben lawinen unabhängig — das Referenzpaket nutzt kleine Offsets (5, 0, 37) und (0, 77, 0) genauso unbesorgt wie einen weiten. Ein weiter Offset wie (0, 1048576, 0) ("ein Texel weit oben") ist Gürtel und Hosenträger: Er kann nie mit einer echten Nachbarzelle kollidieren, die ein anderer Effekt hashen könnte, und liest sich im Quelltext als Absicht. Was du *nicht* tun darfst: ein Salt für zwei Effekte wiederzuverwenden — genau die Kollision, die das Idiom verhindern soll.
 
 ### Value-Noise und sein analytischer Gradient
 
@@ -109,6 +121,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 Die Engine-Funktion `bloxdValueNoise2dSlope` liefert dieselbe `(value, slope)`-Gestalt aus der Noise-Textur — bevoruge sie, wenn dir ihre 256er-Periode und Quantisierung passen; schreib deine eigene (wie oben), wenn mehrere Effekte denselben Hash teilen müssen oder du eine beliebige Skala brauchst. **Domain-Warping** — den Abtastpunkt um die Steigung eines anderen Noises zu verschieben, bevor ausgewertet wird — macht gerade Bänder zu wandernden; ausgearbeitete Beispiele in [Rezepte für Wasser W2](water.md).
+
+## select(): der ternäre Operator, den WGSL nicht hat
+
+WGSL hat **keinen `?:`-Operator**. Jedes "dieser Wert hängt von einer Bedingung ab" ist ein `select()`, und die Argumentreihenfolge ist der Klassiker-Bug — **der Falsch-Wert kommt zuerst**:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = Bedingung ? trueValue : falseValue
+```
+
+```wgsl
+// Die Sonnenrichtung, nachts die des Mondes (genau gegenüber) — ohne Verzweigung.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+Die Skalarform ersetzt einen ternären Operator. Die **Vektorform ist eine Auswahl pro Komponente**, und dort verdient sie sich ihr Geld:
+
+```wgsl
+// Jede Achse schreitet mit ihrem eigenen Vorzeichen — eine Zeile für vier Verzweigungskombinationen.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, unabhängig von texelStep.y
+```
+
+Das ist der Schritt eines Texel-für-Texel-Marsches ([Wolken-Rezepte C7](clouds.md)): die nächste Kante in x oder in z überschreiten, jede Achse entscheidet für sich. In GLSL würdest du zwei ternäre Operatoren oder eine if-Kette schreiben; `select` erledigt den ganzen Vektor in einem Ausdruck. Weitere Formen aus dem Referenzpaket:
+
+```wgsl
+select(through, depth, top)        // Oberseite ? Fall zum Grund : entlang des Augenstrahls
+select(0.0, fade, share < 1.0)     // Wolkenbedeckung: 0, außer wirklich Wolke
+select(byDay, byNight, moonward)   // Glanzfarbe der Sonne, oder die des Mondes
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // Ehrlichkeits-Klausel
+```
+
+**Warum verzweigungsfrei zählt**, ist nicht Geschwindigkeit (kurze Verzweigungen werden ohnehin eingeebnet): `select` *liest sich als Wert*. Eine aus verschachtelten `select`s gebaute Farbe ist ein Ausdruck pro Größe — kein `var`, das eine if-Kette entlanggeschrieben wird, kein Durchfallen, keine Reihenfolge, die verrutscht — deshalb bleibt im Referenzpakt eine ganze Shading-Pipeline lesbar. Bedingungen setzen sich normal zusammen (`select(a, b, c1 && c2)`).
+
+**Kleingedrucktes.** Die Bedingung muss `bool` sein (oder `vecN<bool>` passend zur Länge der Operanden — keine implizite numerische Wahrheit), beide Werte müssen denselben Typ haben, und es gibt keine Mehrwege-Form — eine Wahl unter N Werten ist eine Kette aus zweiwertigen `select`s oder ein über ein `i32` indiziertes Array.
+
+## Wo die Mathematik rundet: f32(), i32() und Ausdrucksform
+
+Zwei Fakten über Fließkomma-WGSL bestimmen, wo eine Rechnung rundet, und das Referenzpakt kommentiert beide ausdrücklich ("only set how the maths rounds" — zweimal).
+
+**1. Const-Ausdrücke runden einmal, am Ende.** Arithmetik zwischen Literalen in einem `const`-Initialisierer wird in WGSLs AbstractFloat ausgewertet — idealen reellen Zahlen — und das Ergebnis wird dort, wo der Wert materialisiert, einmal auf f32 gerundet. Dieselbe Arithmetik auf **Laufzeitwerten** rundet **bei jeder Operation**. Deshalb können `const X = 0.1 * 0.7;` (die idealen Reellen exakt multipliziert, einmal gerundet) und `let x = a * 0.7;` mit `a` als `f32(0.1)` (beide Operanden schon gerundet, die Multiplikation rundet erneut) um ein letztes Bit auseinanderliegen. Ein explizites `f32(...)` setzt die Grenze — der Wert wird *am Cast* zur 32-Bit-Float, und alles drumherum ist eindeutige f32-Arithmetik. Das Referenzpakt setzt Casts um seine Einstellungen, wo sie in Ausdrücke einfließen, und kommentiert die Absicht zweimal — "bestimmt nur, wie die Mathematik rundet":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. f32-Arithmetik ist nicht assoziativ.** Zwei algebraisch gleiche Ausdrücke runden unterschiedlich: das Referenzpakt berechnet den Auswärtsvektor eines Rings als `away = world - source` mit `source = world + lean * 9.0` — *nicht* als das äquivalente `-lean * 9.0` — und merkt an, dass die Wahl nur das Runden betrifft. Auf dem langen Weg findet jede Subtraktion zwischen Werten statt, die schon so gerundet sind wie der Rest der Funktion.
+
+**Faustregeln.**
+
+- Runden festlegen (`f32(K)` früh), wo ein Wert in eine **Entscheidung** fließt — eine `step`/`smoothstep`-Schwelle, eine Hash-Eingabe, ein exakter Vergleich. ULP-Differenzen können dort ein Texel kippen lassen; in Farbmathematik zeigen sie sich nie.
+- `i32(x)` **schneidet gegen null ab** — richtig für "wie viele ganze Texel" (`i32(ahead)`), falsch, wenn Negatives abrunden soll (vorher `floor`).
+- Ganzzahlige Operanden müssen zusammenpassen: das Referenzpakt schreibt `bloxdRenderOffset() * i32(BLOCK_TEXELS)` — `vec3i × i32`, nicht `vec3i × f32`.
 
 ## Wrap-sichere Zyklen auf dem Stunden-Timer
 

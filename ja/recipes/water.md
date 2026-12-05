@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **`bloxdSky()` を選ぶべきとき。** 本物の関数はゲームの実際の空 (別のパックが描き直した空も含む) に追従します。上のプライベートな空はより安く、安定していて、水のムードを空と変えることも許します。どちらも*色*の反射です — 地形もプレイヤーも雲も映せません。サンプリングできるシーン色がないのです。一緒に唱えましょう: **SSR は無理**、と。
 
+**2 つの昼の信号、2 つの役割。** 上の空が — そして下流のすべての鏡世界の効果 (グリントの色、波頂のグロー、白波と泡の色) が — **太陽の高度**である `dayBySun(sun)` で動いている一方、ライティングパイプライン ([ライティングレシピ L1](lighting.md)) は**空色のルーマ**である `daylight(light)` で動いていることに注目してください。リファレンスはこれを明言しています ("Sky, glints, glow and foam here go by the sun, not daylight()")。規則は:
+
+- **`daylight()`** は「このフラグメントの世界はどれだけ明るいか」に答えます — `skyLightColour` を読むので、日陰では暗くなり、カスタム空を追跡し、太陽のないワールドでも機能します。*光らせる*ものすべて — グレード、ブロック光、スピル — がこれを求めます。
+- **`dayBySun()`** は「空で太陽はどこにあるか」に答えます — 反射はフラグメント自身の光ではなく*鏡が見るシーン*を描写するので、すべてのフラグメントで同じ値です。半分日陰の池が 2 つの異なる空を映してはなりません。その空もグリントも泡の色も、ただ 1 つの太陽に従います。
+- 2 つが出会うのは**可視性**だけです: フラグメントの `skyLight` は、効果が見えるかどうかのゲートのままです (映る空への `mix(0.2, 1.0, skyLight)`、シーンへの `open`) — 鏡は日陰で暗くなりますが、決して*シーンを変え*はしません。
+
 **調整。** 3 つの空の定数はリファレンスパックのもので、ゲームのものではありません — [空・太陽・月のレシピ](sky.md)の自分の空に合わせるか、意図的にずらしてください (暖色の空の下の冷たい水は「深い」と読めます)。`pow(direction.y, 0.6)` は地平線帯を広げます。0.45–0.8。
 
 ## W7. 太陽と月のグリント
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**リファレンスの順序で見る、不透明度スタックの全容。** 上のリストは水深コアだけを示しています。出荷版の `bloxdLiquidSurface` は、1 つの場所で 5 つの項を — 機能ごとに 1 つずつ — 積み上げます: 水深ボディ (`SHALLOW_ALPHA`→`DEEP_ALPHA`、厚さで) → 均一なグレージングミックス → `SPARKLES` 時、固定テクセルは不透明度を**加算** (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — 光るテクセルは、下に貼られたデカルではなく、表面*の上*に乗った光として読まれる。W8) → `BLOXD_SCENE_DEPTH` 時、岸の泡は**max** (`max(alpha, foam · FOAM_OPACITY)` — 泡は決して透けない。W11) → その後でようやく strict の下限とクランプ。足してから max、ネストした mix は使わない — 各機能はちょうど 1 項だけ寄与し、他に触れずに切り替えられます。
 
 **制約。** `bloxdOpaqueBehind()` は surface/light フックからのみ、かつ `BLOXD_SCENE_DEPTH` が定義されている場所でのみ呼べます — 常に liquid バリアントで、terrain では決してありません。他に深度バッファはありません: これで地形同士のソフトシャドウも、被写界深度も作れません。
 
@@ -1149,7 +1157,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | `RING_STRENGTH` | 0.35 | 0–1 | 波紋の振幅 |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | 映し込む空の混合割合 |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | グリントのローブ |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | まばらに光るテクセル / その幅 |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | まばらに光るテクセル / その幅 / それが加える不透明度 |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | W10 参照 | — | 吸収の色と速さ |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 不透明度、深さと浅い角度 |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 のレイヤー |

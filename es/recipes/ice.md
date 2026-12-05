@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Ajuste.** `packIceGlintShare` 0.2–0.5 con `packIceGlintOn` 0.1–0.25: más texels encendidos más tiempo, o menos y más brillantes — lo segundo se lee más frío. La dispersión de ciclo `360 + random·360` da periodos de 5–10 s; ensánchala para un hielo más perezoso. El desplazamiento `1048576` es arbitrario pero debe ser *grande* — los desplazamientos pequeños se correlacionan con el hash base.
+**Ajuste.** `packIceGlintShare` 0.2–0.5 con `packIceGlintOn` 0.1–0.25: más texels encendidos más tiempo, o menos y más brillantes — lo segundo se lee más frío. La dispersión de ciclo `360 + random·360` da periodos de 5–10 s; ensánchala para un hielo más perezoso. El desplazamiento `1048576` puede ser cualquier entero distinto — véase [celdas con sal](math.md); la celda lejana es solo por garantía.
 
 **Fallos y soluciones.**
 - **Los destellos se arrastran con la cámara** — hasheaste texels de render sin `bloxdRenderOffset()·8`.

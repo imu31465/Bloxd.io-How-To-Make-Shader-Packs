@@ -26,6 +26,16 @@
 
 Every other field is ignored by the loader.
 
+## The smallest manifest that loads
+
+`apiVersion` plus `name` is all validation requires — the optional fields are optional in practice, not just in schema. The reference "Ultra" pack ships a manifest of exactly three fields and 64 bytes:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+No `description` (the settings UI simply shows nothing extra), and no `keepCircleShadows` — so in games that cast entity sun shadows, the pack's use of `bloxdShadow()` makes the engine drop the circular blob shadows under players and mobs, which is the look that pack wants anyway ([Shadows](../guides/shadows.md)). Every field you omit is a behaviour you accept the default for; the minimal manifest is a statement, not a shortcut.
+
 ## What happens on version mismatch
 
 The loader compares `manifest.apiVersion !== 5` strictly and **fails at the instant of load**. Messages, verbatim from the live i18n dictionary:

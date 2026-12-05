@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **何时该用 `bloxdSky()`。** 真函数跟随游戏实际的天空 (包括别的包对它的重绘)；上面的私有天空更便宜、更稳定，还能让水的情绪与天空不一致。两者都是*颜色*反射——谁都镜不出地形、玩家或云；没有场景色可采样。跟我们一起念: **没有 SSR**。
 
+**两个白昼信号, 两种职责。** 注意上面的天空 —— 以及下游所有镜像世界的效果 (闪烁色、波峰透光、白帽与泡沫的颜色) —— 跑在 `dayBySun(sun)` 即**太阳高度**上, 而光照管线 ([光照配方 L1](lighting.md)) 跑在 `daylight(light)` 即**天空颜色的亮度**上。参考包对此明说 ("Sky, glints, glow and foam here go by the sun, not daylight()")。规则是:
+
+- **`daylight()`** 回答"这个片元的世界有多亮" —— 它读 `skyLightColour`, 所以在阴影里变暗、跟随自定义天空、在没有太阳的世界也能用。一切*照亮*的东西 —— 分级、方块光、溢光 —— 都要它。
+- **`dayBySun()`** 回答"太阳在天空的哪里" —— 它对每个片元都一样, 因为反射描绘的是*镜子看到的场景*, 不是片元自己的光。半个在阴影里的池塘不该映出两个不同的天空; 它的天空、闪烁和泡沫色都跟着唯一的太阳走。
+- 两者只在**可见性**上相遇: 片元的 `skyLight` 仍然决定效果是否显示 (映照天空上的 `mix(0.2, 1.0, skyLight)`、光泽上的 `open`) —— 镜子在阴影里变暗, 但从不*改变场景*。
+
 **调整。** 三个天空常量是参考包的，不是游戏的——把它们对齐你的天空配方 ([天空、太阳与月亮配方](sky.md))，或者刻意错开 (暖色天空下更冷的水读作「深」)。`pow(direction.y, 0.6)` 加宽地平线带；0.45–0.8。
 
 ## W7. 太阳与月亮闪光
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**完整的不透明度堆栈，按参考包的顺序。** 上面的清单只展示了水深核心；实际发布的 `bloxdLiquidSurface` 在同一处组合五项——每个特性一项：水深主体 (`SHALLOW_ALPHA`→`DEEP_ALPHA`，随厚度) → 均匀掠射混合 → 开启 `SPARKLES` 时固定纹素**加**不透明度 (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA`——闪光的纹素读起来是*浮在*水面上的光，而不是贴在下面的贴花，W8) → 开启 `BLOXD_SCENE_DEPTH` 时岸沫取 **max** (`max(alpha, foam · FOAM_OPACITY)`——泡沫绝不透光，W11) → 之后才是 strict 下限和截断。先加后 max，从不用嵌套 mix：每个特性恰好贡献一项，关掉它不必动别人。
 
 **约束。** `bloxdOpaqueBehind()` 只能在 surface/light 钩子里、且只在定义了 `BLOXD_SCENE_DEPTH` 之处调用——恒为液体变体，绝不是地形。此外没有别的深度缓冲: 做不了地形对地形的软阴影，也没有景深。
 
@@ -1149,7 +1157,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | `RING_STRENGTH` | 0.35 | 0–1 | 圆环振幅 |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | 镜像天空的混入份额 |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | 闪光波瓣 |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | 稀疏的闪光纹素 / 其宽度 |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | 稀疏的闪光纹素 / 其宽度 / 它们增加的不透明度 |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | 见 W10 | — | 吸收颜色与速率 |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 不透明度、深度与掠射 |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 的各层 |

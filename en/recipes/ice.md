@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Tuning.** `packIceGlintShare` 0.2–0.5 with `packIceGlintOn` 0.1–0.25: more texels on longer, or fewer and brighter — the second reads colder. The cycle spread `360 + random·360` gives 5–10 s periods; widen for lazier ice. The `1048576` offset is arbitrary but must be *large* — small offsets correlate with the base hash.
+**Tuning.** `packIceGlintShare` 0.2–0.5 with `packIceGlintOn` 0.1–0.25: more texels on longer, or fewer and brighter — the second reads colder. The cycle spread `360 + random·360` gives 5–10 s periods; widen for lazier ice. The `1048576` offset can be any distinct integer — see [salted cells](math.md) — the far cell is just belt-and-braces.
 
 **Failures and fixes.**
 - **Glints crawl with the camera** — you hashed render texels without `bloxdRenderOffset()·8`.

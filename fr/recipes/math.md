@@ -63,7 +63,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-Besoin d'une **quatrième** valeur indépendante depuis la même cellule ? Hashez une cellule lointaine : `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. Le décalage est arbitraire mais doit être grand — les petits décalages corrèlent avec le hash de base.
+La dernière ligne est l'idiome de bits qui transforme un hash en nombre : `v >> vec3u(8)` garde les 24 bits de poids fort de chaque canal (assez de dispersion, déjà avalanchés), et `/ 16777216.0` — c'est-à-dire ÷2²⁴ — les ramène sur 0–1.
+
+### Un hash, plein de flux : des cellules salées
+
+Les trois aléas d'un appel à `hashCell` sont indépendants *entre eux*, mais deux effets qui hashent **la même cellule** recevraient *les mêmes* trois valeurs — le texel qui scintille mousserait toujours au même instant. La solution est l'idiome de sel du pack de référence : donnez à chaque effet son propre décalage fixe et hashez la cellule salée. **Une fonction de hash, autant de flux aléatoires indépendants que nécessaire :**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // scintillements du texel d'eau
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // grain de l'écume de rive
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // une 4e valeur pour la glace
+```
+
+N'importe quel **décalage entier distinct** donne un flux décorrélé : PCG3D est un hash par permutation, donc des entrées entières différentes s'avalanchent indépendamment — la référence sale avec des petits décalages (5, 0, 37) et (0, 77, 0) aussi librement qu'avec un lointain. Un décalage lointain comme (0, 1048576, 0) ("un texel bien plus haut") est une ceinture de sécurité : il ne peut jamais entrer en collision avec une vraie cellule voisine qu'un autre effet hasherait, et il se lit comme délibéré dans le source. Ce qu'il ne faut *pas* faire, c'est réutiliser un sel pour deux effets — c'est précisément la collision que l'idiome existe pour empêcher.
 
 ### Bruit de valeurs et son gradient analytique
 
@@ -108,6 +120,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 Le `bloxdValueNoise2dSlope` du moteur donne la même forme `(value, slope)` depuis la texture de bruit — préférez-le quand sa période 256 et sa quantification vous conviennent ; écrivez le vôtre (comme ci-dessus) quand plusieurs effets doivent partager un hash, ou quand vous voulez une échelle arbitraire. Le **warping de domaine** — déplacer le point d'échantillonnage par la pente d'un autre bruit avant d'évaluer — change des bandes droites en bandes errantes ; exemples travaillés dans [Recettes d'eau W2](water.md).
+
+## select() : l'opérateur ternaire que WGSL n'a pas
+
+WGSL n'a **pas d'opérateur `?:`**. Chaque « cette valeur dépend d'une condition » est un `select()`, et l'ordre de ses arguments est le bug classique — **la valeur fausse vient en premier** :
+
+```wgsl
+select(falseValue, trueValue, condition)   // = condition ? trueValue : falseValue
+```
+
+```wgsl
+// La direction du soleil, ou celle de la lune la nuit (exactement opposée) — sans branche.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+La forme scalaire remplace un ternaire. La **forme vectorielle est une sélection par composante**, et c'est là qu'elle se distingue :
+
+```wgsl
+// Chaque axe avance avec son propre signe — une ligne pour quatre combinaisons de branches.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, indépendamment de texelStep.y
+```
+
+C'est le pas d'une marche texel par texel ([Recettes de nuages C7](clouds.md)) : franchir la prochaine arête en x ou en z, chaque axe décidant pour lui-même. En GLSL vous écririez deux ternaires ou une chaîne de ifs ; `select` fait tout le vecteur en une expression. D'autres formes tirées du pack de référence :
+
+```wgsl
+select(through, depth, top)        // face du dessus ? chute vers le fond : le long du rayon
+select(0.0, fade, share < 1.0)     // couverture nuageuse : 0 sauf nuage réelle
+select(byDay, byNight, moonward)   // couleur d'éclat du soleil, ou de la lune
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // mélange de la clause d'honnêteté
+```
+
+**Pourquoi être sans branche compte**, ce n'est pas la vitesse (les branches courtes s'aplatissent de toute façon) : `select` *se lit comme une valeur*. Une couleur bâtie de `select`s imbriqués est une expression par quantité — pas de `var` mué le long d'une chaîne de ifs, pas de chute, rien qui se désynchronise — c'est ainsi que le pack de référence garde tout un pipeline de shading lisible. Les conditions se composent normalement (`select(a, b, c1 && c2)`).
+
+**Caractères fins.** La condition doit être `bool` (ou `vecN<bool>` de la longueur des opérandes — pas de vérité numérique implicite) ; les deux valeurs doivent avoir le même type ; et il n'y a pas de forme multi-voies — un choix parmi N valeurs est une chaîne de `select` à deux voies, ou un tableau indexé par un `i32`.
+
+## Où la mathématique arrondit : f32(), i32() et la forme des expressions
+
+Deux faits du WGSL en virgule flottante décident où un calcul arrondit, et le pack de référence les commente tous deux à dessein ("only set how the maths rounds" — deux fois).
+
+**1. Les expressions const arrondissent une fois, à la fin.** L'arithmétique entre littéraux dans un initialiseur `const` s'évalue dans l'AbstractFloat de WGSL — des réels idéaux — et le résultat est arrondi à f32 une seule fois, là où la valeur se matérialise. La même arithmétique sur des **valeurs d'exécution** arrondit **à chaque opération**. Donc `const X = 0.1 * 0.7;` (les réels idéaux multipliés exactement, arrondi unique) et `let x = a * 0.7;` avec `a` portant les bits de `f32(0.1)` (deux opérandes déjà arrondis, la multiplication arrondit encore) peuvent différer d'un dernier bit. Un `f32(...)` explicite plante la frontière — la valeur devient un float 32 bits *au cast*, et tout autour est une arithmétique f32 sans ambiguïté. La référence enrobe ses réglages de casts là où ils entrent dans des expressions, et commente l'intention deux fois — "ne décide que de la façon dont la math arrondit" :
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. L'arithmétique f32 n'est pas associative.** Deux expressions algébriquement égales arrondissent différemment : la référence calcule le vecteur sortant d'une ride comme `away = world - source` avec `source = world + lean * 9.0` — *pas* l'équivalent `-lean * 9.0` — et note que ce choix ne concerne que l'arrondi. Par le chemin long, chaque soustraction se fait entre des valeurs déjà arrondies comme le reste de la fonction.
+
+**Règles pratiques.**
+
+- Fixez l'arrondi (`f32(K)` tôt) quand une valeur alimente une **décision** — un seuil de `step`/`smoothstep`, une entrée de hash, une comparaison exacte. Là, une différence d'ULP peut faire basculer un texel ; en math de couleur, elle ne se voit jamais.
+- `i32(x)` **tronque vers zéro** — juste pour « combien de texels entiers » (`i32(ahead)`), faux quand les négatifs doivent descendre (`floor` d'abord).
+- Les opérandes entiers doivent s'accorder : la référence écrit `bloxdRenderOffset() * i32(BLOCK_TEXELS)` — `vec3i × i32`, pas `vec3i × f32`.
 
 ## Des cycles à enroulement sûr sur le minuteur horaire
 

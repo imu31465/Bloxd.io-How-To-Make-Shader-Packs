@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **When to prefer `bloxdSky()`.** The real function follows the game's actual sky (including another pack's repaint of it); the private sky above is cheaper, stable, and lets the water's mood differ from the sky's. Both are *colour* reflections — neither can mirror terrain, players or clouds; there is no scene colour to sample. Say it with us: **no SSR**.
 
+**Two day signals, two jobs.** Notice the sky above — and every mirror-world effect downstream (glint colour, crest glow, whitecap and foam colour) — runs on `dayBySun(sun)`, the **sun's height**, while the lighting pipeline ([Lighting recipes L1](lighting.md)) runs on `daylight(light)`, the **sky colour's luminance**. The reference is explicit about this ("Sky, glints, glow and foam here go by the sun, not daylight()"). The rule:
+
+- **`daylight()`** answers "how bright is this fragment's world" — it reads `skyLightColour`, so it dims in shade, tracks custom skies, and works in worlds with no sun at all. Everything that *lights* — the grade, block light, spill — wants that.
+- **`dayBySun()`** answers "where is the sun in the sky" — it is the same for every fragment, because a reflection describes the *scene the mirror sees*, not the fragment's own light. A pond half in shadow must not mirror two different skies; its sky, glints and foam tint all follow the one sun.
+- The two meet only at **visibility**: the fragment's `skyLight` still gates whether the effect shows at all (`mix(0.2, 1.0, skyLight)` on the mirrored sky, `open` on the sheen) — the mirror dims in shade, it just never *changes scene*.
+
 **Tuning.** The three sky constants are the reference pack's, not the game's — match them to your sky recipes ([Sky, sun and moon recipes](sky.md)) or deliberately offset them (colder water under a warm sky reads as "deep"). The `pow(direction.y, 0.6)` widens the horizon band; 0.45–0.8.
 
 ## W7. Sun and moon glints
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**The full opacity stack, in the reference's order.** The listing above shows the depth core; the shipped `bloxdLiquidSurface` composes five terms, one per feature, in one place: the depth body (`SHALLOW_ALPHA`→`DEEP_ALPHA` by thickness) → the even grazing mix → with `SPARKLES` the fixed texels **add** opacity (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — glinting texels read as light sitting *on* the surface, not a decal under it, W8) → with `BLOXD_SCENE_DEPTH` shore foam **maxes** it (`max(alpha, foam · FOAM_OPACITY)` — foam is never see-through, W11) → and only then the strict floor and the clamp. Add-then-max, never nested mixes: each feature contributes exactly one term and can be switched off without touching the others.
 
 **Constraints.** `bloxdOpaqueBehind()` is callable from surface/light hooks only, and only where `BLOXD_SCENE_DEPTH` is defined — always the liquid variants, never terrain. There is no other depth buffer: no terrain-on-terrain soft shadows from it, no depth of field.
 
@@ -1149,7 +1157,7 @@ The reference pack's water constants — every value is that pack's *choice*, li
 | `RING_STRENGTH` | 0.35 | 0–1 | ring amplitude |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | share of the mirrored sky mixed in |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | glint lobes |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | sparse glinting texels / their width |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | sparse glinting texels / their width / the opacity they add |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | see W10 | — | absorption colours and rate |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacity, depth and grazing |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | the W9 layers |

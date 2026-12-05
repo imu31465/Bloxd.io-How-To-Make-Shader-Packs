@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **Quando preferir `bloxdSky()`.** A função real segue o céu de fato vigente do jogo (incluindo a repintura dele por outro pacote); o céu privado acima é mais barato, estável, e deixa o humor da água divergir do humor do céu. Ambos são reflexos de *cor* — nenhum dos dois consegue espelhar terreno, jogadores ou nuvens; não há cor de cena para amostrar. Digam com a gente: **SSR não existe**.
 
+**Dois sinais de dia, dois papéis.** Note que o céu acima — e todo efeito do mundo-espelho a jusante (cor do brilho, viço das cristas, cor das whitecaps e da espuma) — roda em `dayBySun(sun)`, a **altura do sol**, enquanto o pipeline de iluminação ([Receitas de iluminação L1](lighting.md)) roda em `daylight(light)`, a **luminância da cor do céu**. A referência é explícita ("Sky, glints, glow and foam here go by the sun, not daylight()"). A regra:
+
+- **`daylight()`** responde "quão claro é o mundo deste fragmento" — lê `skyLightColour`, então escurece na sombra, acompanha céus customizados e funciona até em mundos sem sol. Tudo que *ilumina* — a gradação, a luz de bloco, o spill — quer isso.
+- **`dayBySun()`** responde "onde está o sol no céu" — é igual para todo fragmento, porque um reflexo descreve a *cena que o espelho vê*, não a luz do próprio fragmento. Um lago meio na sombra não deve espelhar dois céus diferentes; seu céu, seus brilhos e a cor da espuma seguem o único sol.
+- Os dois só se encontram na **visibilidade**: o `skyLight` do fragmento continua decidindo se o efeito aparece (`mix(0.2, 1.0, skyLight)` no céu espelhado, `open` no viço) — o espelho escurece na sombra, mas nunca *troca de cena*.
+
 **Ajuste.** As três constantes de céu são do pacote de referência, não do jogo — case-as com as suas receitas de céu ([Receitas de céu, sol e lua](sky.md)) ou desloque-as deliberadamente (água mais fria sob um céu quente lê-se como "profunda"). O `pow(direction.y, 0.6)` alarga a faixa do horizonte; 0.45–0.8.
 
 ## W7. Realces de sol e lua
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**A pilha de opacidade completa, na ordem da referência.** A listagem acima mostra o núcleo de profundidade; o `bloxdLiquidSurface` distribuído compõe cinco termos, um por recurso, num lugar só: o corpo de profundidade (`SHALLOW_ALPHA`→`DEEP_ALPHA` pela espessura) → a mistura uniforme de rasante → com `SPARKLES` os texels fixos **somam** opacidade (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — texels que cintilam leem como luz *sobre* a superfície, não como um adesivo por baixo, W8) → com `BLOXD_SCENE_DEPTH` a espuma da margem a **maximiza** (`max(alpha, foam · FOAM_OPACITY)` — espuma nunca é translúcida, W11) → e só então o piso estrito e o clamp. Somar e depois maximizar, nunca misturas aninhadas: cada recurso contribui exatamente um termo e pode ser desligado sem tocar nos outros.
 
 **Restrições.** `bloxdOpaqueBehind()` é chamável apenas de hooks de surface/light, e apenas onde `BLOXD_SCENE_DEPTH` está definido — sempre as variantes de líquido, nunca terreno. Não há outro buffer de profundidade: sem sombras suaves de terreno-sobre-terreno a partir dele, sem profundidade de campo.
 
@@ -1149,7 +1157,7 @@ As constantes de água do pacote de referência — todo valor é uma *escolha* 
 | `RING_STRENGTH` | 0.35 | 0–1 | amplitude dos anéis |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | fração do céu espelhado misturada |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | lobos do realce |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | texels esparsos em realce / a largura deles |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | texels esparsos em realce / a largura deles / a opacidade que somam |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | veja W10 | — | cores de absorção e taxa |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacidade, profundidade e ângulo rasante |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | as camadas de W9 |

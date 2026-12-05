@@ -6,7 +6,7 @@
 
 - **Format**: eine einzelne `.zip` oder ein Ordner (Ordner-Laden geht nur in Desktop-Browsern)
 - **Inhalt**: eine `pack.json` (auf der obersten Ebene des Pakets; case-insensitive) + 1–256 `.wgsl`-Dateien
-- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; relevant ist das nur für Code, der von der Initialisierungsreihenfolge von `var` abhängt). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
+- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; der einzige reihenfolgeempfindliche Code ist die Initialisierung von `var`s auf Modulebene — nie `#define`/`#ifdef`, denn Präprozessor-Flags werden aus dem ganzen Pack eingesammelt, bevor irgendein Konditional ausgewertet wird, siehe [Präprozessor](../api/preprocessor.md)). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
 
 ## Größen- und Formatlimits
 

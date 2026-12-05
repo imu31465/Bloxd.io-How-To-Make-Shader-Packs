@@ -4,6 +4,31 @@
 
 A compilação condicional suporta apenas `#define NAME` (sem valor) / `#ifdef` / `#ifndef` / `#else` / `#endif`. O `#` vai no início da linha (dentro de funções tudo bem). A correspondência de nomes de flags não distingue maiúsculas de minúsculas; um nome errado em `#ifdef` faz a mensagem de erro listar o conjunto oficial.
 
+## Flags definidos pelo pack
+
+`#define NAME` declara um flag **seu**; teste-o com `#ifdef` / `#ifndef` em qualquer lugar do pack — inclusive de *outro arquivo*:
+
+```wgsl
+// light.wgsl — testa SHADOWS, que o pack.wgsl define
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**Os flags são definidos para o pack inteiro.** O pré-processador junta cada `#define` de cada arquivo *antes* de avaliar qualquer `#ifdef`, então a ordem dos arquivos nunca importa para flags. O pack de referência define seus seis interruptores no `pack.wgsl`, e o `light.wgsl` — que na concatenação por caminho do loader se ordena *antes* do `pack.wgsl` — testa `#ifdef SHADOWS` sem problema algum ([Estrutura do pack](../getting-started/pack-structure.md)). Um interruptor fica onde for mais legível; não precisa preceder seus usos.
+
+Um `#ifdef` sobre um flag que seu pack nunca define simplesmente avalia **false** — é exatamente assim que um interruptor de recurso desliga um recurso (comente a linha `#define` e cada bloco protegido desaparece). A exceção são os nomes reservados: o prefixo `bloxd` é só do motor, então testar um nome escrito com `bloxd` que não seja um dos três macros oficiais falha na validação, e a mensagem lista o conjunto oficial.
+
+As regras, nas palavras do validador:
+
+- **Sem valores.** *"#define takes only a flag name; values use const."* Um flag é ligado/desligado; o número fica num `const`.
+- **Nomes do motor são proibidos.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **Nada de defines dentro de condicionais.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* Um flag não pode ser condicional, e não existe `#undef` nem `#elif`.
+- **Só existem as cinco diretivas.** Qualquer outra linha com `#`: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **Um `#else` por bloco.** Um segundo: *"This #ifdef or #ifndef already has an #else."* Um `#else`/`#endif` órfão: *"… has no #ifdef or #ifndef to belong to."*
+
+> O pack de referência transforma cada um dos seus seis recursos em um flag (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) para que código, constantes e custo desapareçam juntos ao comentar uma única linha ([Arquitetura do pack](../guides/architecture.md)).
+
 ## Macros definidas (3)
 
 | Macro | Definida em | Uso típico |

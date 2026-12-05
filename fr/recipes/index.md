@@ -17,7 +17,7 @@ Exemples de code orientés vers un objectif. Le versant « comment ça marche »
 | [Recettes de nuages](clouds.md) | la texture de nuages, cumulus/cirrus, ombrage, dérive, ombres au sol |
 | [Recettes de ciel, soleil et lune](sky.md) | cacher-puis-repeindre les corps natifs, formes, halo, étoiles, couchants |
 | [Recettes de sommets (allow seul)](vertices.md) | balancement de l'herbe, vagues, terrain pulsant |
-| [Boîte à outils mathématiques](math.md) | hashs, bruit et son gradient analytique, cycles à enroulement sûr, écrêtage doux, luma |
+| [Boîte à outils mathématiques](math.md) | hashs, bruit et son gradient analytique, cycles à enroulement sûr, écrêtage doux, luma, select(), arrondi |
 | [Recettes de réalisme](realism.md) | chaud×froid, specular, ACES, ombres projetées |
 | [Shaders de modèle](model-shaders.md) | v5 — objets tenus, skins, balancement des plantes |
 | [Effets d'enchantement](enchant-effects.md) | v5 — retirer, booster, recolorer le scintillement |

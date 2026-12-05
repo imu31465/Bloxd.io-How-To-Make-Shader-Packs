@@ -17,7 +17,7 @@ Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [L
 | [Wolkenrezepte](clouds.md) | die Wolkentextur, Cumulus/Cirrus, Schattierung, Drift, Bodenschatten |
 | [Rezepte für Himmel, Sonne und Mond](sky.md) | die nativen Himmelskörper verstecken und neu malen, Formen, Glow, Sterne, Sonnenuntergänge |
 | [Vertexrezepte (nur allow)](vertices.md) | Gras-Wiegen, Wellen, pulsierendes Terrain |
-| [Mathematik-Werkzeugkasten](math.md) | Hashes, Noise mit analytischem Gradienten, wrap-sichere Zyklen, Soft Clip, Luma |
+| [Mathematik-Werkzeugkasten](math.md) | Hashes, Noise mit analytischem Gradienten, wrap-sichere Zyklen, Soft Clip, Luma, select(), Rundung |
 | [Realismusrezepte](realism.md) | warm×kalt, Specular, ACES, projizierte Schatten |
 | [Modell-Shader](model-shaders.md) | v5 — gehaltene Items, Skins, Pflanzen-Wiegen |
 | [Enchant-Effekte](enchant-effects.md) | v5 — Glint entfernen, verstärken, umfärben |

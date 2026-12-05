@@ -6,7 +6,7 @@ Como um pacote de shaders *grande* se mantém coeso: interruptores de recurso, d
 
 ## Um pacote, um arquivo, muitas fontes
 
-O loader lê um **único `pack.wgsl`** (além do `pack.json`). Esse é o formato do pacote; nada nele carrega um segundo arquivo WGSL. Um pacote grande se *escreve* em partes — a referência mantém `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` e `common.wgsl` ao lado do `pack.wgsl` — e os concatena (no caso da referência: `pack.wgsl` primeiro, para que os seus interruptores e constantes fiquem definidos, depois os módulos, e nada mais — os hooks vivem no `pack.wgsl`) no único arquivo que ele distribui. Declarações de escopo de módulo em WGSL são independentes de ordem, então só o **pré-processador** se importa com ela: cada `#define` deve preceder textualmente o `#ifdef` que o testa.
+O loader lê **todos os arquivos `.wgsl` do zip** (além do `pack.json`) e os concatena em um único módulo, na **ordem dos caminhos** — não existe `#include` nem arquivo de entrada especial. `pack.wgsl` é só a *convenção* para a entrada (o pack padrão do próprio motor usa esse nome); o loader não dá tratamento especial a ele, e no zip do próprio pacote de referência a ordem de caminho o coloca em sexto, entre `light.wgsl` e `water.wgsl`. Nada quebra, por dois motivos: declarações de escopo de módulo em WGSL são independentes de ordem, e **os flags do pré-processador são globais ao pack** — cada `#define` é recolhido de cada arquivo antes de qualquer `#ifdef` ser avaliado, de modo que `light.wgsl` pode testar um `#ifdef SHADOWS` definido no `pack.wgsl` mesmo se ordenando antes ([Pré-processador](../api/preprocessor.md)). A única ordem que importa é a inicialização dos `var` de escopo de módulo ([Estrutura do pack](../getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        interruptores de recurso (#define), constantes de ajuste, os hooks
@@ -22,6 +22,21 @@ clouds.wgsl      a geração das nuvens + a marcha do céu
 **Divisão de responsabilidades.** A matemática vive em `common`; um *material* por arquivo; o pipeline de iluminação — que todo material chama — em `light`; a atmosfera independente de geometria em `clouds`; e os hooks, o único código sobre o qual o motor tem opiniões, em `pack`. Se uma função é usada por dois materiais, ela desce um nível. O ganho é a legibilidade dos diffs e o reaproveitamento: os realces do gelo e os da água compartilham `hashCell` e `hourCycle` sem que nenhum dos dois materiais saiba que o outro existe.
 
 Mantenha a sua etapa de build trivial e visível (um `cat` num script, ou a função de exportação do seu editor); um pacote que não possa ser remontado a partir da fonte num único comando vai divergir da fonte dele dentro de uma semana.
+
+## Quais hooks a referência sobrescreve
+
+Um pack pode definir dez hooks de render mais o bake de nuvens; a referência implementa exatamente seis — e cada ausência também é uma decisão:
+
+| Hook | Mora em | Por quê
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | o despachante: gelo versus caminho sólido
+| `bloxdModelLight` | `pack.wgsl` | uma linha — `return solidLight(surface, light);` — modelos compartilham o grade sólido do terreno, então mobs, itens e jogadores nunca parecem colados no mundo
+| `bloxdLiquidSurface` | `pack.wgsl` | normais das ondas, cor de profundidade, a pilha de opacidade
+| `bloxdLiquidLight` | `pack.wgsl` | céu espelhado, brilhos, espuma, gradação, névoa
+| `bloxdSkyLight` | `pack.wgsl` | a camada de nuvens, atrás de `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | o bake de nuvens, com seus auxiliares
+
+Os cinco que ficam nos padrões do motor: os três **hooks de vértice** (o pack move as ondas para as normais, não para a geometria — a regra mais estrita satisfecha por não jogar), **`bloxdTerrainSurface`** (sem distorção por texel do terreno) e **`bloxdModelSurface`** (modelos mantêm o tratamento de superfície próprio do motor). Cada hook que você escreve é uma variante que precisa testar; um hook de que você não precisa é um hook que você não escreve.
 
 ## Interruptores de recurso: os seus próprios `#define`
 

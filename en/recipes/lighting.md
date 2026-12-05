@@ -142,7 +142,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-For effects that want the *sun's* height (golden-hour colouring), test the direction — but keep the two notions separate: worlds without a sun still have day and night ([The sun and the moon](../internals/sun-and-moon.md)).
+For effects that want the *sun's* height (golden-hour colouring), test the direction — but keep the two notions separate: worlds without a sun still have day and night ([The sun and the moon](../internals/sun-and-moon.md)). The full decision rule — which effects take which signal, and why mirror-world effects deliberately ignore this one — is in [Water recipes W6](water.md).
 
 ### L2. Real shadows that keep the game's face shading
 
