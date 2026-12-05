@@ -75,10 +75,10 @@ for (const stash of stashes) {
 function copyDir(src, dst) {
   fs.mkdirSync(dst, { recursive: true })
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (entry.isDirectory()) copyDir(path.join(src, entry), path.join(dst, entry.name))
+    if (entry.isDirectory()) copyDir(path.join(src, entry.name), path.join(dst, entry.name))
     else {
       const target = path.join(dst, entry.name)
-      if (!fs.existsSync(target)) fs.copyFileSync(path.join(src, entry), target)
+      if (!fs.existsSync(target)) fs.copyFileSync(path.join(src, entry.name), target)
     }
   }
 }
