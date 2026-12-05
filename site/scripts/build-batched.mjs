@@ -47,7 +47,7 @@ if (fs.existsSync(patchMarker)) {
   fs.writeFileSync(patchFile, patchText)
   try {
     execSync('git apply --check patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
-    execSync('git apply patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
+    execSync('git apply patches/audit-all.patch', { cwd: repoRoot, stdio:inherit' })
     console.log('audit patch applied')
   } catch {
     try {
@@ -64,6 +64,21 @@ if (fs.existsSync(patchMarker)) {
   // リポジトリ整合性のために常に最新に保つ。
   execSync('node site/scripts/build-full-doc.mjs', { cwd: repoRoot, stdio: 'inherit' })
   fs.rmSync(patchDir, { recursive: true, force: true })
+}
+
+// ---- 監査パッチ 2 (一時的): エントリファイル監査 (pack.json / pack.wgsl) --
+// patches2/content/<lang>.md (マーカー区切りの翻訳済みセクション) と
+// patches2/content/READY (完了マーカー) が揃ったら、アンカーベースの
+// 適用スクリプトで全 10 言語 × 5 ページに挿入し、00-full.md を再生成して
+// patches2/ を消す。READY が無い間はスキップされるため、ファイル逐次
+// push 中もビルドは壊れない。詳細: patches/README.md
+const patchDir2 = path.join(repoRoot, 'patches2')
+if (fs.existsSync(path.join(patchDir2, 'content', 'READY'))) {
+  console.log('audit2 content bundle found — applying')
+  execSync('node site/scripts/apply-audit2.mjs', { cwd: repoRoot, stdio: 'inherit' })
+  // バンドル 2 まで反映したソースから 00-full.md をもう一度再生成。
+  execSync('node site/scripts/build-full-doc.mjs', { cwd: repoRoot, stdio: 'inherit' })
+  fs.rmSync(patchDir2, { recursive: true, force: true })
 }
 
 const all = LOCALES.map(l => l.code)
