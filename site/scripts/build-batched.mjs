@@ -47,7 +47,7 @@ if (fs.existsSync(patchMarker)) {
   fs.writeFileSync(patchFile, patchText)
   try {
     execSync('git apply --check patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
-    execSync('git apply patches/audit-all.patch', { cwd: repoRoot, stdio:inherit' })
+    execSync('git apply patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
     console.log('audit patch applied')
   } catch {
     try {
