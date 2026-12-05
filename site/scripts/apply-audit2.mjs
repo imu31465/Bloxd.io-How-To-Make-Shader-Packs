@@ -128,7 +128,9 @@ for (const L of LANGS) {
   const raw = fs.readFileSync(cf, 'utf8')
   const hm = raw.match(/<!-- audit2-sha256: ([0-9a-f]{64}) -->\n/)
   if (!hm) fail(L, 'sha256 marker')
-  const body = raw.slice(hm[0].length)
+  // 末尾の空白 (改行の欠落・追加の両方) は転写差異として無害なので、
+  // ハッシュ検証の前に取り除く。
+  const body = raw.slice(hm[0].length).replace(/\s+$/, '')
   const gotSha = crypto.createHash('sha256').update(body, 'utf8').digest('hex')
   if (gotSha !== hm[1]) {
     console.error(`audit2: ${L} — content sha256 mismatch (marker ${hm[1]}, file hashes to ${gotSha}) — the file was corrupted in transit; re-push it`)
