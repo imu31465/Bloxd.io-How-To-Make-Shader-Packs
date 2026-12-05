@@ -17,69 +17,10 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import zlib from 'node:zlib'
 import { LOCALES } from '../lib/langs.mjs'
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(siteRoot)
-
-// ---- 監査パッチバンドル (一時的) -----------------------------------------
-// patches/audit-all.patch.gz.b64.chunk-00..14 (base64+gzip 化された unified
-// diff) がリポジトリに存在する場合、ビルド前にソースへ適用する。
-// docs 更新コミット自体は GitHub App の workflows 権限制約で直接 push でき
-// なかったため、公開サイトだけでも最新内容を反映させるための措置。
-// バンドルを正規コミット (regen-full-docs ワークフロー等) で取り込めば
-// chunks は消え、このブロックは自動的に無効化される。詳細: patches/README.md
-const repoRoot = path.resolve(siteRoot, '..')
-const patchDir = path.join(repoRoot, 'patches')
-const patchMarker = path.join(patchDir, 'audit-all.patch.gz.b64.chunk-14')
-if (fs.existsSync(patchMarker)) {
-  console.log('audit patch bundle found — applying')
-  const chunkRe = /^audit-all\.patch\.gz\.b64\.chunk-\d{2}$/
-  const names = fs.readdirSync(patchDir).filter(n => chunkRe.test(n)).sort()
-  if (names.length !== 15) {
-    console.error(`expected 15 chunks, found ${names.length} — aborting`)
-    process.exit(1)
-  }
-  const b64 = names.map(n => fs.readFileSync(path.join(patchDir, n), 'utf8')).join('')
-  const patchText = zlib.gunzipSync(Buffer.from(b64.replace(/\s+/g, ''), 'base64')).toString('utf8')
-  const patchFile = path.join(patchDir, 'audit-all.patch')
-  fs.writeFileSync(patchFile, patchText)
-  try {
-    execSync('git apply --check patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
-    execSync('git apply patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
-    console.log('audit patch applied')
-  } catch {
-    try {
-      execSync('git apply --reverse --check patches/audit-all.patch', { cwd: repoRoot, stdio: 'inherit' })
-      console.log('audit patch already applied — continuing')
-    } catch {
-      console.error('audit patch failed to apply — refusing to build stale content. ' +
-        'Commit or remove the patches/ bundle (see patches/README.md).')
-      process.exit(1)
-    }
-  }
-  // パッチ適用後のソースから 00-full.md (全文一括版) を再生成。
-  // サイトビルド自体には含まれない (sync.mjs の EXCLUDED) が、
-  // リポジトリ整合性のために常に最新に保つ。
-  execSync('node site/scripts/build-full-doc.mjs', { cwd: repoRoot, stdio: 'inherit' })
-  fs.rmSync(patchDir, { recursive: true, force: true })
-}
-
-// ---- 監査パッチ 2 (一時的): エントリファイル監査 (pack.json / pack.wgsl) --
-// patches2/content/<lang>.md (マーカー区切りの翻訳済みセクション) と
-// patches2/content/READY (完了マーカー) が揃ったら、アンカーベースの
-// 適用スクリプトで全 10 言語 × 5 ページに挿入し、00-full.md を再生成して
-// patches2/ を消す。READY が無い間はスキップされるため、ファイル逐次
-// push 中もビルドは壊れない。詳細: patches/README.md
-const patchDir2 = path.join(repoRoot, 'patches2')
-if (fs.existsSync(path.join(patchDir2, 'content', 'READY'))) {
-  console.log('audit2 content bundle found — applying')
-  execSync('node site/scripts/apply-audit2.mjs', { cwd: repoRoot, stdio: 'inherit' })
-  // バンドル 2 まで反映したソースから 00-full.md をもう一度再生成。
-  execSync('node site/scripts/build-full-doc.mjs', { cwd: repoRoot, stdio: 'inherit' })
-  fs.rmSync(patchDir2, { recursive: true, force: true })
-}
 
 const all = LOCALES.map(l => l.code)
 const BATCH_SIZE = Number(process.env.LANG_BATCH_SIZE || 2)

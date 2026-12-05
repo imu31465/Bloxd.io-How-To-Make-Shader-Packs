@@ -6,7 +6,7 @@
 
 ## 一个包、一个文件、多个源文件
 
-加载器读取**单个 `pack.wgsl`** (外加 `pack.json`)。这就是包格式；它没有任何加载第二个 WGSL 文件的机制。大型包*分块编写*——参考包在 `pack.wgsl` 旁边维护着 `waves.wgsl`、`water.wgsl`、`foam.wgsl`、`ice.wgsl`、`light.wgsl`、`clouds.wgsl` 与 `common.wgsl`——再把它们 (参考包的顺序: `pack.wgsl` 最先，好让它的特性开关与常量先被定义；然后是各模块；再往后就没有了——钩子都住在 `pack.wgsl` 里) 拼接成发布用的那一个文件。WGSL 的模块作用域声明与顺序无关，于是唯一在意顺序的只有**预处理器**: 每个 `#define` 都必须在文本上先于检测它的 `#ifdef` 出现。
+加载器读取 zip 里的**每一个 `.wgsl` 文件** (外加 `pack.json`)，并按**路径顺序**把它们拼接成单个模块——不存在 `#include`，也没有特殊的入口文件。`pack.wgsl` 只是入口的*惯例名* (引擎自带的默认包就用这个名字)；加载器对它没有任何特殊处理，而参考包自己的 zip 按路径序把它排在第六位，夹在 `light.wgsl` 和 `water.wgsl` 之间。什么都不会坏，原因有二：WGSL 的模块作用域声明与顺序无关；而且**预处理器标志是包级全局的**——每个 `#define` 都在评估任何 `#ifdef` 之前就从所有文件收集完毕，所以 `light.wgsl` 可以检测定义在 `pack.wgsl` 里的 `#ifdef SHADOWS`，哪怕它排序在前 ([预处理器](../api/preprocessor.md))。唯一重要的是模块作用域 `var` 的初始化顺序 ([包结构](../getting-started/pack-structure.md))。
 
 ```
 pack.wgsl        特性开关 (#define)、调整用常量、各钩子
@@ -22,6 +22,21 @@ clouds.wgsl      云的烘焙 + 天空步进
 **职责的划分。** 数学住在 `common`；每个文件一个*材质*；被所有材质调用的光照管线住在 `light`；与几何无关的大气住在 `clouds`；而钩子——引擎唯一会提意见的代码——住在 `pack`。一个函数若被两个材质用到，就下移一层。回报是 diff 与复用的便利: 冰的闪光与水的闪光共享 `hashCell` 与 `hourCycle`，两种材质却互不知晓对方的存在。
 
 让构建步骤保持平凡而可见 (脚本里的一个 `cat`，或编辑器的导出功能)；一条命令无法从源码重组的包，不出一周就会背离自己的源码。
+
+## 参考包覆盖了哪些钩子
+
+一个包可以定义十个渲染钩子外加云烘焙；参考包只实现了六个——而每一处缺席同样是一个决定：
+
+| 钩子 | 所在文件 | 缘由
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | 分发器：冰还是固体路径
+| `bloxdModelLight` | `pack.wgsl` | 一行——`return solidLight(surface, light);`——模型与地形共享同一套固体色调，生物、物品和玩家永远不会像贴在世界上的贴纸
+| `bloxdLiquidSurface` | `pack.wgsl` | 波浪法线、水深颜色、不透明度堆栈
+| `bloxdLiquidLight` | `pack.wgsl` | 镜像天空、闪光、泡沫、分级、雾
+| `bloxdSkyLight` | `pack.wgsl` | 云层，藏在 `#ifdef CLOUDS` 里
+| `bloxdCloudTexture` | `clouds.wgsl` | 云烘焙及其辅助函数
+
+保持引擎默认的五个：全部三个**顶点钩子** (把波浪放进法线而不是几何体——用“不参赛”满足最严格的规则)、**`bloxdTerrainSurface`** (不做逐纹素的地形扭曲) 和 **`bloxdModelSurface`** (模型保留引擎自己的表面处理)。你写下的每个钩子都是一个必须测试的变体；不需要的钩子就是不写的钩子。
 
 ## 特性开关: 造你自己的 `#define`
 

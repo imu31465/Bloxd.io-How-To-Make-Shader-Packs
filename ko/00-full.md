@@ -168,7 +168,7 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 - **형식**: 단일 `.zip`, 또는 폴더 (폴더 로드는 데스크톱 브라우저만)
 - **내용물**: `pack.json` 하나 (팩 최상위에. 대소문자를 구분하지 않음) + 1–256개 `.wgsl` 파일
-- 여러 `.wgsl` 파일은 하나의 모듈로 이어 붙이므로, 코드를 여러 파일과 하위 디렉터리로 나눠도 된다. 파일 이름에는 제한이 없다. 파일은 **경로의 사전순**으로 연결된다 (모듈 범위 선언은 순서와 무관하며, `var` 초기화 순서에 의존하는 코드에만 영향을 준다). `.wgsl`이 아닌 파일(README 등)은 무시된다.
+- 여러 `.wgsl` 파일은 하나의 모듈로 이어 붙이므로, 코드를 여러 파일과 하위 디렉터리로 나눠도 된다. 파일 이름에는 제한이 없다. 파일은 **경로의 사전순**으로 연결된다 (모듈 범위 선언은 순서와 무관하다. 순서에 민감한 코드는 모듈 스코프 `var` 의 초기화뿐 — `#define`/`#ifdef` 는 절대 아니다. 전처리기 플래그는 어떤 조건식보다도 먼저 팩 전체에서 수거되기 때문이다. [전처리기](api/preprocessor.md) 참조). `.wgsl`이 아닌 파일(README 등)은 무시된다.
 
 ### 크기·형식 제한
 
@@ -216,6 +216,16 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 | `keepCircleShadows` | boolean | 선택 | `true` 로 설정하면 그림자 API 를 쓰는 팩에서도 기존 원형 그림자를 유지한다 ([그림자](guides/shadows.md)) |
 
 그 외의 모든 필드는 로더가 무시한다.
+
+### 로드되는 가장 작은 매니페스트
+
+검증이 요구하는 것은 `apiVersion` 과 `name` 뿐이다 — 선택 필드는 스키마에서만이 아니라 실제로도 선택이다. 레퍼런스 "Ultra" 팩이 배포하는 매니페스트는 정확히 세 필드, 64 바이트다:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+`description` 없음 (설정 UI는 그냥 추가로 보여줄 게 없을 뿐), `keepCircleShadows` 도 없음 — 그래서 엔티티 태양 그림자를 드리우는 게임에서는 팩이 `bloxdShadow()` 를 쓰는 순간 엔진이 플레이어와 몹 발밑의 원형 얼룩 그림자를 덜어낸다. 그것이 이 팩이 의도한 외양 그 자체다 ([그림자](guides/shadows.md)). 생략한 필드 하나하나는 '그 기본 동작을 받아들인다'는 선언이다. 최소 매니페스트는 성명서지 지름길이 아니다.
 
 ### API 버전이 맞지 않는 경우
 
@@ -1831,6 +1841,31 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 조건부 컴파일이 지원하는 것은 `#define NAME` (값 없음) / `#ifdef` / `#ifndef` / `#else` / `#endif` 뿐이다. `#` 은 행 머리에 붙인다 (함수 안도 상관없다). 플래그명 대조는 대소문자를 구별하지 않으며, 틀린 `#ifdef` 이름을 쓰면 오류 메시지가 공식 목록을 보여준다.
 
+### 팩이 정의하는 플래그
+
+`#define NAME` 은 **당신 자신의** 플래그를 선언한다; 팩 어디에서든 — *다른 파일*에서조차 — `#ifdef` / `#ifndef` 로 검사하라:
+
+```wgsl
+// light.wgsl — pack.wgsl 이 정의하는 SHADOWS 를 검사
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**플래그는 팩 전체에 대해 정의된다.** 전처리기는 어떤 `#ifdef` 하나를 평가하기 *전에* 모든 파일의 모든 `#define` 을 수거한다. 따라서 플래그에게는 파일 순서가 결코 문제되지 않는다. 레퍼런스 팩은 여섯 개의 스위치를 `pack.wgsl` 에 정의하고, 로더의 경로순 연결에서 `pack.wgsl` 보다 *앞에* 정렬되는 `light.wgsl` 이 그래도 `#ifdef SHADOWS` 를 아무 문제 없이 검사한다 ([팩 구조](getting-started/pack-structure.md)). 스위치는 가장 잘 읽히는 자리에 두면 된다; 사용처보다 앞설 필요는 없다.
+
+팩이 한 번도 정의하지 않는 플래그에 대한 `#ifdef` 는 그냥 **false** 로 평가된다 — 기능 스위치가 기능을 끄는 방식이 정확히 이것이다 (`#define` 줄을 주석 처리하면 보호된 블록 전체가 사라진다). 예외는 예약된 이름이다: `bloxd` 접두사는 엔진 전용이어서, 공식 매크로 3개 중 하나가 아닌 `bloxd` 표기 이름을 검사하면 검증이 실패하고 메시지가 공식 목록을 나열한다.
+
+규칙을, 검증기 자신의 말로:
+
+- **값은 불가.** *"#define takes only a flag name; values use const."* 플래그는 on/off 다. 숫자는 `const` 가 담는다.
+- **엔진 이름은 금지.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **조건부 안에서의 define 은 불가.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* 플래그는 조건부일 수 없고, `#undef` 도 `#elif` 도 존재하지 않는다.
+- **존재하는 건 다섯 디렉티브뿐.** 그 외의 `#` 행: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **블록당 `#else` 는 하나만.** 두 번째: *"This #ifdef or #ifndef already has an #else."* 남는 `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+
+> 레퍼런스 팩은 여섯 기능 각각을 플래그로 만든다 (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) — 한 줄을 주석 처리하면 코드 · 상수 · 비용이 함께 사라지도록 ([팩 아키텍처](guides/architecture.md)).
+
 ### 정의되는 매크로 (3개)
 
 | 매크로 | 정의되는 곳 | 전형적 용도 |
@@ -3165,7 +3200,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 하나의 팩, 하나의 파일, 여러 소스
 
-로더가 읽는 것은 **단일 `pack.wgsl`** 하나다 (거기에 `pack.json` 이 더해질 뿐). 그것이 팩 포맷이며, 그 안의 무엇도 두 번째 WGSL 파일을 불러오지 않는다. 큰 팩은 *조각들로 저작*한다 — 레퍼런스는 `pack.wgsl` 옆에 `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl`, `common.wgsl` 을 두고 있다 — 그리고 그것들을 배포하는 그 하나의 파일로 이어 붙인다 (레퍼런스의 경우: `pack.wgsl` 이 맨 먼저 와서 기능 스위치와 상수가 정의되고, 이어 모듈들, 그다음은 아무것도 없다 — 훅은 `pack.wgsl` 안에 살기 때문이다). WGSL 모듈 스코프 선언은 순서와 무관하므로, 순서를 신경 쓰는 것은 **전처리기**뿐이다: 모든 `#define` 은 그것을 검사하는 `#ifdef` 보다 텍스트상 앞에 와야 한다.
+로더는 zip 안의 **모든 `.wgsl` 파일** (더해 `pack.json`) 을 읽고, 그것들을 **경로순**으로 하나의 모듈로 이어 붙인다 — `#include` 도, 특별한 진입 파일도 없다. `pack.wgsl` 은 진입점의 *관례*일 뿐이고 (엔진 자신의 기본 팩이 그 이름을 쓴다), 로더는 어떤 특별 대우도 하지 않는다. 레퍼런스 자신의 zip 에서 경로순은 그것을 여섯 번째, `light.wgsl` 과 `water.wgsl` 사이에 놓는다. 그런데도 아무것도 망가지지 않는다. 이유는 둘: WGSL 모듈 스코프 선언은 순서와 무관하다는 것, 그리고 **전처리기 플래그는 팩 전역**이라는 것 — 모든 `#define` 은 어떤 `#ifdef` 가 평가되기 전에 모든 파일로부터 수거되므로, `light.wgsl` 은 정렬이 앞서는데도 `pack.wgsl` 이 정의하는 `#ifdef SHADOWS` 를 검사할 수 있다 ([전처리기](api/preprocessor.md)). 순서가 의미를 갖는 유일한 지점은 모듈 스코프 `var` 의 초기화다 ([팩 구조](getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        기능 스위치 (#define), 튜닝 상수, 훅
@@ -3181,6 +3216,21 @@ clouds.wgsl      구름 굽기 + 하늘 마치
 **책임 분할.** 수학은 `common` 에; 파일당 머티리얼 하나; 모든 머티리얼이 호출하는 조명 파이프라인은 `light` 에; 지오메트리와 무관한 대기는 `clouds` 에; 그리고 엔진이 유일하게 의견을 갖는 코드인 훅은 `pack` 에. 두 머티리얼이 쓰는 함수는 한 단계 아래로 내려간다. 그 보상은 diff 하기 쉬움과 재사용이다: 얼음의 글린트와 물의 글린트는 `hashCell` 과 `hourCycle` 을 공유하되, 어느 머티리얼도 상대가 존재하는 줄 모른다.
 
 빌드 단계는 단순하고 눈에 보이게 유지하라 (스크립트 속의 `cat` 하나, 또는 에디터의 내보내기 함수); 한 번의 명령으로 소스에서 다시 조립되지 않는 팩은 일주일 안에 소스와 어긋난다.
+
+### 레퍼런스가 오버라이드하는 훅
+
+팩이 정의할 수 있는 것은 렌더 훅 10개와 구름 베이크 1개. 레퍼런스가 구현하는 것은 정확히 6개이고, 각각의 부재 역시 하나의 결정이다:
+
+| 훅 | 위치 | 이유
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | 디스패처: 얼음 대 솔리드 경로
+| `bloxdModelLight` | `pack.wgsl` | 사실상 한 줄 — `return solidLight(surface, light);` — 모델은 지형과 같은 솔리드 그레이드를 공유해, 몹·아이템·플레이어가 세계에 붙여 넣은 듯 보이지 않게 한다
+| `bloxdLiquidSurface` | `pack.wgsl` | 물결 노멀, 수심 색, 불투명도 스택
+| `bloxdLiquidLight` | `pack.wgsl` | 거울 하늘, 글린트, 거품, 그레이딩, 안개
+| `bloxdSkyLight` | `pack.wgsl` | 구름 층, `#ifdef CLOUDS` 안쪽
+| `bloxdCloudTexture` | `clouds.wgsl` | 구름 베이크와 그 조력자들
+
+엔진 기본값에 남는 다섯: 세 **버텍스 훅** 모두 (팩은 물결을 지오메트리가 아니라 노멀에 싣는다 — 가장 엄격한 규칙을 '참가하지 않음'으로 충족), **`bloxdTerrainSurface`** (텍셀 단위 지형 왜곡 없음), **`bloxdModelSurface`** (모델은 엔진 자신의 서피스 처리를 유지). 쓴 훅은 모두 테스트해야 할 베리언트고, 필요 없는 훅은 쓰지 않는 훅이다.
 
 ### 기능 스위치: 나만의 `#define`
 
@@ -3876,7 +3926,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [구름 레시피](recipes/clouds.md) | 구름 텍스처, 적운·권운, 음영, 흐름, 지상 그림자 |
 | [하늘·태양·달 레시피](recipes/sky.md) | 네이티브 천체를 숨기고 다시 그리기, 형상, 글로우, 별, 노을 |
 | [정점 레시피 (allow 한정)](recipes/vertices.md) | 풀 흔들림, 파도, 맥동하는 지형 |
-| [수학 도구상자](recipes/math.md) | 해시, 해석적 기울기를 가진 노이즈, 감김 안전 주기, 소프트 클립, 루마 |
+| [수학 도구상자](recipes/math.md) | 해시, 해석적 기울기를 가진 노이즈, 감김 안전 주기, 소프트 클립, 루마, select(), 반올림 |
 | [리얼화 레시피](recipes/realism.md) | 난색×냉색, 스페큘러, ACES, 투영 그림자 |
 | [모델 셰이더](recipes/model-shaders.md) | v5 — 손에 든 아이템, 스킨, 식물 흔들림 |
 | [인챈트 효과](recipes/enchant-effects.md) | v5 — 글린트 제거·증폭·재색 |
@@ -4111,7 +4161,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-*태양의* 높이가 필요한 효과 (골든 아워 채색) 는 방향을 검사하라 — 단 두 개념은 분리해 둘 것: 태양 없는 월드에도 낮과 밤은 있다 ([태양과 달](internals/sun-and-moon.md)).
+*태양의* 높이가 필요한 효과 (골든 아워 채색) 는 방향을 검사하라 — 단 두 개념은 분리해 둘 것: 태양 없는 월드에도 낮과 밤은 있다 ([태양과 달](internals/sun-and-moon.md)). 어떤 효과가 어느 신호를 취하고, 왜 거울세계 효과가 이것을 의도적으로 무시하는지에 관한 완전한 판단 규칙은 [물 레시피 W6](recipes/water.md)에 있다.
 
 #### L2. 게임의 면 셰이딩을 지키는 진짜 그림자
 
@@ -5123,6 +5173,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **`bloxdSky()` 를 선호할 때.** 진짜 함수는 게임의 실제 하늘 (다른 팩이 다시 칠한 것 포함) 을 따라간다; 위의 프라이빗 하늘은 더 싸고 안정적이며 물의 분위기가 하늘과 달라지게 둘 수 있다. 둘 다 *색* 반사다 — 지형, 플레이어, 구름은 어느 쪽도 비출 수 없다; 샘플링할 씬색이 없다. 함께 외치자: **SSR 은 없다**.
 
+**두 개의 낮 신호, 두 개의 역할.** 위의 하늘이 — 그리고 하류의 모든 거울세계 효과 (글린트 색, 파도 꼭대기 글로우, 흰 파도와 거품 색) — **태양의 높이**인 `dayBySun(sun)`으로 도는 반면, 조명 파이프라인 ([조명 레시피 L1](recipes/lighting.md))은 **하늘색의 루마**인 `daylight(light)`로 돌고 있음에 주목하라. 레퍼런스는 이 점을 명시한다 ("Sky, glints, glow and foam here go by the sun, not daylight()"). 규칙은:
+
+- **`daylight()`**는 "이 프래그먼트의 세계가 얼마나 밝은가"에 답한다 — `skyLightColour`를 읽으므로 그늘에서 어두워지고, 커스텀 하늘을 따라가고, 태양 없는 월드에서도 동작한다. *비추는* 모든 것 — 그레이드, 블록 광, 스플 — 이 이것을 원한다.
+- **`dayBySun()`**은 "하늘에서 태양은 어디에 있는가"에 답한다 — 반사는 프래그먼트 자체의 빛이 아니라 *거울이 보는 장면*을 묘사하므로, 모든 프래그먼트에서 같은 값이다. 절반 그늘에 놓인 연못이 서로 다른 하늘 둘을 비춰서는 안 된다. 그 하늘도 글린트도 거품 색도 단 하나의 태양을 따른다.
+- 둘이 만나는 곳은 **가시성**뿐이다: 프래그먼트의 `skyLight`는 효과가 보일지의 게이트로 남는다 (비친 하늘에 `mix(0.2, 1.0, skyLight)`, 광택에 `open`) — 거울은 그늘에서 어두워지지만, 결코 *장면을 바꾸지*는 않는다.
+
 **튜닝.** 하늘 상수 3개는 게임의 것이 아니라 레퍼런스 팩의 것이다 — 당신의 하늘 레시피 ([하늘·태양·달 레시피](recipes/sky.md)) 에 맞추거나 일부러 어긋나게 놓을 것 (따뜻한 하늘 아래의 차가운 물은 「깊다」로 읽힌다). `pow(direction.y, 0.6)` 은 지평선 띠를 넓힌다; 0.45–0.8.
 
 ### W7. 태양과 달 글린트
@@ -5421,6 +5477,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**레퍼런스의 순서로 보는 불투명도 스택 전체.** 위 목록은 수심 코어만 보여준다. 배포되는 `bloxdLiquidSurface` 는 다섯 항을 — 기능마다 하나씩 — 한 곳에서 쌓는다: 수심 바디 (`SHALLOW_ALPHA`→`DEEP_ALPHA`, 두께에 따라) → 균일한 그레이징 믹스 → `SPARKLES` 가 켜지면 고정 텍셀이 불투명도를 **더한다** (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — 빛나는 텍셀은 밑에 붙은 데칼이 아니라 표면 *위에* 얹힌 빛으로 읽힌다. W8) → `BLOXD_SCENE_DEPTH` 가 켜지면 물가 거품이 **max** 를 건다 (`max(alpha, foam · FOAM_OPACITY)` — 거품은 결코 투명하지 않다. W11) → 그다음에야 strict 바닥과 클램프. 더한 다음에 max, 중첩 mix 는 없다 — 각 기능은 정확히 하나의 항만 기여하고, 나머지를 건드리지 않은 채 꺼질 수 있다.
 
 **제약.** `bloxdOpaqueBehind()` 는 surface/light 훅에서만, 그리고 `BLOXD_SCENE_DEPTH` 가 정의된 곳에서만 호출할 수 있다 — 언제나 liquid 베리언트, terrain 은 절대 아니다. 다른 깊이 버퍼는 없다: 이것으로 지형 위 지형 소프트 그림자도, 피사계 심도도 안 된다.
 
@@ -5804,7 +5862,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | `RING_STRENGTH` | 0.35 | 0–1 | 고리 진폭 |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | 섞어 들이는 거울 하늘의 몫 |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | 글린트 로브 |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | 희소한 글린트 텍셀 / 그 폭 |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | 희소한 글린트 텍셀 / 그 폭 / 더해지는 불투명도 |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | W10 참조 | — | 흡수색과 그 속도 |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 불투명도, 깊이와 스치는 각도 |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 의 레이어들 |
@@ -6002,7 +6060,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**튜닝.** `packIceGlintShare` 0.2–0.5 와 `packIceGlintOn` 0.1–0.25: 더 많은 텍셀을 더 오래, 아니면 더 적고 더 밝게 — 후자가 더 차갑게 읽힌다. 주기 폭 `360 + random·360` 은 5–10 초 주기를 준다; 더 느긋한 얼음에는 넓힐 것. `1048576` 오프셋은 임의지만 *커야* 한다 — 작은 오프셋은 기본 해시와 상관된다.
+**튜닝.** `packIceGlintShare` 0.2–0.5 와 `packIceGlintOn` 0.1–0.25: 더 많은 텍셀을 더 오래, 아니면 더 적고 더 밝게 — 후자가 더 차갑게 읽힌다. 주기 폭 `360 + random·360` 은 5–10 초 주기를 준다; 더 느긋한 얼음에는 넓힐 것. `1048576` 오프셋은 서로 다른 정수라면 무엇이든 된다 — 자세한 것은 [솔트 셀](recipes/math.md) 참조. 먼 셀은 만약을 위한 것일 뿐이다.
 
 **증상과 해결.**
 - **글린트가 카메라와 함께 기어간다** — `bloxdRenderOffset()·8` 없이 렌더 텍셀을 해시했다.
@@ -7246,7 +7304,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-같은 셀에서 **네 번째** 독립 값이 필요한가? 먼 곳의 셀을 해시하면 된다: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. 오프셋은 임의지만 커야 한다 — 작은 오프셋은 기본 해시와 상관관계를 만든다.
+마지막 줄이 해시를 숫자로 바꾸는 비트 관용구다: `v >> vec3u(8)`는 각 채널의 상위 24비트를 남기고 (충분한 산포, 이미 avalanche됨), `/ 16777216.0` — 즉 ÷2²⁴ — 이것을 0–1로 사상한다.
+
+#### 해시 하나, 스트림 여럿: 솔트 셀
+
+`hashCell` 한 번의 난수 3개는 *서로* 독립이지만, **같은 셀**을 해시하는 두 효과는 *똑같은* 3개의 값을 받게 된다 — 반짝이는 텍셀이 늘 같은 순간에 거품을 일으키는 식이다. 해결은 레퍼런스 팩의 솔트 관용구다: 효과마다 고유한 고정 오프셋을 주고 솔트된 셀을 해시한다. **해시 함수 하나로, 필요한 만큼의 독립 난수 스트림을:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // 물의 텍셀 글린트
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // 해안 거품 결
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // 얼음용 4번째 값
+```
+
+**서로 다른 정수 오프셋**이면 무엇이든 비상관 스트림이 된다: PCG3D는 순열 해시라서 다른 정수 입력은 독립적으로 avalanche한다 — 레퍼런스는 작은 오프셋 (5, 0, 37)과 (0, 77, 0)을 먼 것과 똑같이 아무렇지 않게 쓴다. (0, 1048576, 0) 같은 먼 오프셋 ("한참 위의 텍셀")은 만약을 위한 것이다: 다른 효과가 해시할 법한 실제 이웃 셀과 절대 충돌하지 않고, 소스에서도 의도적인 것으로 읽힌다. 하면 *안 되는* 것은 하나의 솔트를 두 효과에 재사용하는 것 — 그것이야말로 이 관용구가 막으려는 충돌이다.
 
 #### 밸류 노이즈와 그 해석적 기울기
 
@@ -7291,6 +7361,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 엔진의 `bloxdValueNoise2dSlope` 는 노이즈 텍스처에서 같은 `(value, slope)` 형태를 준다 — 256 주기와 양자화가 어울리면 그쪽을 쓰고; 여러 효과가 하나의 해시를 공유해야 하거나 임의의 축척이 필요하면 (위처럼) 직접 만들어 쓰라. **정의역 워핑** — 평가 전에 샘플 점을 다른 노이즈의 기울기로 치우치는 것 — 은 곧은 띠를 배회하는 띠로 바꾼다; 작동 예는 [물 레시피 W2](recipes/water.md)에 있다.
+
+### select(): WGSL에 없는 삼항 연산자
+
+WGSL에는 **`?:` 연산자가 없다**. "이 값은 조건에 따른다"의 전부가 `select()`이고, 그 인자 순서가 단골 버그다 — **거짓 값이 먼저**다:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = condition ? trueValue : falseValue
+```
+
+```wgsl
+// 태양의 방향, 밤에는 달의 (정확히 반대) — 분기 없이.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+스칼라 형태는 삼항 연산자를 대신한다. **벡터 형태는 성분별 선택**이고, 여기서 제몫을 한다:
+
+```wgsl
+// 각 축이 자기 부호로 나아간다 — 네 가지 분기 조합을 한 줄로.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, texelStep.y 와는 무관
+```
+
+이것이 텍셀 단위 행진 ([구름 레시피 C7](recipes/clouds.md))의 스텝이다: 다음 경계를 x로 건널지 z로 건널지, 각 축이 스스로 정한다. GLSL이었다면 삼항 연산자 두 개나 if 사슬을 쓸 자리에서 `select`는 벡터 전체를 표현식 하나로 처리한다. 레퍼런스 팩의 다른 형태들:
+
+```wgsl
+select(through, depth, top)        // 윗면 ? 바닥까지 낙차 : 시선을 따른 거리
+select(0.0, fade, share < 1.0)     // 구름 커버: 실제로 구름이 있을 때만
+select(byDay, byNight, moonward)   // 태양의 글린트 색, 아니면 달의 것
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // 정직성 조항 블렌드
+```
+
+**브랜치리스가 중요한 이유**는 속도가 아니다 (짧은 분기는 어차피 평탄화된다): `select`는 *값으로 읽힌다*는 점이다. 중첩 `select`로 조립한 색은 양마다 표현식 하나 — if 사슬을 따라 변형되는 `var`도, 폴스루도, 순서가 어긋날 것도 없다 — 그래서 레퍼런스 팩은 셰이딩 파이프라인 전체를 읽기 쉽게 유지할 수 있다. 조건은 보통처럼 합성된다 (`select(a, b, c1 && c2)`).
+
+**세부 사항.** 조건은 `bool` (또는 피연산자 길이에 맞는 `vecN<bool>` — 수치의 암시적 참거짓은 없음)이어야 하고, 두 값은 같은 타입이어야 하며, 다중 분기 형태는 없다 — N개 값 중 선택은 2-way `select`의 사슬이거나 `i32`로 인덱싱하는 배열이다.
+
+### 수학이 반올림되는 지점: f32(), i32()와 식의 형태
+
+부동소수점 WGSL의 두 사실이 계산이 어디서 반올림되는지를 정하고, 레퍼런스 팩은 둘 다 일부러 주석을 달아둔다 ("only set how the maths rounds" — 두 번).
+
+**1. const 식은 마지막에 한 번만 반올림된다.** `const` 초기화자 안의 리터럴끼리의 연산은 WGSL의 AbstractFloat — 이상적인 실수 — 로 평가되고, 결과는 값이 구체화되는 지점에서 단 한 번 f32로 반올림된다. **런타임 값**에 대한 같은 연산은 **연산마다** 반올림된다. 그래서 `const X = 0.1 * 0.7;` (이상적 실수의 정확한 곱, 한 번 반올림)과 `f32(0.1)`의 비트를 가진 `a`로 하는 `let x = a * 0.7;` (두 피연산자는 이미 반올림됐고 곱셈에서 다시 반올림)는 마지막 비트에서 갈라질 수 있다. 명시적 `f32(...)`가 경계를 못박는다 — 값은 *캐스트 지점에서* 32비트 float가 되고, 그 주위는 명백한 f32 연산이다. 레퍼런스는 설정이 식에 들어가는 곳에 캐스트를 끼워 넣고 의도를 두 번 주석으로 남겼다 — "반올림 방식만 정할 뿐":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. f32 연산은 결합법칙을 따르지 않는다.** 대수적으로 같은 두 식도 반올림은 다르다: 레퍼런스는 파문의 바깥 벡터를 `away = world - source` (`source = world + lean * 9.0`)로 계산한다 — 동치인 `-lean * 9.0`이 아니라 — 고 그 선택이 반올림에 관한 것뿐이라고 적어뒀다. 긴 경로에서는 모든 뺄셈이 함수의 나머지와 같은 방식으로 이미 반올림된 값들 사이에서 일어난다.
+
+**경험칙.**
+
+- 값이 **판단**에 쓰이는 곳 — `step`/`smoothstep` 임계값, 해시 입력, 정확한 비교 — 에서는 반올림을 고정하라 (`f32(K)`를 일찍). 거기서의 ULP 차이는 텍셀을 뒤집을 수 있지만, 색 수학에서는 절대 드러나지 않는다.
+- `i32(x)`는 **0을 향해 자른다** — "몇 텍셀인가" (`i32(ahead)`)에는 맞고, 음수를 내림해야 할 때는 (`floor` 먼저) 틀리다.
+- 정수 피연산자는 타입이 맞아야 한다: 레퍼런스는 `bloxdRenderOffset() * i32(BLOCK_TEXELS)`라고 쓴다 — `vec3i × i32`, `vec3i × f32`가 아니다.
 
 ### 시간 타이머에서 감김 안전한 주기
 

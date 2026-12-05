@@ -6,7 +6,7 @@ Comment tient ensemble un pack de shaders *volumineux* : interrupteurs de foncti
 
 ## Un pack, un fichier, plusieurs sources
 
-Le chargeur lit un **unique `pack.wgsl`** (plus `pack.json`). C'est le format du pack ; rien en lui ne charge un second fichier WGSL. Un gros pack se *rédige* en morceaux — la référence garde `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` et `common.wgsl` à côté de `pack.wgsl` — et les concatène (dans le cas de la référence : `pack.wgsl` d'abord, pour que ses interrupteurs et constantes soient définis, puis les modules, puis rien — les hooks vivent dans `pack.wgsl`) dans l'unique fichier qu'il livre. Les déclarations à portée de module du WGSL sont indépendantes de l'ordre, donc seul le **préprocesseur** s'en soucie : chaque `#define` doit précéder textuellement le `#ifdef` qui le teste.
+Le chargeur lit **tous les fichiers `.wgsl` du zip** (plus `pack.json`) et les concatène en un seul module, dans **l'ordre des chemins** — il n'existe ni `#include` ni fichier d'entrée particulier. `pack.wgsl` n'est que la *convention* pour l'entrée (le pack par défaut du moteur lui-même porte ce nom) ; le chargeur ne lui accorde aucun traitement particulier, et dans le zip du pack de référence, l'ordre des chemins la place sixième, entre `light.wgsl` et `water.wgsl`. Rien ne casse, pour deux raisons : les déclarations à portée de module du WGSL sont indépendantes de l'ordre, et **les flags du préprocesseur sont globaux au pack** — chaque `#define` est rassemblé depuis chaque fichier avant qu'un `#ifdef` soit évalué, si bien que `light.wgsl` peut tester un `#ifdef SHADOWS` défini dans `pack.wgsl` bien qu'il soit classé avant ([Préprocesseur](../api/preprocessor.md)). Le seul ordre qui compte est l'initialisation des `var` à portée de module ([Structure du pack](../getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        interrupteurs de fonctionnalités (#define), constantes de réglage, les hooks
@@ -22,6 +22,21 @@ clouds.wgsl      le précalcul des nuages + la marche du ciel
 **Répartition des responsabilités.** Les mathématiques vivent dans `common` ; un *matériau* par fichier ; le pipeline d'éclairage — que chaque matériau appelle — dans `light` ; l'atmosphère indépendante de la géométrie dans `clouds` ; et les hooks, le seul code sur lequel le moteur a des opinions, dans `pack`. Si une fonction sert à deux matériaux, elle descend d'un niveau. Le gain, c'est la lisibilité des diffs et la réutilisation : les reflets de la glace et ceux de l'eau partagent `hashCell` et `hourCycle` sans qu'aucun des deux matériaux sache que l'autre existe.
 
 Gardez votre étape de build triviale et visible (un `cat` dans un script, ou la fonction d'export de votre éditeur) ; un pack qui ne peut pas être réassemblé depuis sa source en une commande dérivera de sa source en une semaine.
+
+## Quels hooks la référence redéfinit
+
+Un pack peut définir dix hooks de rendu plus le bake des nuages ; la référence en implémente exactement six, et chaque absence est une décision elle aussi :
+
+| Hook | Vit dans | Pourquoi
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | le répartiteur : glace contre chemin solide
+| `bloxdModelLight` | `pack.wgsl` | une ligne — `return solidLight(surface, light);` — les modèles partagent le rendu solide du terrain, donc mobs, objets et joueurs ne font jamais plaqués sur le monde
+| `bloxdLiquidSurface` | `pack.wgsl` | normales de vagues, couleur de profondeur, la pile d'opacité
+| `bloxdLiquidLight` | `pack.wgsl` | ciel réfléchi, reflets, écume, étalonnage, brouillard
+| `bloxdSkyLight` | `pack.wgsl` | la couche de nuages, derrière `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | le bake des nuages, avec ses auxiliaires
+
+Les cinq qui restent aux valeurs par défaut du moteur : les trois **hooks de sommet** (le pack déplace les vagues dans les normales, pas la géométrie — la règle la plus stricte satisfaite en ne jouant pas), **`bloxdTerrainSurface`** (pas de distorsion du terrain par texel) et **`bloxdModelSurface`** (les modèles gardent le traitement de surface propre au moteur). Chaque hook que vous écrivez est une variante à tester ; un hook dont vous n'avez pas besoin est un hook que vous n'écrivez pas.
 
 ## Interrupteurs de fonctionnalités : vos propres `#define`
 

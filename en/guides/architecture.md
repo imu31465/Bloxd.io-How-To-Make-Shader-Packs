@@ -6,7 +6,7 @@ How a *large* shader pack holds together: feature switches, source split, shared
 
 ## One pack, one file, many sources
 
-The loader reads a **single `pack.wgsl`** (plus `pack.json`). That is the pack format; nothing in it loads a second WGSL file. A large pack *authors* in pieces — the reference keeps `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` and `common.wgsl` beside `pack.wgsl` — and concatenates them (in the reference's case: `pack.wgsl` first, so its feature switches and constants are defined, then the modules, then nothing — the hooks live in `pack.wgsl`) into the one file it ships. WGSL module-scope declarations are order-independent, so only the **preprocessor** cares about order: every `#define` must textually precede the `#ifdef` that tests it.
+The loader reads **every `.wgsl` file in the zip** (plus `pack.json`) and concatenates them into a single module, in **path order** — there is no `#include` and no special entry file. `pack.wgsl` is only the *convention* for the entry (the engine's own default pack uses that name); the loader gives it no special treatment, and in the reference's own zip path order puts it sixth, between `light.wgsl` and `water.wgsl`. Nothing breaks, for two reasons: WGSL module-scope declarations are order-independent, and **preprocessor flags are pack-global** — every `#define` is gathered from every file before any `#ifdef` is evaluated, so `light.wgsl` can test `#ifdef SHADOWS` that `pack.wgsl` defines even though it sorts earlier ([Preprocessor](../api/preprocessor.md)). The only order that matters is the initialization of module-scope `var`s ([Pack structure](../getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        feature switches (#define), tuning constants, the hooks
@@ -22,6 +22,21 @@ clouds.wgsl      the cloud bake + the sky march
 **Responsibility split.** Math lives in `common`; one *material* per file; the lighting pipeline — which every material calls — in `light`; geometry-independent atmosphere in `clouds`; and the hooks, the only code the engine has opinions about, in `pack`. If a function is used by two materials, it moves down a level. The payoff is diff-ability and reuse: ice's glints and water's glints share `hashCell` and `hourCycle` without either material knowing the other exists.
 
 Keep your build step trivial and visible (a `cat` in a script, or the export function of your editor); a pack that can't be reassembled from source in one command will drift from its source within a week.
+
+## Which hooks the reference overrides
+
+A pack can define ten render hooks plus the cloud bake; the reference implements exactly six, and each absence is a decision too:
+
+| Hook | Lives in | Why
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | the dispatcher: ice vs. the solid path
+| `bloxdModelLight` | `pack.wgsl` | one line — `return solidLight(surface, light);` — models share the terrain's solid grade, so mobs, items and players never look pasted onto the world
+| `bloxdLiquidSurface` | `pack.wgsl` | wave normals, depth colour, the opacity stack
+| `bloxdLiquidLight` | `pack.wgsl` | mirrored sky, glints, foam, grading, fog
+| `bloxdSkyLight` | `pack.wgsl` | the cloud layer, behind `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | the cloud bake, with its helpers
+
+The five that stay at engine defaults: all three **vertex hooks** (the pack moves waves into normals, not geometry — the strictest rule satisfied by not playing), **`bloxdTerrainSurface`** (no per-texel terrain distortion) and **`bloxdModelSurface`** (models keep the engine's own surface treatment). Every hook you write is a variant you must test; a hook you don't need is a hook you don't write.
 
 ## Feature switches: `#define` your own
 

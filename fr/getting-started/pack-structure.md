@@ -6,7 +6,7 @@
 
 - **Format** : un unique `.zip`, ou un dossier (le chargement par dossier n'existe que sur navigateurs de bureau)
 - **Contenu** : un `pack.json` (au niveau supérieur du pack ; insensible à la casse) + 1–256 fichiers `.wgsl`
-- Les fichiers `.wgsl` sont concaténés en un seul module : vous pouvez donc répartir le code entre plusieurs fichiers et sous-dossiers. Les noms de fichiers ne sont soumis à aucune restriction. La concaténation suit l’**ordre lexicographique des chemins** (les déclarations au niveau du module ne dépendent pas de l’ordre ; cela ne compte que pour le code qui dépend de l’ordre d’initialisation des `var`). Les fichiers autres que `.wgsl` (comme les README) sont ignorés.
+- Les fichiers `.wgsl` sont concaténés en un seul module : vous pouvez donc répartir le code entre plusieurs fichiers et sous-dossiers. Les noms de fichiers ne sont soumis à aucune restriction. La concaténation suit l’**ordre lexicographique des chemins** (les déclarations au niveau du module ne dépendent pas de l’ordre ; le seul code sensible à l’ordre est l’initialisation des `var` à portée de module — jamais `#define`/`#ifdef`, car les flags du préprocesseur sont rassemblés dans tout le pack avant l’évaluation d’un quelconque conditionnel, voir [Préprocesseur](../api/preprocessor.md)). Les fichiers autres que `.wgsl` (comme les README) sont ignorés.
 
 ## Limites de taille et de format
 

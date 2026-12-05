@@ -4,6 +4,31 @@
 
 Conditional compilation supports only `#define NAME` (no value) / `#ifdef` / `#ifndef` / `#else` / `#endif`. The `#` goes at the start of a line (inside functions is fine). Flag-name matching is case-insensitive; a wrong `#ifdef` name makes the error message list the official set.
 
+## Pack-defined flags
+
+`#define NAME` declares a flag **of your own**; test it with `#ifdef` / `#ifndef` anywhere in the pack — including from a *different file*:
+
+```wgsl
+// light.wgsl — tests SHADOWS, which pack.wgsl defines
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**Flags are defined for the whole pack.** The preprocessor gathers every `#define` from every file *before* it evaluates any `#ifdef`, so file order never matters for flags. The reference pack defines its six switches in `pack.wgsl` and `light.wgsl` — which sorts *before* `pack.wgsl` in the loader's path-ordered concatenation — tests `#ifdef SHADOWS` all the same ([Pack structure](../getting-started/pack-structure.md)). A switch lives wherever it reads best; it does not have to precede its uses.
+
+An `#ifdef` on a flag your pack never defines simply evaluates **false** — that is precisely how a feature switch turns a feature off (comment out the `#define`, every guarded block vanishes). The exception is reserved names: the `bloxd` prefix is engine-only, so testing a `bloxd`-spelled name that is not one of the three official macros fails validation and the message lists the official set.
+
+The rules, in the validator's own words:
+
+- **No values.** *"#define takes only a flag name; values use const."* A flag is on/off; a `const` carries the number.
+- **Engine names are off-limits.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **No defines inside conditionals.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* A flag cannot be conditional, and there is no `#undef` and no `#elif`.
+- **Only the five directives exist.** Any other `#` line: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **One `#else` per block.** A second: *"This #ifdef or #ifndef already has an #else."* A stray `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+
+> The reference pack turns each of its six features into a flag (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) so that code, constants and cost vanish together when one line is commented out ([Pack architecture](../guides/architecture.md)).
+
 ## Defined macros (3)
 
 | Macro | Defined in | Typical use |

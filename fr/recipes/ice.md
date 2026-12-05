@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Réglage.** `packIceGlintShare` 0.2–0.5 avec `packIceGlintOn` 0.1–0.25 : plus de texels allumés plus longtemps, ou moins mais plus brillants — la seconde option se lit plus froide. L'étalement de cycle `360 + random·360` donne des périodes de 5–10 s ; élargissez pour une glace plus nonchalante. Le décalage `1048576` est arbitraire mais doit être *grand* — les petits décalages corrèlent avec le hash de base.
+**Réglage.** `packIceGlintShare` 0.2–0.5 avec `packIceGlintOn` 0.1–0.25 : plus de texels allumés plus longtemps, ou moins mais plus brillants — la seconde option se lit plus froide. L'étalement de cycle `360 + random·360` donne des périodes de 5–10 s ; élargissez pour une glace plus nonchalante. Le décalage `1048576` peut être n'importe quel entier distinct — voir [cellules salées](math.md) ; la cellule lointaine n'est qu'une ceinture de sécurité.
 
 **Défaillances et remèdes.**
 - **Les reflets rampent avec la caméra** — vous avez hashé des texels de rendu sans `bloxdRenderOffset()·8`.

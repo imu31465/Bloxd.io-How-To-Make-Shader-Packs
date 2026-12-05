@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **Cuándo preferir `bloxdSky()`.** La función real sigue el cielo actual del juego (incluido el repintado que de él haga otro pack); el cielo privado de arriba es más barato, estable, y deja que el humor del agua difiera del del cielo. Ambos son reflexiones de *color* — ninguno puede reflejar terreno, jugadores o nubes; no hay color de escena que muestrear. Dilo con nosotros: **sin SSR**.
 
+**Dos señales de día, dos cometidos.** Fíjate en que el cielo de arriba — y todo efecto del mundo espejo aguas abajo (color de destello, brillo de crestas, color de borregillos y espuma) — corre sobre `dayBySun(sun)`, la **altura del sol**, mientras el pipeline de iluminación ([Recetas de iluminación L1](lighting.md)) corre sobre `daylight(light)`, la **luminancia del color del cielo**. La referencia lo dice explícitamente ("Sky, glints, glow and foam here go by the sun, not daylight()"). La regla:
+
+- **`daylight()`** responde "cuánta luz tiene el mundo de este fragmento" — lee `skyLightColour`, así que se atenúa en sombra, sigue a cielos personalizados y funciona incluso en mundos sin sol. Todo lo que *ilumina* — el grading, la luz de bloque, el derrame — lo quiere.
+- **`dayBySun()`** responde "dónde está el sol en el cielo" — es igual para todos los fragmentos, porque un reflejo describe la *escena que ve el espejo*, no la luz propia del fragmento. Un estanque a media sombra no debe reflejar dos cielos distintos; su cielo, sus destellos y el color de su espuma siguen al único sol.
+- Solo se encuentran en la **visibilidad**: el `skyLight` del fragmento sigue decidiendo si el efecto aparece (`mix(0.2, 1.0, skyLight)` sobre el cielo espejado, `open` sobre el brillo) — el espejo se oscurece en sombra, pero jamás *cambia de escena*.
+
 **Ajuste.** Las tres constantes de cielo son las del pack de referencia, no las del juego — emparéjalas con tus recetas de cielo ([Recetas de cielo, sol y luna](sky.md)) o desplázalas a propósito (agua más fría bajo un cielo cálido se lee como "profunda"). El `pow(direction.y, 0.6)` ensancha la banda del horizonte; 0.45–0.8.
 
 ## W7. Destellos de sol y luna
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**La pila de opacidad completa, en el orden de la referencia.** El listado de arriba muestra el núcleo de profundidad; el `bloxdLiquidSurface` publicado compone cinco términos, uno por característica, en un solo lugar: el cuerpo de profundidad (`SHALLOW_ALPHA`→`DEEP_ALPHA` según el grosor) → la mezcla uniforme de rasante → con `SPARKLES` los texels fijos **suman** opacidad (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — los texels que destellan se leen como luz *sobre* la superficie, no como una calcomanía debajo, W8) → con `BLOXD_SCENE_DEPTH` la espuma de orilla la **maximiza** (`max(alpha, foam · FOAM_OPACITY)` — la espuma nunca es translúcida, W11) → y solo después el suelo estricto y la sujeción. Sumar y luego maximizar, nunca mezclas anidadas: cada característica aporta exactamente un término y se puede apagar sin tocar a las demás.
 
 **Restricciones.** `bloxdOpaqueBehind()` solo se puede llamar desde los hooks surface/light, y solo donde `BLOXD_SCENE_DEPTH` está definido — siempre las variantes de líquido, nunca terreno. No hay otro buffer de profundidad: sin sombras suaves de terreno-sobre-terreno desde él, sin profundidad de campo.
 
@@ -1149,7 +1157,7 @@ Las constantes de agua del pack de referencia — cada valor es la *elección* d
 | `RING_STRENGTH` | 0.35 | 0–1 | amplitud de los anillos |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | porción del cielo reflejado que se mezcla |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | lóbulos del destello |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | texels dispersos que destellan / su anchura |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | texels dispersos que destellan / su anchura / la opacidad que suman |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | ver W10 | — | colores de absorción y tasa |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacidad, profundidad y ángulo rasante |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | las capas de W9 |

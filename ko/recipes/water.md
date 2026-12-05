@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **`bloxdSky()` 를 선호할 때.** 진짜 함수는 게임의 실제 하늘 (다른 팩이 다시 칠한 것 포함) 을 따라간다; 위의 프라이빗 하늘은 더 싸고 안정적이며 물의 분위기가 하늘과 달라지게 둘 수 있다. 둘 다 *색* 반사다 — 지형, 플레이어, 구름은 어느 쪽도 비출 수 없다; 샘플링할 씬색이 없다. 함께 외치자: **SSR 은 없다**.
 
+**두 개의 낮 신호, 두 개의 역할.** 위의 하늘이 — 그리고 하류의 모든 거울세계 효과 (글린트 색, 파도 꼭대기 글로우, 흰 파도와 거품 색) — **태양의 높이**인 `dayBySun(sun)`으로 도는 반면, 조명 파이프라인 ([조명 레시피 L1](lighting.md))은 **하늘색의 루마**인 `daylight(light)`로 돌고 있음에 주목하라. 레퍼런스는 이 점을 명시한다 ("Sky, glints, glow and foam here go by the sun, not daylight()"). 규칙은:
+
+- **`daylight()`**는 "이 프래그먼트의 세계가 얼마나 밝은가"에 답한다 — `skyLightColour`를 읽으므로 그늘에서 어두워지고, 커스텀 하늘을 따라가고, 태양 없는 월드에서도 동작한다. *비추는* 모든 것 — 그레이드, 블록 광, 스플 — 이 이것을 원한다.
+- **`dayBySun()`**은 "하늘에서 태양은 어디에 있는가"에 답한다 — 반사는 프래그먼트 자체의 빛이 아니라 *거울이 보는 장면*을 묘사하므로, 모든 프래그먼트에서 같은 값이다. 절반 그늘에 놓인 연못이 서로 다른 하늘 둘을 비춰서는 안 된다. 그 하늘도 글린트도 거품 색도 단 하나의 태양을 따른다.
+- 둘이 만나는 곳은 **가시성**뿐이다: 프래그먼트의 `skyLight`는 효과가 보일지의 게이트로 남는다 (비친 하늘에 `mix(0.2, 1.0, skyLight)`, 광택에 `open`) — 거울은 그늘에서 어두워지지만, 결코 *장면을 바꾸지*는 않는다.
+
 **튜닝.** 하늘 상수 3개는 게임의 것이 아니라 레퍼런스 팩의 것이다 — 당신의 하늘 레시피 ([하늘·태양·달 레시피](sky.md)) 에 맞추거나 일부러 어긋나게 놓을 것 (따뜻한 하늘 아래의 차가운 물은 「깊다」로 읽힌다). `pow(direction.y, 0.6)` 은 지평선 띠를 넓힌다; 0.45–0.8.
 
 ## W7. 태양과 달 글린트
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**레퍼런스의 순서로 보는 불투명도 스택 전체.** 위 목록은 수심 코어만 보여준다. 배포되는 `bloxdLiquidSurface` 는 다섯 항을 — 기능마다 하나씩 — 한 곳에서 쌓는다: 수심 바디 (`SHALLOW_ALPHA`→`DEEP_ALPHA`, 두께에 따라) → 균일한 그레이징 믹스 → `SPARKLES` 가 켜지면 고정 텍셀이 불투명도를 **더한다** (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — 빛나는 텍셀은 밑에 붙은 데칼이 아니라 표면 *위에* 얹힌 빛으로 읽힌다. W8) → `BLOXD_SCENE_DEPTH` 가 켜지면 물가 거품이 **max** 를 건다 (`max(alpha, foam · FOAM_OPACITY)` — 거품은 결코 투명하지 않다. W11) → 그다음에야 strict 바닥과 클램프. 더한 다음에 max, 중첩 mix 는 없다 — 각 기능은 정확히 하나의 항만 기여하고, 나머지를 건드리지 않은 채 꺼질 수 있다.
 
 **제약.** `bloxdOpaqueBehind()` 는 surface/light 훅에서만, 그리고 `BLOXD_SCENE_DEPTH` 가 정의된 곳에서만 호출할 수 있다 — 언제나 liquid 베리언트, terrain 은 절대 아니다. 다른 깊이 버퍼는 없다: 이것으로 지형 위 지형 소프트 그림자도, 피사계 심도도 안 된다.
 
@@ -1149,7 +1157,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | `RING_STRENGTH` | 0.35 | 0–1 | 고리 진폭 |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | 섞어 들이는 거울 하늘의 몫 |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | 글린트 로브 |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | 희소한 글린트 텍셀 / 그 폭 |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | 희소한 글린트 텍셀 / 그 폭 / 더해지는 불투명도 |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | W10 참조 | — | 흡수색과 그 속도 |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 불투명도, 깊이와 스치는 각도 |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 의 레이어들 |

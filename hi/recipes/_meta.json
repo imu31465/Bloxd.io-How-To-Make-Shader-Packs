@@ -1,7 +1,10 @@
 {
   "index": {
     "title": "रेसिपी",
-    "theme": { "toc": false, "typesetting": "article" }
+    "theme": {
+      "toc": false,
+      "typesetting": "article"
+    }
   },
   "colors": "रंग",
   "lighting": "प्रकाश",

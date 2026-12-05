@@ -173,7 +173,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Tuning.** `packIceGlintShare` 0.2–0.5 mit `packIceGlintOn` 0.1–0.25: mehr Texel länger an, oder weniger und dafür heller — das zweite liest sich kälter. Die Zyklus-Streuung `360 + random·360` gibt Perioden von 5–10 s; weite sie für trägeres Eis. Der Offset `1048576` ist willkürlich, aber muss *groß* sein — kleine Offsets korrelieren mit dem Basis-Hash.
+**Tuning.** `packIceGlintShare` 0.2–0.5 mit `packIceGlintOn` 0.1–0.25: mehr Texel länger an, oder weniger und dafür heller — das zweite liest sich kälter. Die Zyklus-Streuung `360 + random·360` gibt Perioden von 5–10 s; weite sie für trägeres Eis. Der Offset `1048576` kann jede verschiedene Ganzzahl sein — siehe [gesalzene Zellen](math.md); die weite Zelle ist nur die doppelte Sicherheit.
 
 **Fehler und Abhilfen.**
 - **Glints kriechen mit der Kamera** — du hast Render-Texel ohne `bloxdRenderOffset()·8` gehasht.

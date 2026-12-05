@@ -168,7 +168,7 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 
 - **格式**: 单个 `.zip`，或一个文件夹 (文件夹加载仅限桌面浏览器)
 - **内容**: 一个 `pack.json` (位于包顶层；大小写不敏感) + 1–256 个 `.wgsl` 文件
-- 多个 `.wgsl` 文件会合并为一个模块，因此代码可以拆分到多个文件和子目录中，文件名也不受限制。合并顺序按**路径的字典序**确定（模块级声明与顺序无关，只有依赖 `var` 初始化顺序的代码才会受到影响）。非 `.wgsl` 文件（如 README）会被忽略。
+- 多个 `.wgsl` 文件会合并为一个模块，因此代码可以拆分到多个文件和子目录中，文件名也不受限制。合并顺序按**路径的字典序**确定（模块级声明与顺序无关；唯一对顺序敏感的代码是模块作用域 `var` 的初始化——永远不包括 `#define`/`#ifdef`，因为预处理器标志会在评估任何条件之前从整个包收集，参见[预处理器](api/preprocessor.md)）。非 `.wgsl` 文件（如 README）会被忽略。
 
 ### 大小与格式限制
 
@@ -216,6 +216,16 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 | `keepCircleShadows` | boolean | 可选 | 设为 `true` 时，即使包使用了阴影 API 也保留传统圆形阴影（见[阴影](guides/shadows.md)） |
 
 其余字段一律被加载器忽略。
+
+### 能通过加载的最小清单
+
+验证要求的只有 `apiVersion` 加 `name`——可选字段不仅在 schema 里可选，在实际中也是。参考包 "Ultra" 交付的清单恰好三个字段、64 字节：
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+没有 `description` (设置界面只是不多显示什么)，也没有 `keepCircleShadows`——于是在会投射实体日影的游戏里，该包对 `bloxdShadow()` 的使用让引擎丢掉了玩家和生物脚下的圆形斑影，而这正是这个包想要的观感 ([阴影](guides/shadows.md))。你省略的每一个字段，都是一项你接受了默认值的行为；最小清单是一种表态，不是偷懒。
 
 ### 版本不符时会发生什么
 
@@ -1831,6 +1841,31 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 条件编译只支持 `#define NAME` (不带值) / `#ifdef` / `#ifndef` / `#else` / `#endif`。`#` 须在行首 (函数体内也可以)。宏名匹配不区分大小写；`#ifdef` 的名称写错时，错误消息会列出官方集合。
 
+### 包自定义的标志
+
+`#define NAME` 声明一个**属于你自己**的标志；在包里的任何地方——包括从*另一个文件*——用 `#ifdef` / `#ifndef` 检测它：
+
+```wgsl
+// light.wgsl —— 检测 pack.wgsl 定义的 SHADOWS
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**标志是对整个包定义的。** 预处理器在评估任何 `#ifdef` *之前*，先从每个文件收集每一个 `#define`，因此文件顺序对标志从来都不重要。参考包把它的六个开关定义在 `pack.wgsl` 里，而按加载器的路径序拼接时排在 `pack.wgsl` *之前*的 `light.wgsl`，照样能顺利检测 `#ifdef SHADOWS` ([包结构](getting-started/pack-structure.md))。开关放在哪里读起来最顺就放哪里；它不必先于使用它的地方出现。
+
+对一个你的包从未定义的标志做 `#ifdef`，结果就是 **false**——这正是特性开关关闭特性的方式（把 `#define` 那行注释掉，所有被保护的代码块就全部消失）。例外是保留名：`bloxd` 前缀只属于引擎，因此检测一个拼作 `bloxd` 开头、又不是三个官方宏之一的名字会验证失败，错误消息会列出官方集合。
+
+规则，用验证器自己的话：
+
+- **不能带值。** *"#define takes only a flag name; values use const."* 标志就是开/关；数字由 `const` 承担。
+- **引擎名字是禁区。** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **条件块里不能 define。** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* 标志不能是条件性的，而且没有 `#undef`、没有 `#elif`。
+- **只存在这五条指令。** 其他任何 `#` 开头的行：*"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **每个块只能有一个 `#else`。** 出现第二个：*"This #ifdef or #ifndef already has an #else."* 孤立的 `#else`/`#endif`：*"… has no #ifdef or #ifndef to belong to."*
+
+> 参考包把它的六个特性各变成一个标志（`SHADOWS`、`SCENE_DEPTH`、`SPARKLES`、`RINGS`、`ICE_GLINTS`、`CLOUDS`），这样注释掉一行，代码、常量和开销就一起消失 ([着色器包架构](guides/architecture.md))。
+
 ### 已定义的宏 (3 个)
 
 | 宏 | 定义于 | 典型用法 |
@@ -3165,7 +3200,7 @@ fn bloxdTerrainVertex(v: BloxdVertexIn) -> BloxdVertex {
 
 ### 一个包、一个文件、多个源文件
 
-加载器读取**单个 `pack.wgsl`** (外加 `pack.json`)。这就是包格式；它没有任何加载第二个 WGSL 文件的机制。大型包*分块编写*——参考包在 `pack.wgsl` 旁边维护着 `waves.wgsl`、`water.wgsl`、`foam.wgsl`、`ice.wgsl`、`light.wgsl`、`clouds.wgsl` 与 `common.wgsl`——再把它们 (参考包的顺序: `pack.wgsl` 最先，好让它的特性开关与常量先被定义；然后是各模块；再往后就没有了——钩子都住在 `pack.wgsl` 里) 拼接成发布用的那一个文件。WGSL 的模块作用域声明与顺序无关，于是唯一在意顺序的只有**预处理器**: 每个 `#define` 都必须在文本上先于检测它的 `#ifdef` 出现。
+加载器读取 zip 里的**每一个 `.wgsl` 文件** (外加 `pack.json`)，并按**路径顺序**把它们拼接成单个模块——不存在 `#include`，也没有特殊的入口文件。`pack.wgsl` 只是入口的*惯例名* (引擎自带的默认包就用这个名字)；加载器对它没有任何特殊处理，而参考包自己的 zip 按路径序把它排在第六位，夹在 `light.wgsl` 和 `water.wgsl` 之间。什么都不会坏，原因有二：WGSL 的模块作用域声明与顺序无关；而且**预处理器标志是包级全局的**——每个 `#define` 都在评估任何 `#ifdef` 之前就从所有文件收集完毕，所以 `light.wgsl` 可以检测定义在 `pack.wgsl` 里的 `#ifdef SHADOWS`，哪怕它排序在前 ([预处理器](api/preprocessor.md))。唯一重要的是模块作用域 `var` 的初始化顺序 ([包结构](getting-started/pack-structure.md))。
 
 ```
 pack.wgsl        特性开关 (#define)、调整用常量、各钩子
@@ -3181,6 +3216,21 @@ clouds.wgsl      云的烘焙 + 天空步进
 **职责的划分。** 数学住在 `common`；每个文件一个*材质*；被所有材质调用的光照管线住在 `light`；与几何无关的大气住在 `clouds`；而钩子——引擎唯一会提意见的代码——住在 `pack`。一个函数若被两个材质用到，就下移一层。回报是 diff 与复用的便利: 冰的闪光与水的闪光共享 `hashCell` 与 `hourCycle`，两种材质却互不知晓对方的存在。
 
 让构建步骤保持平凡而可见 (脚本里的一个 `cat`，或编辑器的导出功能)；一条命令无法从源码重组的包，不出一周就会背离自己的源码。
+
+### 参考包覆盖了哪些钩子
+
+一个包可以定义十个渲染钩子外加云烘焙；参考包只实现了六个——而每一处缺席同样是一个决定：
+
+| 钩子 | 所在文件 | 缘由
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | 分发器：冰还是固体路径
+| `bloxdModelLight` | `pack.wgsl` | 一行——`return solidLight(surface, light);`——模型与地形共享同一套固体色调，生物、物品和玩家永远不会像贴在世界上的贴纸
+| `bloxdLiquidSurface` | `pack.wgsl` | 波浪法线、水深颜色、不透明度堆栈
+| `bloxdLiquidLight` | `pack.wgsl` | 镜像天空、闪光、泡沫、分级、雾
+| `bloxdSkyLight` | `pack.wgsl` | 云层，藏在 `#ifdef CLOUDS` 里
+| `bloxdCloudTexture` | `clouds.wgsl` | 云烘焙及其辅助函数
+
+保持引擎默认的五个：全部三个**顶点钩子** (把波浪放进法线而不是几何体——用“不参赛”满足最严格的规则)、**`bloxdTerrainSurface`** (不做逐纹素的地形扭曲) 和 **`bloxdModelSurface`** (模型保留引擎自己的表面处理)。你写下的每个钩子都是一个必须测试的变体；不需要的钩子就是不写的钩子。
 
 ### 特性开关: 造你自己的 `#define`
 
@@ -3878,7 +3928,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 | [云的配方](recipes/clouds.md) | 云纹理、积云/卷云、明暗、漂移、地面阴影 |
 | [天空、太阳与月亮配方](recipes/sky.md) | 原生天体的先藏后画、形状、辉光、星星、日出日落 |
 | [顶点配方 (仅 allow)](recipes/vertices.md) | 草摇摆、波浪、脉动地形 |
-| [数学小技巧](recipes/math.md) | 哈希、噪声与其解析梯度、免回绕周期、软削波、亮度 |
+| [数学小技巧](recipes/math.md) | 哈希、噪声与其解析梯度、免回绕周期、软削波、亮度、select()、舍入 |
 | [写实系配方](recipes/realism.md) | 暖×冷、高光、ACES、投影阴影 |
 | [模型着色器](recipes/model-shaders.md) | v5 — 手持物品、皮肤、植物摇摆 |
 | [附魔效果](recipes/enchant-effects.md) | v5 — 移除、增强、重着色闪光 |
@@ -4113,7 +4163,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-要的是*太阳*高度的效果 (黄金时刻的着色)，请检测方向——但把两个概念分开: 没有太阳的世界照样有昼夜 ([太阳与月亮](internals/sun-and-moon.md))。
+要的是*太阳*高度的效果 (黄金时刻的着色)，请检测方向——但把两个概念分开: 没有太阳的世界照样有昼夜 ([太阳与月亮](internals/sun-and-moon.md))。 哪些效果取哪个信号、镜像世界的效果为何刻意无视这一个 —— 完整的判断规则在[水配方 W6](recipes/water.md)。
 
 #### L2. 保住游戏面着色的真实阴影
 
@@ -5127,6 +5177,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **何时该用 `bloxdSky()`。** 真函数跟随游戏实际的天空 (包括别的包对它的重绘)；上面的私有天空更便宜、更稳定，还能让水的情绪与天空不一致。两者都是*颜色*反射——谁都镜不出地形、玩家或云；没有场景色可采样。跟我们一起念: **没有 SSR**。
 
+**两个白昼信号, 两种职责。** 注意上面的天空 —— 以及下游所有镜像世界的效果 (闪烁色、波峰透光、白帽与泡沫的颜色) —— 跑在 `dayBySun(sun)` 即**太阳高度**上, 而光照管线 ([光照配方 L1](recipes/lighting.md)) 跑在 `daylight(light)` 即**天空颜色的亮度**上。参考包对此明说 ("Sky, glints, glow and foam here go by the sun, not daylight()")。规则是:
+
+- **`daylight()`** 回答"这个片元的世界有多亮" —— 它读 `skyLightColour`, 所以在阴影里变暗、跟随自定义天空、在没有太阳的世界也能用。一切*照亮*的东西 —— 分级、方块光、溢光 —— 都要它。
+- **`dayBySun()`** 回答"太阳在天空的哪里" —— 它对每个片元都一样, 因为反射描绘的是*镜子看到的场景*, 不是片元自己的光。半个在阴影里的池塘不该映出两个不同的天空; 它的天空、闪烁和泡沫色都跟着唯一的太阳走。
+- 两者只在**可见性**上相遇: 片元的 `skyLight` 仍然决定效果是否显示 (映照天空上的 `mix(0.2, 1.0, skyLight)`、光泽上的 `open`) —— 镜子在阴影里变暗, 但从不*改变场景*。
+
 **调整。** 三个天空常量是参考包的，不是游戏的——把它们对齐你的天空配方 ([天空、太阳与月亮配方](recipes/sky.md))，或者刻意错开 (暖色天空下更冷的水读作「深」)。`pow(direction.y, 0.6)` 加宽地平线带；0.45–0.8。
 
 ### W7. 太阳与月亮闪光
@@ -5425,6 +5481,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**完整的不透明度堆栈，按参考包的顺序。** 上面的清单只展示了水深核心；实际发布的 `bloxdLiquidSurface` 在同一处组合五项——每个特性一项：水深主体 (`SHALLOW_ALPHA`→`DEEP_ALPHA`，随厚度) → 均匀掠射混合 → 开启 `SPARKLES` 时固定纹素**加**不透明度 (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA`——闪光的纹素读起来是*浮在*水面上的光，而不是贴在下面的贴花，W8) → 开启 `BLOXD_SCENE_DEPTH` 时岸沫取 **max** (`max(alpha, foam · FOAM_OPACITY)`——泡沫绝不透光，W11) → 之后才是 strict 下限和截断。先加后 max，从不用嵌套 mix：每个特性恰好贡献一项，关掉它不必动别人。
 
 **约束。** `bloxdOpaqueBehind()` 只能在 surface/light 钩子里、且只在定义了 `BLOXD_SCENE_DEPTH` 之处调用——恒为液体变体，绝不是地形。此外没有别的深度缓冲: 做不了地形对地形的软阴影，也没有景深。
 
@@ -5808,7 +5866,7 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 | `RING_STRENGTH` | 0.35 | 0–1 | 圆环振幅 |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | 镜像天空的混入份额 |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | 闪光波瓣 |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | 稀疏的闪光纹素 / 其宽度 |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | 稀疏的闪光纹素 / 其宽度 / 它们增加的不透明度 |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | 见 W10 | — | 吸收颜色与速率 |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | 不透明度、深度与掠射 |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | W9 的各层 |
@@ -6006,7 +6064,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**调整。** `packIceGlintShare` 0.2–0.5 配 `packIceGlintOn` 0.1–0.25: 更多的纹素亮得更久，或者更少、更亮——后者读起来更冷。周期散布 `360 + random·360` 给出 5–10 秒的周期；想要更慵懒的冰就拉宽。`1048576` 偏移是任取的，但必须*大*——小偏移会与基础哈希相关。
+**调整。** `packIceGlintShare` 0.2–0.5 配 `packIceGlintOn` 0.1–0.25: 更多的纹素亮得更久，或者更少、更亮——后者读起来更冷。周期散布 `360 + random·360` 给出 5–10 秒的周期；想要更慵懒的冰就拉宽。`1048576` 偏移可以是任意不同的整数——见[加盐单元格](recipes/math.md)；远单元格只是双保险。
 
 **失败与修正。**
 - **闪光随相机爬动**——你哈希的是渲染纹素，没加 `bloxdRenderOffset()·8`。
@@ -7250,7 +7308,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-需要同一单元格的**第四个**独立值? 哈希一个很远的单元格: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`。偏移是任取的，但必须很大——小偏移会与基础哈希相关。
+最后一行是把哈希变成数值的位运算习惯用法: `v >> vec3u(8)` 保留每个通道的高 24 位 (离散度足够, 已经过雪崩混合), `/ 16777216.0` —— 即 ÷2²⁴ —— 把它们映射到 0–1。
+
+#### 一个哈希, 多条流: 加盐单元格
+
+`hashCell` 一次调用的三个随机数*彼此*独立, 但哈希**同一个单元格**的两个效果会拿到*相同的*三个值 —— 会闪烁的纹理格永远在同一时刻起泡。参考包的加盐习语解决了这个问题: 给每个效果自己固定的偏移, 哈希加盐后的单元格。**一个哈希函数, 想要多少条独立随机流都行:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // 水面的纹理格闪烁
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // 岸边泡沫的颗粒
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // 冰用的第 4 个值
+```
+
+**任意不同的整数偏移**都给出互不相关的流: PCG3D 是置换哈希, 不同的整数输入各自独立地雪崩 —— 参考包用小偏移 (5, 0, 37) 和 (0, 77, 0) 与用远偏移一样随意。像 (0, 1048576, 0) 这样的远偏移 ("上方很远的纹理格") 是双保险: 它绝不会撞上其他效果可能哈希到的真实相邻单元格, 在源码里也显得刻意。*不能*做的是把一个盐复用于两个效果 —— 那正是这个习语要防止的冲突。
 
 #### 值噪声与它的解析梯度
 
@@ -7295,6 +7365,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 引擎的 `bloxdValueNoise2dSlope` 从噪声纹理给出同样的 `(value, slope)` 形状——它的 256 周期与量化合用时优先选它；当多个效果必须共享同一个哈希、或需要任意尺度时，就自己写 (如上)。**定义域扭曲**——求值之前先用另一个噪声的斜率位移采样点——把笔直的条带变成游走的条带；完整示例见[水的配方 W2](recipes/water.md)。
+
+### select(): WGSL 没有的三元运算符
+
+WGSL **没有 `?:` 运算符**。所有"这个值取决于条件"都是 `select()`, 而它的参数顺序是经典 bug —— **假值在前**:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = condition ? trueValue : falseValue
+```
+
+```wgsl
+// 太阳的方向, 夜里是月亮的 (正好相反) —— 无分支。
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+标量形式替代三元运算符。**向量形式是逐分量选择**, 这才是它真正发挥作用的地方:
+
+```wgsl
+// 每个轴按自己的符号前进 —— 一行顶四种分支组合。
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, 与 texelStep.y 无关
+```
+
+这就是逐纹理格行进 ([云配方 C7](recipes/clouds.md)) 的步进: 下一条边在 x 还是 z 跨越, 每个轴自己决定。在 GLSL 里你会写两个三元运算符或一串 if; `select` 用一个表达式完成整个向量。参考包里的更多形态:
+
+```wgsl
+select(through, depth, top)        // 顶面 ? 落到底部的距离 : 沿视线的距离
+select(0.0, fade, share < 1.0)     // 云量: 真的有云才有值
+select(byDay, byNight, moonward)   // 太阳的闪烁色, 或月亮的
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // 诚实条款的混合
+```
+
+**无分支之所以重要**, 不是为了速度 (短分支反正会被拉平): `select` *读起来像一个值*。用嵌套 `select` 搭出的颜色, 每个量就是一个表达式 —— 没有沿 if 链被改写的 `var`, 没有穿透, 没有顺序错乱 —— 参考包正是靠这个把整个着色管线保持可读。条件可以正常组合 (`select(a, b, c1 && c2)`)。
+
+**细则。** 条件必须是 `bool` (或与操作数长度匹配的 `vecN<bool>` —— 没有隐式数值真值); 两个值必须同类型; 也没有多路形式 —— 从 N 个值里选是一个二路 `select` 链, 或者用 `i32` 索引的数组。
+
+### 数学在哪里舍入: f32()、i32() 与表达式形状
+
+浮点 WGSL 的两个事实决定了计算在哪里舍入, 参考包对两者都特意加了注释 ("only set how the maths rounds" —— 两次)。
+
+**1. const 表达式只在最后舍入一次。** `const` 初始化式里字面量之间的运算在 WGSL 的 AbstractFloat —— 理想实数 —— 中求值, 结果在值具体化的地方一次性舍入到 f32。同样的运算作用在**运行时值**上则**每次运算都舍入**。所以 `const X = 0.1 * 0.7;` (理想实数精确相乘, 舍入一次) 和用携带 `f32(0.1)` 比特的 `a` 写的 `let x = a * 0.7;` (两个操作数都已舍入, 乘法再舍入一次) 可能差在最后一位。显式的 `f32(...)` 钉住边界 —— 值*在转换处*变成 32 位 float, 周围的一切都是明确的 f32 运算。参考包在设置进入表达式的地方套上转换, 并两次注释了意图 —— "只决定数学怎么舍入":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. f32 运算不满足结合律。** 两个代数上相等的表达式舍入结果不同: 参考包把波纹的外向向量算成 `away = world - source`, 其中 `source = world + lean * 9.0` —— 而不是等价的 `-lean * 9.0` —— 并注明这个选择只关乎舍入。走长路径时, 每次减法都发生在以函数其余部分同样的方式舍入过的值之间。
+
+**经验法则。**
+
+- 在值喂给**判断**的地方 —— `step`/`smoothstep` 阈值、哈希输入、精确比较 —— 提前固定舍入 (`f32(K)` 尽早)。那里的 ULP 差异可能翻转一个纹理格; 在颜色数学里永远看不出来。
+- `i32(x)` **向零截断** —— 对"合多少个整纹理格" (`i32(ahead)`) 是对的, 负数需要向下取整时 (`floor` 先行) 是错的。
+- 整数操作数必须类型对齐: 参考包写 `bloxdRenderOffset() * i32(BLOCK_TEXELS)` —— 是 `vec3i × i32`, 不是 `vec3i × f32`.
 
 ### 小时计时器上的免回绕周期
 

@@ -17,7 +17,7 @@ Ejemplos de código orientados a objetivo. El lado del «cómo funciona» vive e
 | [Recetas de nubes](clouds.md) | la textura de nubes, cúmulos/cirros, sombreado, deriva, sombras en el suelo |
 | [Recetas de cielo, sol y luna](sky.md) | ocultar y repintar los cuerpos nativos, formas, halo, estrellas, atardeceres |
 | [Recetas de vértices (solo allow)](vertices.md) | vaivén de hierba, olas, terreno pulsante |
-| [Caja de herramientas matemática](math.md) | hashes, ruido y su gradiente analítico, ciclos sin saltos, soft clip, luma |
+| [Caja de herramientas matemática](math.md) | hashes, ruido y su gradiente analítico, ciclos sin saltos, soft clip, luma, select(), redondeo |
 | [Recetas de realismo](realism.md) | cálido×frío, especular, ACES, sombras proyectadas |
 | [Sombreadores de modelo](model-shaders.md) | v5 — ítems en mano, pieles, vaivén de plantas |
 | [Efectos de encantamiento](enchant-effects.md) | v5 — quitar, reforzar y recolorear el brillo |

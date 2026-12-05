@@ -468,6 +468,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **Wann `bloxdSky()` vorzuziehen ist.** Die echte Funktion folgt dem tatsächlichen Himmel des Spiels (inklusive eines Repaints durch ein anderes Pack); der private Himmel oben ist billiger, stabil und lässt die Stimmung des Wassers von der des Himmels abweichen. Beides sind *Farb*-Reflexionen — keines von beiden kann Terrain, Spieler oder Wolken spiegeln; es gibt keine Szenenfarbe zu sampeln. Sagt es mit uns: **kein SSR**.
 
+**Zwei Tagsignale, zwei Aufgaben.** Beachte, dass der Himmel oben — und jeder Spiegelwelt-Effekt flussabwärts (Glanzfarbe, Wellenkamm-Glimmen, weiße Kämme und Schaumfarbe) — auf `dayBySun(sun)` läuft, der **Sonnenhöhe**, während die Beleuchtungs-Pipeline ([Beleuchtungs-Rezepte L1](lighting.md)) auf `daylight(light)` läuft, der **Luminanz der Himmelsfarbe**. Das Referenzpakt ist explizit ("Sky, glints, glow and foam here go by the sun, not daylight()"). Die Regel:
+
+- **`daylight()`** beantwortet "wie hell ist die Welt dieses Fragments" — es liest `skyLightColour`, dimmt also im Schatten, folgt eigenen Himmeln und funktioniert sogar in Welten ohne Sonne. Alles, was *beleuchtet* — der Grade, das Blocklicht, der Spill — will das.
+- **`dayBySun()`** beantwortet "wo steht die Sonne am Himmel" — es ist für jedes Fragment gleich, denn eine Reflexion beschreibt die *Szene, die der Spiegel sieht*, nicht das Licht des Fragments. Ein halb im Schatten liegender Teich darf nicht zwei verschiedene Himmel spiegeln; sein Himmel, seine Glanze und seine Schaumfarben folgen der einen Sonne.
+- Die beiden treffen sich nur in der **Sichtbarkeit**: Das `skyLight` des Fragments entscheidet weiterhin, ob der Effekt überhaupt zeigt (`mix(0.2, 1.0, skyLight)` auf dem gespiegelten Himmel, `open` auf dem Schimmer) — der Spiegel dunkelt im Schatten ab, er *wechselt nie die Szene*.
+
 **Tuning.** Die drei Himmelskonstanten sind die des Referenz-Packs, nicht die des Spiels — gleiche sie an deine Himmels-Rezepte an ([Rezepte für Himmel, Sonne und Mond](sky.md)) oder setze sie bewusst davon ab (kälteres Wasser unter warmem Himmel liest sich als „tief“). Das `pow(direction.y, 0.6)` verbreitert das Horizontband; 0.45–0.8.
 
 ## W7. Sonnen- und Mond-Glints
@@ -766,6 +772,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**Der volle Opazitäts-Stack, in der Reihenfolge des Referenzpakets.** Das Listing oben zeigt den Tiefenkern; das ausgelieferte `bloxdLiquidSurface` setzt fünf Terme zusammen, einen pro Feature, an einem Ort: der Tiefenkörper (`SHALLOW_ALPHA`→`DEEP_ALPHA` nach Dicke) → die gleichmäßige Grazing-Mischung → mit `SPARKLES` **addieren** die fixen Texel Opazität (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — glitzernde Texel lesen sich als Licht *auf* der Oberfläche, nicht als Dekor darunter, W8) → mit `BLOXD_SCENE_DEPTH` **maximiert** der Uferschaum (`max(alpha, foam · FOAM_OPACITY)` — Schaum ist nie durchsichtig, W11) → erst danach der Strict-Boden und die Klammer. Addieren, dann maximieren, nie verschachtelte Mixes: Jedes Feature trägt exakt einen Term bei und lässt sich abschalten, ohne die anderen zu berühren.
 
 **Einschränkungen.** `bloxdOpaqueBehind()` ist nur aus Surface-/Light-Hooks aufrufbar und nur wo `BLOXD_SCENE_DEPTH` definiert ist — immer in den Liquid-Varianten, nie im Terrain. Es gibt keinen anderen Tiefenpuffer: keine Terrain-auf-Terrain-Weichschatten daraus, kein Depth of Field.
 
@@ -1149,7 +1157,7 @@ Die Wasser-Konstanten des Referenz-Packs — jeder Wert ist die *Entscheidung* d
 | `RING_STRENGTH` | 0.35 | 0–1 | Ring-Amplitude |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | Anteil des gespiegelten Himmels in der Mischung |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | Glint-Keulen |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | spärlich glintende Texel / ihre Breite |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | spärlich glintende Texel / ihre Breite / die Opazität, die sie addieren |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | siehe W10 | — | Absorptionsfarben und -rate |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | Opazität, Tiefe und Streifwinkel |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | die W9-Schichten |

@@ -168,7 +168,7 @@ Als Zip packen — siehe [Vertrieb](getting-started/distribution.md).
 
 - **Format**: eine einzelne `.zip` oder ein Ordner (Ordner-Laden geht nur in Desktop-Browsern)
 - **Inhalt**: eine `pack.json` (auf der obersten Ebene des Pakets; case-insensitive) + 1–256 `.wgsl`-Dateien
-- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; relevant ist das nur für Code, der von der Initialisierungsreihenfolge von `var` abhängt). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
+- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; der einzige reihenfolgeempfindliche Code ist die Initialisierung von `var`s auf Modulebene — nie `#define`/`#ifdef`, denn Präprozessor-Flags werden aus dem ganzen Pack eingesammelt, bevor irgendein Konditional ausgewertet wird, siehe [Präprozessor](api/preprocessor.md)). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
 
 ### Größen- und Formatlimits
 
@@ -216,6 +216,16 @@ Eine Zip, die alles unter einem gemeinsamen Wurzelordner ablegt, bekommt dieses 
 | `keepCircleShadows` | Boolean | optional | auf `true` setzen, um die traditionellen runden Schatten zu behalten, selbst in Paketen, die die Shadow-API benutzen ([Schatten](guides/shadows.md)) |
 
 Jedes andere Feld ignoriert der Loader.
+
+### Das kleinste Manifest, das lädt
+
+`apiVersion` plus `name` ist alles, was die Validierung verlangt — die optionalen Felder sind in der Praxis optional, nicht nur im Schema. Das Referenz-„Ultra“-Pack liefert ein Manifest mit exakt drei Feldern und 64 Bytes:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+Kein `description` (die Settings-UI zeigt schlicht nichts Zusätzliches), kein `keepCircleShadows` — in Spielen mit Entity-Sonnenschatten lässt der Einsatz von `bloxdShadow()` die Engine die kreisförmigen Blob-Schatten unter Spielern und Mobs entfallen, was genau der Look ist, den dieses Pack anstrebt ([Schatten](guides/shadows.md)). Jedes Feld, das du weglässt, ist ein Verhalten, dessen Default du akzeptierst; das minimale Manifest ist ein Statement, keine Abkürzung.
 
 ### Bei abweichender API-Version
 
@@ -1826,6 +1836,31 @@ Hinweis: `bloxdChunkSize` / `bloxdCloudTextureSize` sind `i32` — beim Mischen 
 
 Die bedingte Kompilierung unterstützt nur `#define NAME` (ohne Wert) / `#ifdef` / `#ifndef` / `#else` / `#endif`. Die `#` steht am Zeilenanfang (auch innerhalb von Funktionen ist das zulässig). Das Abgleichen der Flag-Namen ist case-insensitive; ein falscher `#ifdef`-Name lässt die Fehlermeldung die offizielle Menge auflisten.
 
+### Eigene Pack-Flags
+
+`#define NAME` deklariert ein Flag **deines eigenen Packs**; teste es mit `#ifdef` / `#ifndef` überall im Pack — auch aus einer *anderen Datei* heraus:
+
+```wgsl
+// light.wgsl — testet SHADOWS, das pack.wgsl definiert
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**Flags gelten für das ganze Pack.** Der Präprozessor sammelt jedes `#define` aus jeder Datei ein, *bevor* er ein einziges `#ifdef` auswertet — die Dateireihenfolge ist für Flags also nie relevant. Das Referenzpaket definiert seine sechs Schalter in `pack.wgsl`, und `light.wgsl` — das in der pfadgeordneten Konkatenation des Loaders *vor* `pack.wgsl` einsortiert wird — testet trotzdem problemlos `#ifdef SHADOWS` ([Packstruktur](getting-started/pack-structure.md)). Ein Schalter darf dort stehen, wo er sich am besten liest; er muss seinen Verwendern nicht vorausgehen.
+
+Ein `#ifdef` auf ein Flag, das dein Pack nie definiert, wertet schlicht **false** aus — genau so schaltet ein Feature-Schalter ein Feature ab (die `#define`-Zeile auskommentieren, und jeder gesicherte Block verschwindet). Die Ausnahme sind reservierte Namen: Das Präfix `bloxd` ist der Engine vorbehalten, deshalb scheitert die Prüfung eines `bloxd`-geschriebenen Namens, der nicht einer der drei offiziellen Makros ist, an der Validierung, und die Meldung listet die offizielle Menge auf.
+
+Die Regeln, in den Worten des Validators:
+
+- **Keine Werte.** *"#define takes only a flag name; values use const."* Ein Flag ist an/aus; die Zahl trägt ein `const`.
+- **Engine-Namen sind tabu.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **Keine Defines innerhalb von Konditionalen.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* Ein Flag kann nicht bedingt sein, und es gibt weder `#undef` noch `#elif`.
+- **Nur diese fünf Direktiven existieren.** Jede andere `#`-Zeile: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **Ein `#else` pro Block.** Ein zweites: *"This #ifdef or #ifndef already has an #else."* Ein verwaistes `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+
+> Das Referenzpaket macht jede seiner sechs Features zu einem Flag (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`), damit Code, Konstanten und Kosten gemeinsam verschwinden, sobald eine einzige Zeile auskommentiert wird ([Pack-Architektur](guides/architecture.md)).
+
 ### Definierte Makros (3)
 
 | Makro | Definiert in | Typische Verwendung |
@@ -3160,7 +3195,7 @@ Wie ein *großes* Shader-Pack zusammenhält: Feature-Schalter, Quell-Aufteilung,
 
 ### Ein Pack, eine Datei, viele Quellen
 
-Der Loader liest eine **einzige `pack.wgsl`** (plus `pack.json`). Das ist das Pack-Format; nichts darin lädt eine zweite WGSL-Datei. Ein großes Pack wird *in Stücken verfasst* — die Referenz hält `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` und `common.wgsl` neben `pack.wgsl` — und verkettet sie (im Fall der Referenz: `pack.wgsl` zuerst, damit seine Feature-Schalter und Konstanten definiert sind, dann die Module, dann nichts — die Hooks leben in `pack.wgsl`) zu der einen Datei, die es ausliefert. WGSL-Deklarationen auf Modul-Ebene sind reihenfolgeunabhängig, also interessiert sich nur der **Präprozessor** für die Reihenfolge: jedes `#define` muss textuell vor dem `#ifdef` stehen, das es testet.
+Der Loader liest **jede `.wgsl`-Datei im Zip** (plus `pack.json`) und verkettet sie in **Pfadreihenfolge** zu einem einzigen Modul — es gibt kein `#include` und keine besondere Einstiegsdatei. `pack.wgsl` ist nur die *Konvention* für den Einstieg (das Default-Pack der Engine trägt denselben Namen); der Loader behandelt sie nicht besonders, und in der Zip des Referenzpakets steht sie in der Pfadreihenfolge an sechster Stelle, zwischen `light.wgsl` und `water.wgsl`. Nichts geht kaputt, und zwar aus zwei Gründen: WGSL-Deklarationen auf Modulebene sind reihenfolgeunabhängig, und **Präprozessor-Flags sind pack-global** — jedes `#define` wird aus jeder Datei eingesammelt, bevor irgendein `#ifdef` ausgewertet wird, sodass `light.wgsl` ein `#ifdef SHADOWS` testen kann, das `pack.wgsl` definiert, obwohl es früher einsortiert ist ([Präprozessor](api/preprocessor.md)). Die einzige Reihenfolge, die zählt, ist die Initialisierung von `var`s auf Modulebene ([Packstruktur](getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        Feature-Schalter (#define), Tuning-Konstanten, die Hooks
@@ -3176,6 +3211,21 @@ clouds.wgsl      der Wolken-Bake + der Himmels-Marsch
 **Verantwortungsaufteilung.** Mathematik lebt in `common`; ein *Material* pro Datei; die Beleuchtungs-Pipeline — die jedes Material aufruft — in `light`; die geometrieunabhängige Atmosphäre in `clouds`; und die Hooks, der einzige Code, zu dem die Engine eine Meinung hat, in `pack`. Wird eine Funktion von zwei Materialien benutzt, wandert sie eine Ebene tiefer. Der Lohn ist Diffbarkeit und Wiederverwendung: Die Glints des Eises und die Glints des Wassers teilen sich `hashCell` und `hourCycle`, ohne dass ein Material vom Dasein des anderen weiß.
 
 Halte deinen Build-Schritt trivial und sichtbar (ein `cat` in einem Skript oder die Export-Funktion deines Editors); ein Pack, das sich nicht mit einem einzigen Befehl aus seiner Quelle wiederzusammensetzen lässt, driftet binnen einer Woche von seiner Quelle ab.
+
+### Welche Hooks das Referenzpaket überschreibt
+
+Ein Pack kann zehn Render-Hooks plus den Cloud-Bake definieren; das Referenzpaket implementiert genau sechs — und jede Abwesenheit ist ebenfalls eine bewusste Entscheidung:
+
+| Hook | Wohnort | Warum
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | der Dispatcher: Eis gegen den Solid-Pfad
+| `bloxdModelLight` | `pack.wgsl` | eine Zeile — `return solidLight(surface, light);` — Models teilen den Solid-Grade des Terrains, damit Mobs, Items und Spieler nie aufgeklebt wirken
+| `bloxdLiquidSurface` | `pack.wgsl` | Wellen-Normalen, Tiefenfarbe, der Opazitäts-Stack
+| `bloxdLiquidLight` | `pack.wgsl` | gespiegelter Himmel, Glitzer, Schaum, Grading, Nebel
+| `bloxdSkyLight` | `pack.wgsl` | die Wolkenschicht, hinter `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | der Cloud-Bake samt Helfern
+
+Die fünf, die beim Engine-Default bleiben: alle drei **Vertex-Hooks** (das Pack verlegt Wellen in Normalen, nicht in Geometrie — die strengste Regel durch Nicht-Teilnahme erfüllt), **`bloxdTerrainSurface`** (keine per-Texel-Terrain-Verzerrung) und **`bloxdModelSurface`** (Models behalten die eigene Surface-Behandlung der Engine). Jeder Hook, den du schreibst, ist eine Variante, die du testen musst; ein Hook, den du nicht brauchst, ist ein Hook, den du nicht schreibst.
 
 ### Feature-Schalter: `#define` deine eigenen
 
@@ -3870,7 +3920,7 @@ Zielgerichtete Codebeispiele. Die „wie es funktioniert“-Seite lebt in den [L
 | [Wolkenrezepte](recipes/clouds.md) | die Wolkentextur, Cumulus/Cirrus, Schattierung, Drift, Bodenschatten |
 | [Rezepte für Himmel, Sonne und Mond](recipes/sky.md) | die nativen Himmelskörper verstecken und neu malen, Formen, Glow, Sterne, Sonnenuntergänge |
 | [Vertexrezepte (nur allow)](recipes/vertices.md) | Gras-Wiegen, Wellen, pulsierendes Terrain |
-| [Mathematik-Werkzeugkasten](recipes/math.md) | Hashes, Noise mit analytischem Gradienten, wrap-sichere Zyklen, Soft Clip, Luma |
+| [Mathematik-Werkzeugkasten](recipes/math.md) | Hashes, Noise mit analytischem Gradienten, wrap-sichere Zyklen, Soft Clip, Luma, select(), Rundung |
 | [Realismusrezepte](recipes/realism.md) | warm×kalt, Specular, ACES, projizierte Schatten |
 | [Modell-Shader](recipes/model-shaders.md) | v5 — gehaltene Items, Skins, Pflanzen-Wiegen |
 | [Enchant-Effekte](recipes/enchant-effects.md) | v5 — Glint entfernen, verstärken, umfärben |
@@ -4105,7 +4155,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Für Effekte, die die *Höhe der Sonne* wollen (Golden-Hour-Färbung), teste die Richtung — aber halte die beiden Begriffe getrennt: Welten ohne Sonne haben trotzdem Tag und Nacht ([Sonne und Mond](internals/sun-and-moon.md)).
+Für Effekte, die die *Höhe der Sonne* wollen (Golden-Hour-Färbung), teste die Richtung — aber halte die beiden Begriffe getrennt: Welten ohne Sonne haben trotzdem Tag und Nacht ([Sonne und Mond](internals/sun-and-moon.md)). Die vollständige Entscheidungsregel — welche Effekte welches Signal nehmen, und warum Spiegelwelt-Effekte dieses hier bewusst ignorieren — steht in [Wasser-Rezepte W6](recipes/water.md).
 
 #### L2. Echte Schatten, die das Flächen-Shading des Spiels behalten
 
@@ -5119,6 +5169,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **Wann `bloxdSky()` vorzuziehen ist.** Die echte Funktion folgt dem tatsächlichen Himmel des Spiels (inklusive eines Repaints durch ein anderes Pack); der private Himmel oben ist billiger, stabil und lässt die Stimmung des Wassers von der des Himmels abweichen. Beides sind *Farb*-Reflexionen — keines von beiden kann Terrain, Spieler oder Wolken spiegeln; es gibt keine Szenenfarbe zu sampeln. Sagt es mit uns: **kein SSR**.
 
+**Zwei Tagsignale, zwei Aufgaben.** Beachte, dass der Himmel oben — und jeder Spiegelwelt-Effekt flussabwärts (Glanzfarbe, Wellenkamm-Glimmen, weiße Kämme und Schaumfarbe) — auf `dayBySun(sun)` läuft, der **Sonnenhöhe**, während die Beleuchtungs-Pipeline ([Beleuchtungs-Rezepte L1](recipes/lighting.md)) auf `daylight(light)` läuft, der **Luminanz der Himmelsfarbe**. Das Referenzpakt ist explizit ("Sky, glints, glow and foam here go by the sun, not daylight()"). Die Regel:
+
+- **`daylight()`** beantwortet "wie hell ist die Welt dieses Fragments" — es liest `skyLightColour`, dimmt also im Schatten, folgt eigenen Himmeln und funktioniert sogar in Welten ohne Sonne. Alles, was *beleuchtet* — der Grade, das Blocklicht, der Spill — will das.
+- **`dayBySun()`** beantwortet "wo steht die Sonne am Himmel" — es ist für jedes Fragment gleich, denn eine Reflexion beschreibt die *Szene, die der Spiegel sieht*, nicht das Licht des Fragments. Ein halb im Schatten liegender Teich darf nicht zwei verschiedene Himmel spiegeln; sein Himmel, seine Glanze und seine Schaumfarben folgen der einen Sonne.
+- Die beiden treffen sich nur in der **Sichtbarkeit**: Das `skyLight` des Fragments entscheidet weiterhin, ob der Effekt überhaupt zeigt (`mix(0.2, 1.0, skyLight)` auf dem gespiegelten Himmel, `open` auf dem Schimmer) — der Spiegel dunkelt im Schatten ab, er *wechselt nie die Szene*.
+
 **Tuning.** Die drei Himmelskonstanten sind die des Referenz-Packs, nicht die des Spiels — gleiche sie an deine Himmels-Rezepte an ([Rezepte für Himmel, Sonne und Mond](recipes/sky.md)) oder setze sie bewusst davon ab (kälteres Wasser unter warmem Himmel liest sich als „tief“). Das `pow(direction.y, 0.6)` verbreitert das Horizontband; 0.45–0.8.
 
 ### W7. Sonnen- und Mond-Glints
@@ -5417,6 +5473,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**Der volle Opazitäts-Stack, in der Reihenfolge des Referenzpakets.** Das Listing oben zeigt den Tiefenkern; das ausgelieferte `bloxdLiquidSurface` setzt fünf Terme zusammen, einen pro Feature, an einem Ort: der Tiefenkörper (`SHALLOW_ALPHA`→`DEEP_ALPHA` nach Dicke) → die gleichmäßige Grazing-Mischung → mit `SPARKLES` **addieren** die fixen Texel Opazität (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — glitzernde Texel lesen sich als Licht *auf* der Oberfläche, nicht als Dekor darunter, W8) → mit `BLOXD_SCENE_DEPTH` **maximiert** der Uferschaum (`max(alpha, foam · FOAM_OPACITY)` — Schaum ist nie durchsichtig, W11) → erst danach der Strict-Boden und die Klammer. Addieren, dann maximieren, nie verschachtelte Mixes: Jedes Feature trägt exakt einen Term bei und lässt sich abschalten, ohne die anderen zu berühren.
 
 **Einschränkungen.** `bloxdOpaqueBehind()` ist nur aus Surface-/Light-Hooks aufrufbar und nur wo `BLOXD_SCENE_DEPTH` definiert ist — immer in den Liquid-Varianten, nie im Terrain. Es gibt keinen anderen Tiefenpuffer: keine Terrain-auf-Terrain-Weichschatten daraus, kein Depth of Field.
 
@@ -5800,7 +5858,7 @@ Die Wasser-Konstanten des Referenz-Packs — jeder Wert ist die *Entscheidung* d
 | `RING_STRENGTH` | 0.35 | 0–1 | Ring-Amplitude |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | Anteil des gespiegelten Himmels in der Mischung |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | Glint-Keulen |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | spärlich glintende Texel / ihre Breite |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | spärlich glintende Texel / ihre Breite / die Opazität, die sie addieren |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | siehe W10 | — | Absorptionsfarben und -rate |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | Opazität, Tiefe und Streifwinkel |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | die W9-Schichten |
@@ -5998,7 +6056,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Tuning.** `packIceGlintShare` 0.2–0.5 mit `packIceGlintOn` 0.1–0.25: mehr Texel länger an, oder weniger und dafür heller — das zweite liest sich kälter. Die Zyklus-Streuung `360 + random·360` gibt Perioden von 5–10 s; weite sie für trägeres Eis. Der Offset `1048576` ist willkürlich, aber muss *groß* sein — kleine Offsets korrelieren mit dem Basis-Hash.
+**Tuning.** `packIceGlintShare` 0.2–0.5 mit `packIceGlintOn` 0.1–0.25: mehr Texel länger an, oder weniger und dafür heller — das zweite liest sich kälter. Die Zyklus-Streuung `360 + random·360` gibt Perioden von 5–10 s; weite sie für trägeres Eis. Der Offset `1048576` kann jede verschiedene Ganzzahl sein — siehe [gesalzene Zellen](recipes/math.md); die weite Zelle ist nur die doppelte Sicherheit.
 
 **Fehler und Abhilfen.**
 - **Glints kriechen mit der Kamera** — du hast Render-Texel ohne `bloxdRenderOffset()·8` gehasht.
@@ -7244,7 +7302,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-Brauchst du einen **vierten** unabhängigen Wert aus derselben Zelle? Hashe eine weit entfernte Zelle: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. Der Offset ist beliebig, aber er muss groß sein — kleine Offsets korrelieren mit dem Basis-Hash.
+Die letzte Zeile ist das Bit-Idiom, das einen Hash in eine Zahl verwandelt: `v >> vec3u(8)` behält die oberen 24 Bits jedes Kanals (genug Streuung, schon lawinenartig gemischt), und `/ 16777216.0` — also ÷2²⁴ — bildet sie auf 0–1 ab.
+
+#### Ein Hash, viele Ströme: gesalzene Zellen
+
+Die drei Zufallswerte eines `hashCell`-Aufrufs sind unabhängig *voneinander*, aber zwei Effekte, die **dieselbe Zelle** hashen, bekämen *dieselben* drei Werte — das Texel, das glitzert, würde immer im selben Augenblick schäumen. Die Lösung ist das Salt-Idiom des Referenzpakets: Gib jedem Effekt seinen eigenen festen Offset und hashe die gesalzene Zelle. **Eine Hash-Funktion, so viele unabhängige Zufallsströme, wie du brauchst:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // Wasser: Texel-Glitzer
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // Uferschaum-Körnung
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // ein 4. Wert für Eis
+```
+
+Jeder **verschiedene ganzzahlige Offset** ergibt einen unkorrelierten Strom: PCG3D ist ein Permutations-Hash, verschiedene Integer-Eingaben lawinen unabhängig — das Referenzpaket nutzt kleine Offsets (5, 0, 37) und (0, 77, 0) genauso unbesorgt wie einen weiten. Ein weiter Offset wie (0, 1048576, 0) ("ein Texel weit oben") ist Gürtel und Hosenträger: Er kann nie mit einer echten Nachbarzelle kollidieren, die ein anderer Effekt hashen könnte, und liest sich im Quelltext als Absicht. Was du *nicht* tun darfst: ein Salt für zwei Effekte wiederzuverwenden — genau die Kollision, die das Idiom verhindern soll.
 
 #### Value-Noise und sein analytischer Gradient
 
@@ -7289,6 +7359,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 Die Engine-Funktion `bloxdValueNoise2dSlope` liefert dieselbe `(value, slope)`-Gestalt aus der Noise-Textur — bevoruge sie, wenn dir ihre 256er-Periode und Quantisierung passen; schreib deine eigene (wie oben), wenn mehrere Effekte denselben Hash teilen müssen oder du eine beliebige Skala brauchst. **Domain-Warping** — den Abtastpunkt um die Steigung eines anderen Noises zu verschieben, bevor ausgewertet wird — macht gerade Bänder zu wandernden; ausgearbeitete Beispiele in [Rezepte für Wasser W2](recipes/water.md).
+
+### select(): der ternäre Operator, den WGSL nicht hat
+
+WGSL hat **keinen `?:`-Operator**. Jedes "dieser Wert hängt von einer Bedingung ab" ist ein `select()`, und die Argumentreihenfolge ist der Klassiker-Bug — **der Falsch-Wert kommt zuerst**:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = Bedingung ? trueValue : falseValue
+```
+
+```wgsl
+// Die Sonnenrichtung, nachts die des Mondes (genau gegenüber) — ohne Verzweigung.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+Die Skalarform ersetzt einen ternären Operator. Die **Vektorform ist eine Auswahl pro Komponente**, und dort verdient sie sich ihr Geld:
+
+```wgsl
+// Jede Achse schreitet mit ihrem eigenen Vorzeichen — eine Zeile für vier Verzweigungskombinationen.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, unabhängig von texelStep.y
+```
+
+Das ist der Schritt eines Texel-für-Texel-Marsches ([Wolken-Rezepte C7](recipes/clouds.md)): die nächste Kante in x oder in z überschreiten, jede Achse entscheidet für sich. In GLSL würdest du zwei ternäre Operatoren oder eine if-Kette schreiben; `select` erledigt den ganzen Vektor in einem Ausdruck. Weitere Formen aus dem Referenzpaket:
+
+```wgsl
+select(through, depth, top)        // Oberseite ? Fall zum Grund : entlang des Augenstrahls
+select(0.0, fade, share < 1.0)     // Wolkenbedeckung: 0, außer wirklich Wolke
+select(byDay, byNight, moonward)   // Glanzfarbe der Sonne, oder die des Mondes
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // Ehrlichkeits-Klausel
+```
+
+**Warum verzweigungsfrei zählt**, ist nicht Geschwindigkeit (kurze Verzweigungen werden ohnehin eingeebnet): `select` *liest sich als Wert*. Eine aus verschachtelten `select`s gebaute Farbe ist ein Ausdruck pro Größe — kein `var`, das eine if-Kette entlanggeschrieben wird, kein Durchfallen, keine Reihenfolge, die verrutscht — deshalb bleibt im Referenzpakt eine ganze Shading-Pipeline lesbar. Bedingungen setzen sich normal zusammen (`select(a, b, c1 && c2)`).
+
+**Kleingedrucktes.** Die Bedingung muss `bool` sein (oder `vecN<bool>` passend zur Länge der Operanden — keine implizite numerische Wahrheit), beide Werte müssen denselben Typ haben, und es gibt keine Mehrwege-Form — eine Wahl unter N Werten ist eine Kette aus zweiwertigen `select`s oder ein über ein `i32` indiziertes Array.
+
+### Wo die Mathematik rundet: f32(), i32() und Ausdrucksform
+
+Zwei Fakten über Fließkomma-WGSL bestimmen, wo eine Rechnung rundet, und das Referenzpakt kommentiert beide ausdrücklich ("only set how the maths rounds" — zweimal).
+
+**1. Const-Ausdrücke runden einmal, am Ende.** Arithmetik zwischen Literalen in einem `const`-Initialisierer wird in WGSLs AbstractFloat ausgewertet — idealen reellen Zahlen — und das Ergebnis wird dort, wo der Wert materialisiert, einmal auf f32 gerundet. Dieselbe Arithmetik auf **Laufzeitwerten** rundet **bei jeder Operation**. Deshalb können `const X = 0.1 * 0.7;` (die idealen Reellen exakt multipliziert, einmal gerundet) und `let x = a * 0.7;` mit `a` als `f32(0.1)` (beide Operanden schon gerundet, die Multiplikation rundet erneut) um ein letztes Bit auseinanderliegen. Ein explizites `f32(...)` setzt die Grenze — der Wert wird *am Cast* zur 32-Bit-Float, und alles drumherum ist eindeutige f32-Arithmetik. Das Referenzpakt setzt Casts um seine Einstellungen, wo sie in Ausdrücke einfließen, und kommentiert die Absicht zweimal — "bestimmt nur, wie die Mathematik rundet":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. f32-Arithmetik ist nicht assoziativ.** Zwei algebraisch gleiche Ausdrücke runden unterschiedlich: das Referenzpakt berechnet den Auswärtsvektor eines Rings als `away = world - source` mit `source = world + lean * 9.0` — *nicht* als das äquivalente `-lean * 9.0` — und merkt an, dass die Wahl nur das Runden betrifft. Auf dem langen Weg findet jede Subtraktion zwischen Werten statt, die schon so gerundet sind wie der Rest der Funktion.
+
+**Faustregeln.**
+
+- Runden festlegen (`f32(K)` früh), wo ein Wert in eine **Entscheidung** fließt — eine `step`/`smoothstep`-Schwelle, eine Hash-Eingabe, ein exakter Vergleich. ULP-Differenzen können dort ein Texel kippen lassen; in Farbmathematik zeigen sie sich nie.
+- `i32(x)` **schneidet gegen null ab** — richtig für "wie viele ganze Texel" (`i32(ahead)`), falsch, wenn Negatives abrunden soll (vorher `floor`).
+- Ganzzahlige Operanden müssen zusammenpassen: das Referenzpakt schreibt `bloxdRenderOffset() * i32(BLOCK_TEXELS)` — `vec3i × i32`, nicht `vec3i × f32`.
 
 ### Wrap-sichere Zyklen auf dem Stunden-Timer
 

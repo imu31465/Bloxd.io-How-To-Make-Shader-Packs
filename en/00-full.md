@@ -168,7 +168,7 @@ Zip it up — see [Distribution](getting-started/distribution.md).
 
 - **Format**: a single `.zip`, or a folder (folder loading is desktop browsers only)
 - **Contents**: one `pack.json` (at the top level of the pack; case-insensitive) + 1–256 `.wgsl` files
-- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; this only affects code that depends on the initialization order of `var`). Non-`.wgsl` files (such as README files) are ignored.
+- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; the only order-sensitive code is the initialization of module-scope `var`s — never `#define`/`#ifdef`, because preprocessor flags are gathered from the whole pack before any conditional is evaluated, see [Preprocessor](api/preprocessor.md)). Non-`.wgsl` files (such as README files) are ignored.
 
 ### Size and format limits
 
@@ -216,6 +216,16 @@ A zip that stores everything under one common root folder has that prefix stripp
 | `keepCircleShadows` | boolean | optional | Set to `true` to retain the traditional circular shadows even in packs that use the shadow API ([Shadows](guides/shadows.md)) |
 
 Every other field is ignored by the loader.
+
+### The smallest manifest that loads
+
+`apiVersion` plus `name` is all validation requires — the optional fields are optional in practice, not just in schema. The reference "Ultra" pack ships a manifest of exactly three fields and 64 bytes:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+No `description` (the settings UI simply shows nothing extra), and no `keepCircleShadows` — so in games that cast entity sun shadows, the pack's use of `bloxdShadow()` makes the engine drop the circular blob shadows under players and mobs, which is the look that pack wants anyway ([Shadows](guides/shadows.md)). Every field you omit is a behaviour you accept the default for; the minimal manifest is a statement, not a shortcut.
 
 ### What happens on version mismatch
 
@@ -1830,6 +1840,31 @@ Note: `bloxdChunkSize` / `bloxdCloudTextureSize` are `i32` — cast with `f32(bl
 
 Conditional compilation supports only `#define NAME` (no value) / `#ifdef` / `#ifndef` / `#else` / `#endif`. The `#` goes at the start of a line (inside functions is fine). Flag-name matching is case-insensitive; a wrong `#ifdef` name makes the error message list the official set.
 
+### Pack-defined flags
+
+`#define NAME` declares a flag **of your own**; test it with `#ifdef` / `#ifndef` anywhere in the pack — including from a *different file*:
+
+```wgsl
+// light.wgsl — tests SHADOWS, which pack.wgsl defines
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**Flags are defined for the whole pack.** The preprocessor gathers every `#define` from every file *before* it evaluates any `#ifdef`, so file order never matters for flags. The reference pack defines its six switches in `pack.wgsl` and `light.wgsl` — which sorts *before* `pack.wgsl` in the loader's path-ordered concatenation — tests `#ifdef SHADOWS` all the same ([Pack structure](getting-started/pack-structure.md)). A switch lives wherever it reads best; it does not have to precede its uses.
+
+An `#ifdef` on a flag your pack never defines simply evaluates **false** — that is precisely how a feature switch turns a feature off (comment out the `#define`, every guarded block vanishes). The exception is reserved names: the `bloxd` prefix is engine-only, so testing a `bloxd`-spelled name that is not one of the three official macros fails validation and the message lists the official set.
+
+The rules, in the validator's own words:
+
+- **No values.** *"#define takes only a flag name; values use const."* A flag is on/off; a `const` carries the number.
+- **Engine names are off-limits.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **No defines inside conditionals.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* A flag cannot be conditional, and there is no `#undef` and no `#elif`.
+- **Only the five directives exist.** Any other `#` line: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **One `#else` per block.** A second: *"This #ifdef or #ifndef already has an #else."* A stray `#else`/`#endif`: *"… has no #ifdef or #ifndef to belong to."*
+
+> The reference pack turns each of its six features into a flag (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) so that code, constants and cost vanish together when one line is commented out ([Pack architecture](guides/architecture.md)).
+
 ### Defined macros (3)
 
 | Macro | Defined in | Typical use |
@@ -3163,7 +3198,7 @@ How a *large* shader pack holds together: feature switches, source split, shared
 
 ### One pack, one file, many sources
 
-The loader reads a **single `pack.wgsl`** (plus `pack.json`). That is the pack format; nothing in it loads a second WGSL file. A large pack *authors* in pieces — the reference keeps `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` and `common.wgsl` beside `pack.wgsl` — and concatenates them (in the reference's case: `pack.wgsl` first, so its feature switches and constants are defined, then the modules, then nothing — the hooks live in `pack.wgsl`) into the one file it ships. WGSL module-scope declarations are order-independent, so only the **preprocessor** cares about order: every `#define` must textually precede the `#ifdef` that tests it.
+The loader reads **every `.wgsl` file in the zip** (plus `pack.json`) and concatenates them into a single module, in **path order** — there is no `#include` and no special entry file. `pack.wgsl` is only the *convention* for the entry (the engine's own default pack uses that name); the loader gives it no special treatment, and in the reference's own zip path order puts it sixth, between `light.wgsl` and `water.wgsl`. Nothing breaks, for two reasons: WGSL module-scope declarations are order-independent, and **preprocessor flags are pack-global** — every `#define` is gathered from every file before any `#ifdef` is evaluated, so `light.wgsl` can test `#ifdef SHADOWS` that `pack.wgsl` defines even though it sorts earlier ([Preprocessor](api/preprocessor.md)). The only order that matters is the initialization of module-scope `var`s ([Pack structure](getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        feature switches (#define), tuning constants, the hooks
@@ -3179,6 +3214,21 @@ clouds.wgsl      the cloud bake + the sky march
 **Responsibility split.** Math lives in `common`; one *material* per file; the lighting pipeline — which every material calls — in `light`; geometry-independent atmosphere in `clouds`; and the hooks, the only code the engine has opinions about, in `pack`. If a function is used by two materials, it moves down a level. The payoff is diff-ability and reuse: ice's glints and water's glints share `hashCell` and `hourCycle` without either material knowing the other exists.
 
 Keep your build step trivial and visible (a `cat` in a script, or the export function of your editor); a pack that can't be reassembled from source in one command will drift from its source within a week.
+
+### Which hooks the reference overrides
+
+A pack can define ten render hooks plus the cloud bake; the reference implements exactly six, and each absence is a decision too:
+
+| Hook | Lives in | Why
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | the dispatcher: ice vs. the solid path
+| `bloxdModelLight` | `pack.wgsl` | one line — `return solidLight(surface, light);` — models share the terrain's solid grade, so mobs, items and players never look pasted onto the world
+| `bloxdLiquidSurface` | `pack.wgsl` | wave normals, depth colour, the opacity stack
+| `bloxdLiquidLight` | `pack.wgsl` | mirrored sky, glints, foam, grading, fog
+| `bloxdSkyLight` | `pack.wgsl` | the cloud layer, behind `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | the cloud bake, with its helpers
+
+The five that stay at engine defaults: all three **vertex hooks** (the pack moves waves into normals, not geometry — the strictest rule satisfied by not playing), **`bloxdTerrainSurface`** (no per-texel terrain distortion) and **`bloxdModelSurface`** (models keep the engine's own surface treatment). Every hook you write is a variant you must test; a hook you don't need is a hook you don't write.
 
 ### Feature switches: `#define` your own
 
@@ -3871,7 +3921,7 @@ Goal-oriented code examples. The "how it works" side lives in [Guides](guides/).
 | [Cloud recipes](recipes/clouds.md) | the cloud texture, cumulus/cirrus, shading, drift, ground shadows |
 | [Sky, sun and moon recipes](recipes/sky.md) | hide-and-repaint the native bodies, shapes, glow, stars, sunsets |
 | [Vertex recipes (allow only)](recipes/vertices.md) | grass sway, waves, pulsing terrain |
-| [Math toolbox](recipes/math.md) | hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma |
+| [Math toolbox](recipes/math.md) | hashes, noise and its analytic gradient, wrap-safe cycles, soft clip, luma, select(), rounding |
 | [Realism recipes](recipes/realism.md) | warm×cool, specular, ACES, projected shadows |
 | [Model shaders](recipes/model-shaders.md) | v5 — held items, skins, plant sway |
 | [Enchant effects](recipes/enchant-effects.md) | v5 — removing, boosting, recoloring the glint |
@@ -4104,7 +4154,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-For effects that want the *sun's* height (golden-hour colouring), test the direction — but keep the two notions separate: worlds without a sun still have day and night ([The sun and the moon](internals/sun-and-moon.md)).
+For effects that want the *sun's* height (golden-hour colouring), test the direction — but keep the two notions separate: worlds without a sun still have day and night ([The sun and the moon](internals/sun-and-moon.md)). The full decision rule — which effects take which signal, and why mirror-world effects deliberately ignore this one — is in [Water recipes W6](recipes/water.md).
 
 #### L2. Real shadows that keep the game's face shading
 
@@ -5114,6 +5164,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **When to prefer `bloxdSky()`.** The real function follows the game's actual sky (including another pack's repaint of it); the private sky above is cheaper, stable, and lets the water's mood differ from the sky's. Both are *colour* reflections — neither can mirror terrain, players or clouds; there is no scene colour to sample. Say it with us: **no SSR**.
 
+**Two day signals, two jobs.** Notice the sky above — and every mirror-world effect downstream (glint colour, crest glow, whitecap and foam colour) — runs on `dayBySun(sun)`, the **sun's height**, while the lighting pipeline ([Lighting recipes L1](recipes/lighting.md)) runs on `daylight(light)`, the **sky colour's luminance**. The reference is explicit about this ("Sky, glints, glow and foam here go by the sun, not daylight()"). The rule:
+
+- **`daylight()`** answers "how bright is this fragment's world" — it reads `skyLightColour`, so it dims in shade, tracks custom skies, and works in worlds with no sun at all. Everything that *lights* — the grade, block light, spill — wants that.
+- **`dayBySun()`** answers "where is the sun in the sky" — it is the same for every fragment, because a reflection describes the *scene the mirror sees*, not the fragment's own light. A pond half in shadow must not mirror two different skies; its sky, glints and foam tint all follow the one sun.
+- The two meet only at **visibility**: the fragment's `skyLight` still gates whether the effect shows at all (`mix(0.2, 1.0, skyLight)` on the mirrored sky, `open` on the sheen) — the mirror dims in shade, it just never *changes scene*.
+
 **Tuning.** The three sky constants are the reference pack's, not the game's — match them to your sky recipes ([Sky, sun and moon recipes](recipes/sky.md)) or deliberately offset them (colder water under a warm sky reads as "deep"). The `pow(direction.y, 0.6)` widens the horizon band; 0.45–0.8.
 
 ### W7. Sun and moon glints
@@ -5412,6 +5468,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**The full opacity stack, in the reference's order.** The listing above shows the depth core; the shipped `bloxdLiquidSurface` composes five terms, one per feature, in one place: the depth body (`SHALLOW_ALPHA`→`DEEP_ALPHA` by thickness) → the even grazing mix → with `SPARKLES` the fixed texels **add** opacity (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — glinting texels read as light sitting *on* the surface, not a decal under it, W8) → with `BLOXD_SCENE_DEPTH` shore foam **maxes** it (`max(alpha, foam · FOAM_OPACITY)` — foam is never see-through, W11) → and only then the strict floor and the clamp. Add-then-max, never nested mixes: each feature contributes exactly one term and can be switched off without touching the others.
 
 **Constraints.** `bloxdOpaqueBehind()` is callable from surface/light hooks only, and only where `BLOXD_SCENE_DEPTH` is defined — always the liquid variants, never terrain. There is no other depth buffer: no terrain-on-terrain soft shadows from it, no depth of field.
 
@@ -5795,7 +5853,7 @@ The reference pack's water constants — every value is that pack's *choice*, li
 | `RING_STRENGTH` | 0.35 | 0–1 | ring amplitude |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | share of the mirrored sky mixed in |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | glint lobes |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | sparse glinting texels / their width |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | sparse glinting texels / their width / the opacity they add |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | see W10 | — | absorption colours and rate |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacity, depth and grazing |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | the W9 layers |
@@ -5993,7 +6051,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Tuning.** `packIceGlintShare` 0.2–0.5 with `packIceGlintOn` 0.1–0.25: more texels on longer, or fewer and brighter — the second reads colder. The cycle spread `360 + random·360` gives 5–10 s periods; widen for lazier ice. The `1048576` offset is arbitrary but must be *large* — small offsets correlate with the base hash.
+**Tuning.** `packIceGlintShare` 0.2–0.5 with `packIceGlintOn` 0.1–0.25: more texels on longer, or fewer and brighter — the second reads colder. The cycle spread `360 + random·360` gives 5–10 s periods; widen for lazier ice. The `1048576` offset can be any distinct integer — see [salted cells](recipes/math.md) — the far cell is just belt-and-braces.
 
 **Failures and fixes.**
 - **Glints crawl with the camera** — you hashed render texels without `bloxdRenderOffset()·8`.
@@ -7236,7 +7294,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-Need a **fourth** independent value from the same cell? Hash a far-away cell: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. The offset is arbitrary but must be large — small offsets correlate with the base hash.
+The last line is the bit-idiom that turns a hash into a number: `v >> vec3u(8)` keeps each channel's top 24 bits (enough spread, already avalanched), and `/ 16777216.0` — that is, ÷2²⁴ — maps them to 0–1.
+
+#### One hash, many streams: salted cells
+
+The three randoms of one `hashCell` call are independent of *each other*, but two effects that hash the **same cell** would receive the *same* three values — the texel that glints would always foam at the same moment. The fix is the reference pack's salt idiom: give each effect its own fixed offset and hash the salted cell. **One hash function, as many independent random streams as you need:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // water's texel glints
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // shore foam grain
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // a 4th value for ice
+```
+
+Any **distinct integer offset** gives a decorrelated stream: PCG3D is a permutation hash, so different integer inputs avalanche independently — the reference salts with small offsets (5, 0, 37) and (0, 77, 0) exactly as freely as with a far one. A far offset like (0, 1048576, 0) ("a texel far above") is belt-and-braces: it can never collide with a real neighbouring cell some other effect might hash, and it reads as deliberate in the source. What you must *not* do is reuse one salt for two effects — that is the collision the idiom exists to prevent.
 
 #### Value noise and its analytic gradient
 
@@ -7281,6 +7351,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 The engine's `bloxdValueNoise2dSlope` gives the same `(value, slope)` shape from the noise texture — prefer it when its 256-period and quantization suit you; roll your own (as above) when several effects must share one hash, or when you need arbitrary scale. **Domain warping** — displacing the sample point by another noise's slope before evaluating — turns straight bands into wandering ones; worked examples in [Water recipes W2](recipes/water.md).
+
+### select(): the ternary WGSL doesn't have
+
+WGSL has **no `?:` operator**. Every "this value depends on a condition" is `select()`, and its argument order is the classic bug — **the false value comes first**:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = condition ? trueValue : falseValue
+```
+
+```wgsl
+// The sun's direction, or the moon's (exactly opposite) at night — no branch.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+The scalar form replaces a ternary. The **vector form is a per-component select**, and that is where it earns its keep:
+
+```wgsl
+// Each axis steps by its own sign — one line for four branch combinations.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, independently of texelStep.y
+```
+
+That is the step of a texel-by-texel march ([Cloud recipes C7](recipes/clouds.md)): cross the next edge in x or in z, each axis deciding for itself. In GLSL you would write two ternaries or an if-chain; `select` does the whole vector in one expression. More shapes from the reference pack:
+
+```wgsl
+select(through, depth, top)        // top face ? drop to the floor : along the eye ray
+select(0.0, fade, share < 1.0)     // cloud cover: 0 unless a cloud is really there
+select(byDay, byNight, moonward)   // the sun's glint colour, or the moon's
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // honesty-clause blend
+```
+
+**Why branchless matters** is not speed (short branches flatten anyway): `select` *reads as a value*. A colour built from nested `select`s is one expression per quantity — no `var` mutated down a chain of `if`s, no fall-through, nothing to get out of order — which is why the reference pack can keep a whole shading pipeline readable. Conditions compose normally (`select(a, b, c1 && c2)`).
+
+**Fine print.** The condition must be `bool` (or `vecN<bool>` matching the operands' length — no implicit numeric truth); both values must have the same type; and there is no multi-way form — a switch among N values is a chain of two-way `select`s, or an array indexed by an `i32`.
+
+### Where the maths rounds: f32(), i32() and expression shape
+
+Two facts about floating-point WGSL decide where a calculation rounds, and the reference pack comments both deliberately ("only set how the maths rounds" — twice).
+
+**1. Const expressions round once, at the end.** Arithmetic among literals in a `const` initializer evaluates in WGSL's AbstractFloat — ideal reals — and the result is rounded to f32 once, where the value materializes. The same arithmetic on **runtime values** rounds at **every operation**. So `const X = 0.1 * 0.7;` (the ideal reals multiplied exactly, rounded once) and `let x = a * 0.7;` with `a` carrying the bits of `f32(0.1)` (both operands already rounded, the multiplication rounds again) can land a last-bit apart. An explicit `f32(...)` pins the boundary — the value becomes a 32-bit float *at the cast*, and everything around it is unambiguous f32 arithmetic. The reference wraps its settings in casts where they feed expressions, and comments the intent twice — "only set how the maths rounds":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. f32 arithmetic is not associative.** Two algebraically equal expressions round differently: the reference computes a ring's outward vector as `away = world - source` where `source = world + lean * 9.0` — *not* the equivalent `-lean * 9.0` — and notes the choice is only about rounding. The long way, every subtraction happens between values already rounded the same way the rest of the function rounds.
+
+**Rules of thumb.**
+
+- Pin rounding (`f32(K)` early) where a value feeds a **decision** — a `step`/`smoothstep` threshold, a hash input, an exact comparison. ULP differences there can flip a texel; in colour math they never show.
+- `i32(x)` **truncates toward zero** — right for "how many whole texels" (`i32(ahead)`), wrong when negatives should round down (`floor` first).
+- Integer operands must line up: the reference writes `bloxdRenderOffset() * i32(BLOCK_TEXELS)` — `vec3i × i32`, not `vec3i × f32`.
 
 ### Wrap-safe cycles on the hourly timer
 

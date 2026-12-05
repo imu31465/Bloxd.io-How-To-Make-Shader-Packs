@@ -26,6 +26,16 @@
 
 其余字段一律被加载器忽略。
 
+## 能通过加载的最小清单
+
+验证要求的只有 `apiVersion` 加 `name`——可选字段不仅在 schema 里可选，在实际中也是。参考包 "Ultra" 交付的清单恰好三个字段、64 字节：
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+没有 `description` (设置界面只是不多显示什么)，也没有 `keepCircleShadows`——于是在会投射实体日影的游戏里，该包对 `bloxdShadow()` 的使用让引擎丢掉了玩家和生物脚下的圆形斑影，而这正是这个包想要的观感 ([阴影](../guides/shadows.md))。你省略的每一个字段，都是一项你接受了默认值的行为；最小清单是一种表态，不是偷懒。
+
 ## 版本不符时会发生什么
 
 加载器以严格比较 `manifest.apiVersion !== 5`，**在加载瞬间即告失败**。消息逐字取自现行 i18n 字典：

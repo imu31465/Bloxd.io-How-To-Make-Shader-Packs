@@ -6,7 +6,7 @@ Wie ein *großes* Shader-Pack zusammenhält: Feature-Schalter, Quell-Aufteilung,
 
 ## Ein Pack, eine Datei, viele Quellen
 
-Der Loader liest eine **einzige `pack.wgsl`** (plus `pack.json`). Das ist das Pack-Format; nichts darin lädt eine zweite WGSL-Datei. Ein großes Pack wird *in Stücken verfasst* — die Referenz hält `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` und `common.wgsl` neben `pack.wgsl` — und verkettet sie (im Fall der Referenz: `pack.wgsl` zuerst, damit seine Feature-Schalter und Konstanten definiert sind, dann die Module, dann nichts — die Hooks leben in `pack.wgsl`) zu der einen Datei, die es ausliefert. WGSL-Deklarationen auf Modul-Ebene sind reihenfolgeunabhängig, also interessiert sich nur der **Präprozessor** für die Reihenfolge: jedes `#define` muss textuell vor dem `#ifdef` stehen, das es testet.
+Der Loader liest **jede `.wgsl`-Datei im Zip** (plus `pack.json`) und verkettet sie in **Pfadreihenfolge** zu einem einzigen Modul — es gibt kein `#include` und keine besondere Einstiegsdatei. `pack.wgsl` ist nur die *Konvention* für den Einstieg (das Default-Pack der Engine trägt denselben Namen); der Loader behandelt sie nicht besonders, und in der Zip des Referenzpakets steht sie in der Pfadreihenfolge an sechster Stelle, zwischen `light.wgsl` und `water.wgsl`. Nichts geht kaputt, und zwar aus zwei Gründen: WGSL-Deklarationen auf Modulebene sind reihenfolgeunabhängig, und **Präprozessor-Flags sind pack-global** — jedes `#define` wird aus jeder Datei eingesammelt, bevor irgendein `#ifdef` ausgewertet wird, sodass `light.wgsl` ein `#ifdef SHADOWS` testen kann, das `pack.wgsl` definiert, obwohl es früher einsortiert ist ([Präprozessor](../api/preprocessor.md)). Die einzige Reihenfolge, die zählt, ist die Initialisierung von `var`s auf Modulebene ([Packstruktur](../getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        Feature-Schalter (#define), Tuning-Konstanten, die Hooks
@@ -22,6 +22,21 @@ clouds.wgsl      der Wolken-Bake + der Himmels-Marsch
 **Verantwortungsaufteilung.** Mathematik lebt in `common`; ein *Material* pro Datei; die Beleuchtungs-Pipeline — die jedes Material aufruft — in `light`; die geometrieunabhängige Atmosphäre in `clouds`; und die Hooks, der einzige Code, zu dem die Engine eine Meinung hat, in `pack`. Wird eine Funktion von zwei Materialien benutzt, wandert sie eine Ebene tiefer. Der Lohn ist Diffbarkeit und Wiederverwendung: Die Glints des Eises und die Glints des Wassers teilen sich `hashCell` und `hourCycle`, ohne dass ein Material vom Dasein des anderen weiß.
 
 Halte deinen Build-Schritt trivial und sichtbar (ein `cat` in einem Skript oder die Export-Funktion deines Editors); ein Pack, das sich nicht mit einem einzigen Befehl aus seiner Quelle wiederzusammensetzen lässt, driftet binnen einer Woche von seiner Quelle ab.
+
+## Welche Hooks das Referenzpaket überschreibt
+
+Ein Pack kann zehn Render-Hooks plus den Cloud-Bake definieren; das Referenzpaket implementiert genau sechs — und jede Abwesenheit ist ebenfalls eine bewusste Entscheidung:
+
+| Hook | Wohnort | Warum
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | der Dispatcher: Eis gegen den Solid-Pfad
+| `bloxdModelLight` | `pack.wgsl` | eine Zeile — `return solidLight(surface, light);` — Models teilen den Solid-Grade des Terrains, damit Mobs, Items und Spieler nie aufgeklebt wirken
+| `bloxdLiquidSurface` | `pack.wgsl` | Wellen-Normalen, Tiefenfarbe, der Opazitäts-Stack
+| `bloxdLiquidLight` | `pack.wgsl` | gespiegelter Himmel, Glitzer, Schaum, Grading, Nebel
+| `bloxdSkyLight` | `pack.wgsl` | die Wolkenschicht, hinter `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | der Cloud-Bake samt Helfern
+
+Die fünf, die beim Engine-Default bleiben: alle drei **Vertex-Hooks** (das Pack verlegt Wellen in Normalen, nicht in Geometrie — die strengste Regel durch Nicht-Teilnahme erfüllt), **`bloxdTerrainSurface`** (keine per-Texel-Terrain-Verzerrung) und **`bloxdModelSurface`** (Models behalten die eigene Surface-Behandlung der Engine). Jeder Hook, den du schreibst, ist eine Variante, die du testen musst; ein Hook, den du nicht brauchst, ist ein Hook, den du nicht schreibst.
 
 ## Feature-Schalter: `#define` deine eigenen
 

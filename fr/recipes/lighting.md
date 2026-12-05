@@ -142,7 +142,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Pour les effets qui veulent la hauteur du *soleil* (coloration de l'heure dorée), testez la direction — mais gardez les deux notions séparées : les mondes sans soleil ont quand même un jour et une nuit ([Le soleil et la lune](../internals/sun-and-moon.md)).
+Pour les effets qui veulent la hauteur du *soleil* (coloration de l'heure dorée), testez la direction — mais gardez les deux notions séparées : les mondes sans soleil ont quand même un jour et une nuit ([Le soleil et la lune](../internals/sun-and-moon.md)). La règle de décision complète — quels effets prennent quel signal, et pourquoi les effets du monde miroir ignorent sciemment celui-ci — est dans [Recettes d'eau W6](water.md).
 
 ### L2. De vraies ombres qui gardent l'ombrage de faces du jeu
 

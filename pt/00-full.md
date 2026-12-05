@@ -168,7 +168,7 @@ Compacte em um zip — veja [Distribuição](getting-started/distribution.md).
 
 - **Formato**: um único `.zip`, ou uma pasta (o carregamento por pasta é somente para navegadores de desktop)
 - **Conteúdo**: um `pack.json` (no nível superior do pacote; sem distinção entre maiúsculas e minúsculas) + 1–256 arquivos `.wgsl`
-- Os arquivos `.wgsl` são concatenados em um único módulo, então você pode dividir o código entre vários arquivos e subdiretórios. Não há restrições para os nomes. A concatenação segue a **ordem lexicográfica dos caminhos** (declarações no escopo do módulo não dependem da ordem; isso só importa para código que dependa da ordem de inicialização de `var`). Arquivos que não sejam `.wgsl` (como READMEs) são ignorados.
+- Os arquivos `.wgsl` são concatenados em um único módulo, então você pode dividir o código entre vários arquivos e subdiretórios. Não há restrições para os nomes. A concatenação segue a **ordem lexicográfica dos caminhos** (declarações no escopo do módulo não dependem da ordem; o único código sensível à ordem é a inicialização dos `var` de escopo de módulo — nunca `#define`/`#ifdef`, porque os flags do pré-processador são recolhidos do pack inteiro antes de qualquer condicional ser avaliado, veja [Pré-processador](api/preprocessor.md)). Arquivos que não sejam `.wgsl` (como READMEs) são ignorados.
 
 ### Limites de tamanho e formato
 
@@ -216,6 +216,16 @@ Um zip que guarda tudo sob uma única pasta raiz comum tem esse prefixo removido
 | `keepCircleShadows` | boolean | opcional | Defina como `true` para manter as sombras circulares tradicionais mesmo em pacotes que usam a API de sombras ([Sombras](guides/shadows.md)) |
 
 Todos os demais campos são ignorados pelo carregador, sem exceção.
+
+### O menor manifesto que carrega
+
+`apiVersion` mais `name` é tudo o que a validação exige — os campos opcionais são opcionais na prática, não só no esquema. O pack de referência "Ultra" entrega um manifesto de exatamente três campos e 64 bytes:
+
+```json
+{ "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
+```
+
+Sem `description` (a interface de configurações simplesmente não mostra nada extra) e sem `keepCircleShadows` — assim, nos jogos que projetam sombras solares de entidades, o uso de `bloxdShadow()` pelo pack faz o motor descartar as sombras circulares sob jogadores e mobs, que é justamente o visual que esse pack procura ([Sombras](guides/shadows.md)). Cada campo que você omite é um comportamento cujo padrão você aceita; o manifesto mínimo é uma declaração, não um atalho.
 
 ### Se a versão não corresponder
 
@@ -1826,6 +1836,31 @@ Nota: `bloxdChunkSize` / `bloxdCloudTextureSize` são `i32` — converta com `f3
 
 A compilação condicional suporta apenas `#define NAME` (sem valor) / `#ifdef` / `#ifndef` / `#else` / `#endif`. O `#` vai no início da linha (dentro de funções tudo bem). A correspondência de nomes de flags não distingue maiúsculas de minúsculas; um nome errado em `#ifdef` faz a mensagem de erro listar o conjunto oficial.
 
+### Flags definidos pelo pack
+
+`#define NAME` declara um flag **seu**; teste-o com `#ifdef` / `#ifndef` em qualquer lugar do pack — inclusive de *outro arquivo*:
+
+```wgsl
+// light.wgsl — testa SHADOWS, que o pack.wgsl define
+#ifdef SHADOWS
+fn packSunShadow() -> f32 { return bloxdShadow(); }
+#endif
+```
+
+**Os flags são definidos para o pack inteiro.** O pré-processador junta cada `#define` de cada arquivo *antes* de avaliar qualquer `#ifdef`, então a ordem dos arquivos nunca importa para flags. O pack de referência define seus seis interruptores no `pack.wgsl`, e o `light.wgsl` — que na concatenação por caminho do loader se ordena *antes* do `pack.wgsl` — testa `#ifdef SHADOWS` sem problema algum ([Estrutura do pack](getting-started/pack-structure.md)). Um interruptor fica onde for mais legível; não precisa preceder seus usos.
+
+Um `#ifdef` sobre um flag que seu pack nunca define simplesmente avalia **false** — é exatamente assim que um interruptor de recurso desliga um recurso (comente a linha `#define` e cada bloco protegido desaparece). A exceção são os nomes reservados: o prefixo `bloxd` é só do motor, então testar um nome escrito com `bloxd` que não seja um dos três macros oficiais falha na validação, e a mensagem lista o conjunto oficial.
+
+As regras, nas palavras do validador:
+
+- **Sem valores.** *"#define takes only a flag name; values use const."* Um flag é ligado/desligado; o número fica num `const`.
+- **Nomes do motor são proibidos.** *"Names starting with bloxd, in any case, are reserved for the engine, so packs can't #define them."*
+- **Nada de defines dentro de condicionais.** *"#define can't be inside #ifdef, #ifndef or #else; flags are defined for the whole pack."* Um flag não pode ser condicional, e não existe `#undef` nem `#elif`.
+- **Só existem as cinco diretivas.** Qualquer outra linha com `#`: *"A line starting with # must be #define, #ifdef, #ifndef, #else or #endif."* / *"`<name>` isn't supported; packs can use #define, #ifdef, #ifndef, #else and #endif."*
+- **Um `#else` por bloco.** Um segundo: *"This #ifdef or #ifndef already has an #else."* Um `#else`/`#endif` órfão: *"… has no #ifdef or #ifndef to belong to."*
+
+> O pack de referência transforma cada um dos seus seis recursos em um flag (`SHADOWS`, `SCENE_DEPTH`, `SPARKLES`, `RINGS`, `ICE_GLINTS`, `CLOUDS`) para que código, constantes e custo desapareçam juntos ao comentar uma única linha ([Arquitetura do pack](guides/architecture.md)).
+
 ### Macros definidas (3)
 
 | Macro | Definida em | Uso típico |
@@ -3160,7 +3195,7 @@ Como um pacote de shaders *grande* se mantém coeso: interruptores de recurso, d
 
 ### Um pacote, um arquivo, muitas fontes
 
-O loader lê um **único `pack.wgsl`** (além do `pack.json`). Esse é o formato do pacote; nada nele carrega um segundo arquivo WGSL. Um pacote grande se *escreve* em partes — a referência mantém `waves.wgsl`, `water.wgsl`, `foam.wgsl`, `ice.wgsl`, `light.wgsl`, `clouds.wgsl` e `common.wgsl` ao lado do `pack.wgsl` — e os concatena (no caso da referência: `pack.wgsl` primeiro, para que os seus interruptores e constantes fiquem definidos, depois os módulos, e nada mais — os hooks vivem no `pack.wgsl`) no único arquivo que ele distribui. Declarações de escopo de módulo em WGSL são independentes de ordem, então só o **pré-processador** se importa com ela: cada `#define` deve preceder textualmente o `#ifdef` que o testa.
+O loader lê **todos os arquivos `.wgsl` do zip** (além do `pack.json`) e os concatena em um único módulo, na **ordem dos caminhos** — não existe `#include` nem arquivo de entrada especial. `pack.wgsl` é só a *convenção* para a entrada (o pack padrão do próprio motor usa esse nome); o loader não dá tratamento especial a ele, e no zip do próprio pacote de referência a ordem de caminho o coloca em sexto, entre `light.wgsl` e `water.wgsl`. Nada quebra, por dois motivos: declarações de escopo de módulo em WGSL são independentes de ordem, e **os flags do pré-processador são globais ao pack** — cada `#define` é recolhido de cada arquivo antes de qualquer `#ifdef` ser avaliado, de modo que `light.wgsl` pode testar um `#ifdef SHADOWS` definido no `pack.wgsl` mesmo se ordenando antes ([Pré-processador](api/preprocessor.md)). A única ordem que importa é a inicialização dos `var` de escopo de módulo ([Estrutura do pack](getting-started/pack-structure.md)).
 
 ```
 pack.wgsl        interruptores de recurso (#define), constantes de ajuste, os hooks
@@ -3176,6 +3211,21 @@ clouds.wgsl      a geração das nuvens + a marcha do céu
 **Divisão de responsabilidades.** A matemática vive em `common`; um *material* por arquivo; o pipeline de iluminação — que todo material chama — em `light`; a atmosfera independente de geometria em `clouds`; e os hooks, o único código sobre o qual o motor tem opiniões, em `pack`. Se uma função é usada por dois materiais, ela desce um nível. O ganho é a legibilidade dos diffs e o reaproveitamento: os realces do gelo e os da água compartilham `hashCell` e `hourCycle` sem que nenhum dos dois materiais saiba que o outro existe.
 
 Mantenha a sua etapa de build trivial e visível (um `cat` num script, ou a função de exportação do seu editor); um pacote que não possa ser remontado a partir da fonte num único comando vai divergir da fonte dele dentro de uma semana.
+
+### Quais hooks a referência sobrescreve
+
+Um pack pode definir dez hooks de render mais o bake de nuvens; a referência implementa exatamente seis — e cada ausência também é uma decisão:
+
+| Hook | Mora em | Por quê
+|---|---|---|
+| `bloxdTerrainLight` | `pack.wgsl` | o despachante: gelo versus caminho sólido
+| `bloxdModelLight` | `pack.wgsl` | uma linha — `return solidLight(surface, light);` — modelos compartilham o grade sólido do terreno, então mobs, itens e jogadores nunca parecem colados no mundo
+| `bloxdLiquidSurface` | `pack.wgsl` | normais das ondas, cor de profundidade, a pilha de opacidade
+| `bloxdLiquidLight` | `pack.wgsl` | céu espelhado, brilhos, espuma, gradação, névoa
+| `bloxdSkyLight` | `pack.wgsl` | a camada de nuvens, atrás de `#ifdef CLOUDS`
+| `bloxdCloudTexture` | `clouds.wgsl` | o bake de nuvens, com seus auxiliares
+
+Os cinco que ficam nos padrões do motor: os três **hooks de vértice** (o pack move as ondas para as normais, não para a geometria — a regra mais estrita satisfecha por não jogar), **`bloxdTerrainSurface`** (sem distorção por texel do terreno) e **`bloxdModelSurface`** (modelos mantêm o tratamento de superfície próprio do motor). Cada hook que você escreve é uma variante que precisa testar; um hook de que você não precisa é um hook que você não escreve.
 
 ### Interruptores de recurso: os seus próprios `#define`
 
@@ -3870,7 +3920,7 @@ Exemplos de código orientados a objetivo. O lado do "como funciona" vive em [Gu
 | [Receitas de nuvens](recipes/clouds.md) | a textura de nuvens, cúmulos/cirros, sombreado, deriva, sombras no chão |
 | [Receitas de céu, sol e lua](recipes/sky.md) | ocultar-e-repintar os corpos nativos, formas, brilho, estrelas, entardeceres |
 | [Receitas de vértices (só allow)](recipes/vertices.md) | vaivém de grama, ondas, terreno pulsante |
-| [Caixa de ferramentas matemática](recipes/math.md) | hashes, ruído e o seu gradiente analítico, ciclos seguros contra wrap, soft clip, luma |
+| [Caixa de ferramentas matemática](recipes/math.md) | hashes, ruído e o seu gradiente analítico, ciclos seguros contra wrap, soft clip, luma, select(), arredondamento |
 | [Receitas de realismo](recipes/realism.md) | quente×frio, especular, ACES, sombras projetadas |
 | [Shaders de modelo](recipes/model-shaders.md) | v5 — itens na mão, skins, vaivém de plantas |
 | [Efeitos de encantamento](recipes/enchant-effects.md) | v5 — remover, reforçar e recolorir o brilho |
@@ -4103,7 +4153,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-Para efeitos que querem a altura do *sol* (coloração da hora dourada), teste a direção — mas mantenha as duas noções separadas: mundos sem sol ainda têm dia e noite ([O sol e a lua](internals/sun-and-moon.md)).
+Para efeitos que querem a altura do *sol* (coloração da hora dourada), teste a direção — mas mantenha as duas noções separadas: mundos sem sol ainda têm dia e noite ([O sol e a lua](internals/sun-and-moon.md)). Quais efeitos pegam qual sinal — e por que os efeitos do mundo-espelho ignoram este de propósito — está como regra de decisão completa em [Receitas de água W6](recipes/water.md).
 
 #### L2. Sombras reais que mantêm o sombreamento de faces do jogo
 
@@ -5113,6 +5163,12 @@ fn bloxdLiquidLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 **Quando preferir `bloxdSky()`.** A função real segue o céu de fato vigente do jogo (incluindo a repintura dele por outro pacote); o céu privado acima é mais barato, estável, e deixa o humor da água divergir do humor do céu. Ambos são reflexos de *cor* — nenhum dos dois consegue espelhar terreno, jogadores ou nuvens; não há cor de cena para amostrar. Digam com a gente: **SSR não existe**.
 
+**Dois sinais de dia, dois papéis.** Note que o céu acima — e todo efeito do mundo-espelho a jusante (cor do brilho, viço das cristas, cor das whitecaps e da espuma) — roda em `dayBySun(sun)`, a **altura do sol**, enquanto o pipeline de iluminação ([Receitas de iluminação L1](recipes/lighting.md)) roda em `daylight(light)`, a **luminância da cor do céu**. A referência é explícita ("Sky, glints, glow and foam here go by the sun, not daylight()"). A regra:
+
+- **`daylight()`** responde "quão claro é o mundo deste fragmento" — lê `skyLightColour`, então escurece na sombra, acompanha céus customizados e funciona até em mundos sem sol. Tudo que *ilumina* — a gradação, a luz de bloco, o spill — quer isso.
+- **`dayBySun()`** responde "onde está o sol no céu" — é igual para todo fragmento, porque um reflexo descreve a *cena que o espelho vê*, não a luz do próprio fragmento. Um lago meio na sombra não deve espelhar dois céus diferentes; seu céu, seus brilhos e a cor da espuma seguem o único sol.
+- Os dois só se encontram na **visibilidade**: o `skyLight` do fragmento continua decidindo se o efeito aparece (`mix(0.2, 1.0, skyLight)` no céu espelhado, `open` no viço) — o espelho escurece na sombra, mas nunca *troca de cena*.
+
 **Ajuste.** As três constantes de céu são do pacote de referência, não do jogo — case-as com as suas receitas de céu ([Receitas de céu, sol e lua](recipes/sky.md)) ou desloque-as deliberadamente (água mais fria sob um céu quente lê-se como "profunda"). O `pow(direction.y, 0.6)` alarga a faixa do horizonte; 0.45–0.8.
 
 ### W7. Realces de sol e lua
@@ -5411,6 +5467,8 @@ fn bloxdLiquidSurface(s: BloxdSurfaceIn) -> BloxdSurface {
     return out;
 }
 ```
+
+**A pilha de opacidade completa, na ordem da referência.** A listagem acima mostra o núcleo de profundidade; o `bloxdLiquidSurface` distribuído compõe cinco termos, um por recurso, num lugar só: o corpo de profundidade (`SHALLOW_ALPHA`→`DEEP_ALPHA` pela espessura) → a mistura uniforme de rasante → com `SPARKLES` os texels fixos **somam** opacidade (`+ glint.x · TEXEL_GLINT · TEXEL_GLINT_ALPHA` — texels que cintilam leem como luz *sobre* a superfície, não como um adesivo por baixo, W8) → com `BLOXD_SCENE_DEPTH` a espuma da margem a **maximiza** (`max(alpha, foam · FOAM_OPACITY)` — espuma nunca é translúcida, W11) → e só então o piso estrito e o clamp. Somar e depois maximizar, nunca misturas aninhadas: cada recurso contribui exatamente um termo e pode ser desligado sem tocar nos outros.
 
 **Restrições.** `bloxdOpaqueBehind()` é chamável apenas de hooks de surface/light, e apenas onde `BLOXD_SCENE_DEPTH` está definido — sempre as variantes de líquido, nunca terreno. Não há outro buffer de profundidade: sem sombras suaves de terreno-sobre-terreno a partir dele, sem profundidade de campo.
 
@@ -5794,7 +5852,7 @@ As constantes de água do pacote de referência — todo valor é uma *escolha* 
 | `RING_STRENGTH` | 0.35 | 0–1 | amplitude dos anéis |
 | `REFLECTIVITY` | 0.6 | 0.3–0.9 | fração do céu espelhado misturada |
 | `SUN_GLINT` | 0.5 | 0.2–1.0 | lobos do realce |
-| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` | 0.3 / 450 | 0.15–0.5 / 300–700 | texels esparsos em realce / a largura deles |
+| `TEXEL_GLINT_SHARE` / `TEXEL_GLINT_FOCUS` / `TEXEL_GLINT_ALPHA` | 0.3 / 450 / 0.6 | 0.15–0.5 / 300–700 / 0.3–0.8 | texels esparsos em realce / a largura deles / a opacidade que somam |
 | `SHALLOW_TINT` / `DEEP_TINT` / `DEEPENING` | veja W10 | — | cores de absorção e taxa |
 | `SHALLOW_ALPHA` / `DEEP_ALPHA` / `GRAZING_ALPHA` | 0.45 / 0.82 / 0.5 | — | opacidade, profundidade e ângulo rasante |
 | `WHITECAP_STRENGTH` / `CREST_GLOW_STRENGTH` / `DRIFT_FOAM_STRENGTH` | 0.08 / 0.5 / 0.32 | 0–0.3 / 0–1 / 0–0.6 | as camadas de W9 |
@@ -5992,7 +6050,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 }
 ```
 
-**Ajuste.** `packIceGlintShare` 0.2–0.5 com `packIceGlintOn` 0.1–0.25: mais texels ligados por mais tempo, ou menos e mais claros — a segunda lê-se como mais fria. O espalhamento de ciclo `360 + random·360` dá períodos de 5–10 s; alargue para um gelo mais preguiçoso. O deslocamento `1048576` é arbitrário mas precisa ser *grande* — deslocamentos pequenos se correlacionam com o hash base.
+**Ajuste.** `packIceGlintShare` 0.2–0.5 com `packIceGlintOn` 0.1–0.25: mais texels ligados por mais tempo, ou menos e mais claros — a segunda lê-se como mais fria. O espalhamento de ciclo `360 + random·360` dá períodos de 5–10 s; alargue para um gelo mais preguiçoso. O deslocamento `1048576` pode ser qualquer inteiro distinto — veja [células com sal](recipes/math.md); a célula distante é só por garantia.
 
 **Falhas e correções.**
 - **Realces rastejam com a câmera** — você fez hash de texels de render sem `bloxdRenderOffset()·8`.
@@ -7236,7 +7294,19 @@ fn pack_hashCell(cell: vec3i) -> vec3f {
 }
 ```
 
-Precisa de um **quarto** valor independente da mesma célula? Faça hash de uma célula distante: `pack_hashCell(cell + vec3i(0, 1048576, 0)).x`. O deslocamento é arbitrário, mas precisa ser grande — deslocamentos pequenos correlacionam com o hash base.
+A última linha é o idioma de bits que transforma um hash num número: `v >> vec3u(8)` mantém os 24 bits superiores de cada canal (dispersão suficiente, já em avalanche), e `/ 16777216.0` — isto é, ÷2²⁴ — os mapeia para 0–1.
+
+#### Um hash, muitos fluxos: células com sal
+
+Os três aleatórios de uma chamada de `hashCell` são independentes *entre si*, mas dois efeitos que façam hash da **mesma célula** receberiam *os mesmos* três valores — o texel que cintila espumaria sempre no mesmo instante. A solução é o idioma de sal do pacote de referência: dê a cada efeito seu próprio deslocamento fixo e faça hash da célula salgada. **Uma função de hash, quantos fluxos aleatórios independentes precisar:**
+
+```wgsl
+let glint = pack_hashCell(texel + vec3i(5, 0, 37));      // cintilâncias do texel da água
+let foam  = pack_hashCell(texel + vec3i(0, 77, 0));      // grão da espuma da margem
+let white = pack_hashCell(texel + vec3i(0, 1048576, 0)).x; // um 4.º valor para o gelo
+```
+
+Qualquer **deslocamento inteiro distinto** dá um fluxo decorrelacionado: PCG3D é um hash de permutação, então entradas inteiras diferentes entram em avalanche de forma independente — a referência sala com deslocamentos pequenos (5, 0, 37) e (0, 77, 0) com a mesma tranquilidade que com um distante. Um deslocamento distante como (0, 1048576, 0) ("um texel bem acima") é por garantia: nunca colide com uma célula vizinha real que outro efeito pudesse hashear, e lê-se como deliberado no código-fonte. O que você *não* deve fazer é reutilizar um sal para dois efeitos — essa é exatamente a colisão que o idioma existe para prevenir.
 
 #### Ruído de valores e o seu gradiente analítico
 
@@ -7281,6 +7351,60 @@ fn pack_valueNoiseSlope(position: vec2f) -> vec3f {
 ```
 
 O `bloxdValueNoise2dSlope` do motor dá a mesma forma `(value, slope)` a partir da textura de ruído — prefira-o quando o período de 256 e a quantização dele lhe servirem; faça o seu (como acima) quando vários efeitos precisarem compartilhar um único hash, ou quando você precisar de escala arbitrária. A **deformação de domínio** — deslocar o ponto de amostragem pela inclinação de outro ruído antes de avaliar — transforma faixas retas em faixas errantes; exemplos trabalhados em [Receitas de água W2](recipes/water.md).
+
+### select(): o operador ternário que o WGSL não tem
+
+O WGSL **não tem operador `?:`**. Todo "este valor depende de uma condição" é um `select()`, e a ordem dos argumentos é o bug clássico — **o valor falso vem primeiro**:
+
+```wgsl
+select(falseValue, trueValue, condition)   // = condition ? trueValue : falseValue
+```
+
+```wgsl
+// A direção do sol, ou a da lua à noite (exatamente oposta) — sem ramo.
+let halfway = toEye + select(sun, -sun, moon);
+```
+
+A forma escalar substitui um ternário. A **forma vetorial é uma seleção por componente**, e é aí que ela se paga:
+
+```wgsl
+// Cada eixo avança com seu próprio sinal — uma linha para quatro combinações de ramos.
+let forward = delta > vec2f(0.0);                    // vec2<bool>
+let texelStep = select(vec2f(-1.0), vec2f(1.0), forward);
+// texelStep.x = delta.x > 0 ? 1 : -1, independente de texelStep.y
+```
+
+Esse é o passo de uma marcha texel a texel ([Receitas de nuvens C7](recipes/clouds.md)): cruzar a próxima aresta em x ou em z, cada eixo decidindo por si. Em GLSL você escreveria dois ternários ou uma cadeia de ifs; `select` resolve o vetor inteiro numa expressão. Mais formas do pacote de referência:
+
+```wgsl
+select(through, depth, top)        // face de cima ? queda até o fundo : ao longo do raio
+select(0.0, fade, share < 1.0)     // cobertura de nuvem: 0 exceto nuvem de verdade
+select(byDay, byNight, moonward)   // cor do brilho do sol, ou a da lua
+select(1.0, unshadowed, smoothstep(0.0, 0.25, facing))  // mistura da cláusula de honestidade
+```
+
+**Por que sem ramos importa** não é velocidade (ramos curtos se achatam de qualquer jeito): `select` *lê como um valor*. Uma cor construída de `select`s aninhados é uma expressão por quantidade — nenhum `var` mutado ao longo de uma cadeia de ifs, sem queda, nada fora de ordem — é por isso que o pacote de referência mantém um pipeline inteiro de shading legível. Condições compõem normalmente (`select(a, b, c1 && c2)`).
+
+**Detalhes.** A condição deve ser `bool` (ou `vecN<bool>` do tamanho dos operandos — sem verdade numérica implícita); os dois valores devem ter o mesmo tipo; e não há forma multi-vias — uma escolha entre N valores é uma cadeia de `select` de duas vias, ou um array indexado por um `i32`.
+
+### Onde a matemática arredonda: f32(), i32() e a forma da expressão
+
+Dois fatos do WGSL de ponto flutuante decidem onde um cálculo arredonda, e o pacote de referência comenta ambos de propósito ("only set how the maths rounds" — duas vezes).
+
+**1. Expressões const arredondam uma vez, no fim.** A aritmética entre literais num inicializador `const` avalia-se no AbstractFloat do WGSL — reais ideais — e o resultado é arredondado para f32 uma única vez, onde o valor se materializa. A mesma aritmética sobre **valores de runtime** arredonda **a cada operação**. Por isso `const X = 0.1 * 0.7;` (os reais ideais multiplicados com exatidão, um arredondamento) e `let x = a * 0.7;` com `a` carregando os bits de `f32(0.1)` (ambos os operandos já arredondados, a multiplicação arredonda de novo) podem divergir no último bit. Um `f32(...)` explícito fixa a fronteira — o valor vira float de 32 bits *no cast*, e tudo ao redor é aritmética f32 sem ambiguidade. A referência envolve seus ajustes em casts onde entram em expressões, e comenta a intenção duas vezes — "só decide como a matemática arredonda":
+
+```wgsl
+let height = f32(RING_STRENGTH) * 0.04 * (0.6 + 0.4 * f32(WIND_STRENGTH));
+let gain = 1.0 + blue * (f32(COOL_GAIN) - 1.0);
+```
+
+**2. A aritmética f32 não é associativa.** Duas expressões algebricamente iguais arredondam diferente: a referência calcula o vetor para fora de um anel como `away = world - source` com `source = world + lean * 9.0` — *não* o equivalente `-lean * 9.0` — e anota que a escolha diz respeito só ao arredondamento. Pelo caminho longo, cada subtração acontece entre valores já arredondados como o resto da função.
+
+**Regras práticas.**
+
+- Fixe o arredondamento (`f32(K)` cedo) onde um valor alimenta uma **decisão** — um limiar de `step`/`smoothstep`, uma entrada de hash, uma comparação exata. Ali uma diferença de ULP pode virar um texel; em matemática de cor ela nunca aparece.
+- `i32(x)` **trunca em direção a zero** — certo para "quantos texels inteiros" (`i32(ahead)`), errado quando negativos devem arredondar para baixo (`floor` antes).
+- Operandos inteiros precisam combinar: a referência escreve `bloxdRenderOffset() * i32(BLOCK_TEXELS)` — `vec3i × i32`, não `vec3i × f32`.
 
 ### Ciclos seguros contra wrap no timer horário
 
