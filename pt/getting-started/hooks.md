@@ -2,7 +2,7 @@
 
 > API alvo: 5 · Estado: Verified
 
-Um pacote pode se conectar a **10 hooks**: 3 alvos de renderização (Terrain / Liquid / Model) × 3 estágios de pipeline (Vertex / Surface / Light), mais o hook Sky para o céu da Terra. Todos são opcionais — um hook indefinido cai no padrão do motor. O hook `bloxdCloudTexture` adicionalmente gera a textura de nuvens (só é necessário para usar as funções de textura de nuvens).
+Um shader pack pode definir até **10 hooks**: 3 alvos de renderização (Terrain / Liquid / Model) × 3 etapas do pipeline (Vertex / Surface / Light), mais o hook Sky para o céu da Terra. Todos são opcionais. Quando um hook não é definido, o motor usa a implementação padrão. O hook `bloxdCloudTexture`, adicionalmente, gera a textura de nuvens (só é necessário para usar as funções de textura de nuvens).
 
 ## Os hooks
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## O pacote padrão (template oficial de 10 hooks)
+## Template do pacote padrão (template oficial de 10 hooks)
 
 O template de partida inclui os hooks de luz e o hook Sky, verbatim:
 

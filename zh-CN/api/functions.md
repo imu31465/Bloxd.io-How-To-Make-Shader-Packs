@@ -33,13 +33,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **返回**: 指向太阳的单位向量 (世界朝向)；**没有太阳时为零向量**
-- **事实**:
-  - 此函数返回非零向量时，月亮方向为 `-bloxdSunDirection()`；返回零向量时无法得知月亮的实际方向
-  - **切勿把零向量喂给 `normalize`** — 用 `dot(d, d) < 1e-8` 检测太阳缺席，并回退到常量方向
-  - 引擎本身不提供自动昼夜循环。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)；世界可以自行更新 `inclination` 来实现昼夜变化，从而改变太阳和月亮的方向
-- **用途**: 色温、光照方向、阳光照射判定、拟似月光
+- **返回**：世界坐标朝向下指向太阳的单位向量；**世界没有太阳时返回零向量**。
+- **重要事实**：
+  - 此函数返回非零向量时，月亮方向为 `-bloxdSunDirection()`；如果返回零向量，就无法从该函数得知月亮的实际方向。
+  - **切勿将零向量传给 `normalize`**。先检查 `dot(d, d) < 1e-8`，必要时改用固定方向。
+  - 引擎本身不提供自动昼夜循环。默认 Earth 天空中的太阳固定在 `(−0.56, 0.81, −0.18)` 附近（仰角约 54°）。世界可以自行更新 `inclination` 来实现昼夜变化，从而改变太阳和月亮的方向。
+- **用途**：调整色温、光照方向、判断太阳是否存在，以及实现环境月光效果。
 
 ### bloxdShadowDirection
 
@@ -47,8 +46,8 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdShadowDirection() -> vec3f
 ```
 
-- **返回**: 投下 `bloxdShadow` 阴影的光的传播方向单位向量 (世界朝向)。白天来自太阳 (或天空盒)，夜晚来自月亮。**绝不朝上** (太阳位于地平线上时为 0)
-- **用途**: 让光与影方向保持一致的照明 — [阴影](../guides/shadows.md)
+- **返回**：投下 `bloxdShadow` 阴影的光的传播方向单位向量（世界朝向）。白天来自太阳（或天空盒），夜晚来自月亮。**绝不朝上**（太阳位于地平线上时为 0）。
+- **用途**：让光照与阴影方向保持一致，见[阴影](../guides/shadows.md)。
 
 ### bloxdSeconds
 
@@ -161,7 +160,7 @@ fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
 
 ## 阴影函数
 
-`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps` 这三个函数会**注入每个包编译后的模块** (与 `bloxdFragmentBlockPosition` 一样)，并记录在验证器的函数表里，但不属于可读头文件正文。
+`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。这三个函数（`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps`）会**注入每个包编译后的模块**（与 `bloxdFragmentBlockPosition` 一样），并记录在验证器的函数表里，但不属于可读头文件正文。
 
 ### bloxdShadow
 

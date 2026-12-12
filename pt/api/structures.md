@@ -2,7 +2,7 @@
 
 > API alvo: 5 · Estado: Analyzed (restaurado verbatim do cabeçalho em produção)
 
-Nove structs são legíveis/graváveis pelos pacotes. Todo campo está listado abaixo (campos `#ifdef` são condicionais). O cabeçalho completo está em [Interioridades do motor](../internals/engine-header.md).
+Nove structs são legíveis/graváveis pelos pacotes. Todo campo está listado abaixo (campos `#ifdef` são condicionais). O cabeçalho completo está em [Funcionamento interno do motor](../internals/engine-header.md).
 
 ## BloxdVertexIn (entrada do hook de vértice)
 

@@ -30,7 +30,7 @@ Vous débutez avec les shader packs ? Commencez par [Premiers pas](getting-start
 ## Carte de la documentation
 
 - **[Premiers pas](getting-started/)** — vue d'ensemble, démarrage rapide, structure du pack, pack.json, les 10 hooks, variantes, validation, distribution.
-- **[Référence de l’API](api/)** — la spécification systématique de la v5 : hooks, flags, structures d'entrée/sortie, toutes les fonctions (ciel, nuages et bruit compris), éclairage, API de textures, constantes, préprocesseur, restrictions, compatibilité, et le catalogue de 1,018 noms de textures.
+- **[Référence de l’API](api/)** — la spécification systématique de la v5 : hooks, flags, structures d'entrée/sortie, toutes les fonctions (ciel, nuages et bruit compris), éclairage, API de textures, constantes, préprocesseur, restrictions, compatibilité, et le catalogue de 1 018 identifiants de texture.
 - **[Guides](guides/)** — comment fonctionne l'éclairage, les ombres, l'eau, la nuit, le rendu des modèles, les performances, les concepts de réalisme, l'architecture d'un pack.
 - **[Recettes](recipes/)** — exemples de code orientés objectif : couleurs, éclairage, émission, coordonnées, animation, liquides, eau, glace, sommets, maths, réalisme, shaders de modèle, effets d'enchantement.
 - **[Dépannage](troubleshooting/)** — résolution d'erreurs par symptôme : chargement, version d'API, compilation, validation, variantes, visuel, textures, éclairage, modèles, performances.
@@ -49,4 +49,4 @@ Chaque page indique la version de l’API qu’elle couvre et l’état de véri
 | Experimental | expérimental / non consolidé |
 | Historical | matériel d'une version passée |
 
-Les données brutes extraites du moteur (en-tête, registre, mesures) sont suivies dans [Fonctionnement interne du moteur](internals/).
+Les données extraites du moteur (en-tête, registre et mesures) sont présentées dans [Fonctionnement interne du moteur](internals/).

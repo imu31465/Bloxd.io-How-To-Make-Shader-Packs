@@ -4,7 +4,7 @@
 
 ## 8 variants
 
-You write one body of code, but it must compile in all **8 variants**: `{strict, allow} × {terrain, liquid, model, sky}`. The loader validates all eight at load time.
+Maintain one codebase that must compile in all **8 variants**: `{strict, allow} × {terrain, liquid, model, sky}`. The loader validates all eight at load time.
 
 The v4-and-earlier "lighting on/off" axis is gone (v4 had 8 variants across different axes). Lighting state is now a runtime question for [`bloxdLit()`](../api/lighting.md), not a compile-time branch.
 

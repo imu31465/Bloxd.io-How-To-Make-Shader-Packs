@@ -4,7 +4,7 @@
 
 ## 8 variantes
 
-Escribes un único cuerpo de código, pero debe compilar en las **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. El cargador valida las ocho en el momento de la carga.
+Mantienes una sola base de código, pero debe compilar en las **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. El cargador valida las ocho en el momento de la carga.
 
 El eje «iluminación sí/no» de v4 y anteriores ha desaparecido (v4 tenía 8 variantes sobre ejes distintos). El estado de iluminación es ahora una pregunta en tiempo de ejecución para [`bloxdLit()`](../api/lighting.md), no una ramificación de compilación.
 

@@ -36,8 +36,8 @@ fn bloxdTexel(textureId: u32, uv: vec2f, mipLevel: f32) -> vec4f
 ### सार्वभौमिक कॉल पैटर्न
 
 ```wgsl
-// Works in every pipeline: on atlas faces it samples the atlas entry;
-// on own-texture models textureId is 0 and it samples the model's own texture.
+// हर पाइपलाइन में काम करता है: एटलस फ़ेसों पर यह एटलस प्रविष्टि सैंपल करता है;
+// अपने टेक्सचर वाले मॉडलों में textureId 0 होता है और यह मॉडल का अपना टेक्सचर सैंपल करता है।
 let texel = bloxdTexel(surface.textureId, fract(surface.uv), surface.mipLevel);
 ```
 

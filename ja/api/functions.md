@@ -160,7 +160,7 @@ v4 作者が手で再導出し続けてきたエンジン自身のライティ�
 
 ## シャドウ関数
 
-`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
+`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。この3関数 (`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps`) は**各パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
 
 ### bloxdShadow
 

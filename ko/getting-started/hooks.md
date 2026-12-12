@@ -2,7 +2,7 @@
 
 > 대상 API: 5 · 상태: Verified
 
-팩은 **10개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light), 여기에 지구 하늘을 그리는 Sky 훅이 더해진다. 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
+셰이더 팩은 **10개의 훅**을 정의할 수 있다. 렌더 대상 3개(Terrain / Liquid / Model)와 파이프라인 단계 3개(Vertex / Surface / Light)의 조합에, 지구 하늘을 그리는 Sky 훅이 더해진다. 모든 훅은 선택 사항이며, 정의하지 않은 단계에는 엔진의 기본 구현이 적용된다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
 
 ## 훅 일람
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## 기본 팩 (공식 10훅 템플릿)
+## 기본 팩 템플릿 (공식 10훅)
 
 시작 템플릿에는 light 훅과 Sky 훅이 들어 있다. 전문 그대로:
 

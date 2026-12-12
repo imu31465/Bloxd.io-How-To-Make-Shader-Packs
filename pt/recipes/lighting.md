@@ -1,6 +1,7 @@
 # Receitas de iluminação (light)
 
 > API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
+
 ## Curva S de contraste
 
 ```wgsl

@@ -49,4 +49,4 @@ Each page notes the API version it covers and the status of its supporting infor
 | Experimental | Experimental / unsettled |
 | Historical | Material for a past version |
 
-Raw engine-extracted data (header, registry, measurements) is tracked in [Engine Internals](internals/).
+Raw engine-extracted data (headers, registries, and measurements) is documented in [Engine Internals](internals/).

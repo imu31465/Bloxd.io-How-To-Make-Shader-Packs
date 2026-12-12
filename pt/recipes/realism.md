@@ -1,7 +1,6 @@
 # Receitas realistas
 
 
-
 > API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
 > Receitas físicas para "reconstruir o visual baunilha a partir dos materiais". Leia estas premissas primeiro:
 >
