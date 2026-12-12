@@ -40,7 +40,7 @@ Bloxd.io 着色器包只改变游戏 **WebGPU 渲染器**的画面观感。包�
 
 ### 你能改变什么
 
-包接入渲染器的**逐面 3 阶段管线**。渲染目标分为四个程序，共 **10 个钩子** (外加烘焙云纹理的 `bloxdCloudTexture` 钩子)：
+着色器包接入渲染器为每个面执行的**三阶段渲染管线**。渲染目标分为四个程序，共包含 **10 个钩子**（外加烘焙云纹理的 `bloxdCloudTexture` 钩子）：
 
 | 目标 | 钩子 (Vertex / Surface / Light) | 绘制内容 |
 |---|---|---|
@@ -103,7 +103,7 @@ URL 参数或 localStorage 中残留的渲染器覆盖项会让包拒绝启动 �
 ---
 
 ## 快速开始
-> 目标API: 5 · 状态: Verified
+> 目标API: 5 · 状态：Verified
 
 五分钟做出你的第一个包。
 
@@ -244,9 +244,9 @@ fn bloxdTerrainSurface(s: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 着色器钩子
-> 目标API: 5 · 状态: Verified
+> 目标API: 5 · 状态：Verified
 
-包可以接入 **10 个钩子**: 3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)，外加绘制大地天空的 Sky 钩子。全部可选 — 未定义的钩子回退到引擎默认。`bloxdCloudTexture` 钩子另外负责烘焙云纹理 (仅在使用云纹理函数时才需要)。
+着色器包最多可以定义 **10 个钩子**：3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)，外加绘制大地天空的 Sky 钩子。所有钩子都是可选的。未定义某个钩子时，引擎会使用该阶段的默认实现。`bloxdCloudTexture` 钩子另外负责烘焙云纹理，仅在使用云纹理函数时才需要。
 
 ### 钩子一览
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 默认包 (官方 10 钩子模板)
+### 默认包模板（官方 10 钩子）
 
 起始模板包含 light 钩子与 Sky 钩子，逐字如下：
 
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **返回**: 指向太阳的单位向量 (世界朝向)；**没有太阳时为零向量**
-- **事实**:
-  - 此函数返回非零向量时，月亮方向为 `-bloxdSunDirection()`；返回零向量时无法得知月亮的实际方向
-  - **切勿把零向量喂给 `normalize`** — 用 `dot(d, d) < 1e-8` 检测太阳缺席，并回退到常量方向
-  - 引擎本身不提供自动昼夜循环。默认大地天空下太阳静止在大约 `(−0.56, 0.81, −0.18)` (仰角 ≈ 54°)；世界可以自行更新 `inclination` 来实现昼夜变化，从而改变太阳和月亮的方向
-- **用途**: 色温、光照方向、阳光照射判定、拟似月光
+- **返回**：世界坐标朝向下指向太阳的单位向量；**世界没有太阳时返回零向量**。
+- **重要事实**：
+  - 此函数返回非零向量时，月亮方向为 `-bloxdSunDirection()`；如果返回零向量，就无法从该函数得知月亮的实际方向。
+  - **切勿将零向量传给 `normalize`**。先检查 `dot(d, d) < 1e-8`，必要时改用固定方向。
+  - 引擎本身不提供自动昼夜循环。默认 Earth 天空中的太阳固定在 `(−0.56, 0.81, −0.18)` 附近（仰角约 54°）。世界可以自行更新 `inclination` 来实现昼夜变化，从而改变太阳和月亮的方向。
+- **用途**：调整色温、光照方向、判断太阳是否存在，以及实现环境月光效果。
 
 #### bloxdShadowDirection
 
@@ -1126,8 +1125,8 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdShadowDirection() -> vec3f
 ```
 
-- **返回**: 投下 `bloxdShadow` 阴影的光的传播方向单位向量 (世界朝向)。白天来自太阳 (或天空盒)，夜晚来自月亮。**绝不朝上** (太阳位于地平线上时为 0)
-- **用途**: 让光与影方向保持一致的照明 — [阴影](guides/shadows.md)
+- **返回**：投下 `bloxdShadow` 阴影的光的传播方向单位向量（世界朝向）。白天来自太阳（或天空盒），夜晚来自月亮。**绝不朝上**（太阳位于地平线上时为 0）。
+- **用途**：让光照与阴影方向保持一致，见[阴影](guides/shadows.md)。
 
 #### bloxdSeconds
 
@@ -1240,7 +1239,7 @@ fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
 
 ### 阴影函数
 
-`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps` 这三个函数会**注入每个包编译后的模块** (与 `bloxdFragmentBlockPosition` 一样)，并记录在验证器的函数表里，但不属于可读头文件正文。
+`API v5` 提供引擎的太阳/月亮阴影系统：方块、玩家、生物和物品投下的投影阴影会随太阳移动。这三个函数（`bloxdShadow`、`bloxdAirShadow` 与 `bloxdAirShadowSteps`）会**注入每个包编译后的模块**（与 `bloxdFragmentBlockPosition` 一样），并记录在验证器的函数表里，但不属于可读头文件正文。
 
 #### bloxdShadow
 
@@ -3397,7 +3396,7 @@ const FOAM_SOLID = 0.45;                // solid this share, then fading.
 ---
 
 ## 光照的机制
-> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
+> 目标 API：5 · 状态：Verified（已移植到当前 API，建议实机复核）
 
 引擎默认光照只有「乘法」，不存在高光、菲涅尔、暖冷分离、半球环境光。以下为可重建范围：
 
@@ -3911,7 +3910,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 实战配方
-按目的组织的代码示例。「原理怎么运作」的一面在[指南](guides/)。这里的一切都已移植到 v5 词汇 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 并加了守卫以通过 8 种变体 (strict / allow × terrain / liquid / model / sky)。
+按用途整理的代码示例。相关原理见[指南](guides/)。示例采用 API v5 术语 (`flags`、`bloxdLit()`、`fogAlpha`、`bloxdSeconds()`)，并包含适用于八种变体 (strict / allow × terrain / liquid / model / sky) 的条件保护。
 
 ### 导航
 
@@ -4020,7 +4019,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 ---
 
 ## 照明
-> 目标API: 5 · 状态: Verified (已移植到当前API — 建议实机复核)
+> 目标 API：5 · 状态：Verified（已移植到当前 API，建议实机复核）
 
 ### 对比 S 曲线
 
@@ -7724,7 +7723,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 投影阴影
 
-> **在当前构建上可以跳过阈值切割**: `bloxdShadow()` 直接给出引擎真实的、随太阳移动的阴影因子 (0–1，含实体阴影)——见[阴影](guides/shadows.md)。下面的配方仍是全构建通用的经典做法，也是风格化的半调 (half-tone) 外观。
+> **在当前构建上可以跳过阈值切割**：`bloxdShadow()` 直接给出引擎真实的、随太阳移动的阴影因子（0–1，含实体阴影）——见[阴影](guides/shadows.md)。下面的配方仍是全构建通用的经典做法，也是风格化的半调（half-tone）外观。
 
 > **前提复核 (第 10 章)**：`l.skyLight` 不是体素原始值 (n/15)，而是引擎「提升曲线」  
 > `y = 1-(1-x/(3-2x))³` (提亮暗部的 S 曲线) 之后的值。
@@ -9904,7 +9903,6 @@ strict 侧特别容易误解的点:
 在 billboard 之外，`bloxdDefaultSkyLight` 的 Preetham 式散射还给天空颜色烘焙了一个小太阳圆盘 (约 0.53°——真实太阳的大小，而非 billboard 的尺寸)，外加太阳方向周围的 rayleigh/mie 辉光。因为它是天空颜色的一部分，`bloxdSky(direction)` **确实**包含它 (连同你的钩子画上去的任何东西)，而 billboard 太阳、月亮、星星与雾都不包含。从 `bloxdDefaultSkyLight(sky)` 出发覆盖 `colour` 会保留它；从零开始画则会失去它。
 
 ### R-A. 月光效果
-
 仅月亮在上时叠加青白色 Lambert 与弱高光。`moonUp` 在默认静止太阳世界为 0，那里什么都不发生——**仅在实现昼夜循环的世界中生效的月光效果**。
 
 ```wgsl
@@ -10928,7 +10926,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 原样存活、未变的 v4 时代函数: `bloxdEyePosition()`、`bloxdRenderOffset()`、`bloxdSunDirection()`、`bloxdSeconds()`、`bloxdWorldPosition()`、`bloxdApplyFog()`、`bloxdDefaultVertex()`、`bloxdDefaultSurface()`、`bloxdDefaultLight()`，加上整个纹理 API (`bloxdTexel`、`bloxdTextureSize`、`bloxdTextureId*`——§79 重新测量了注册表) 以及保持液体变体语义的 `BloxdOpaqueBehind` / `bloxdSceneDepth`。
 
-### 76. 默认包随附全部十个钩子
+### 76. 默认包随附的十个钩子
 
 新包的起始模板现在包含 light 钩子——v4 的模板有六个 (每个程序 vertex+surface)，light 钩子要从文档里抄。Sky 钩子 (§79) 稍后加入，使之达到十个。v5 当前的模板，逐字且完整:
 
