@@ -40,7 +40,7 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 
 ### 바꿀 수 있는 것
 
-팩은 렌더러의 **면별 3단계 파이프라인**에 끼어든다. 렌더 대상은 네 프로그램으로 나뉘며, 합계 **10개의 훅**을 가진다 (여기에 구름 텍스처를 굽는 `bloxdCloudTexture` 훅이 별도로 있다):
+셰이더 팩은 렌더러가 각 면을 그리는 **3단계 파이프라인에 적용된다**. 렌더 대상은 네 프로그램으로 나뉘며, 훅은 총 **10개**다(여기에 구름 텍스처를 굽는 `bloxdCloudTexture` 훅이 별도로 있다):
 
 | 대상 | 훅 (Vertex / Surface / Light) | 그리는 것 |
 |---|---|---|
@@ -49,9 +49,9 @@ Bloxd.io 셰이더 팩은 게임의 **WebGPU 렌더러만** 외관을 바꾼다.
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | 블록 모델(반 블록, 계단, 식물), 아이템, 플레이어, 몹, NPC, 방어구, 꾸미기 아이템 |
 | **Sky** | `bloxdSkyLight` | 지구 하늘 (스카이박스와 태양·달·별은 훅 대상이 아니다) |
 
-- **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정 ([라이팅 API](api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 하늘 색 입히기와 구름 그리기 ([Sky 훅](getting-started/hooks.md)), 노이즈 함수로 절차적 디테일 추가, 정점 애니메이션 (allow 게임만)
-- **할 수 없는 것**: 사용자 텍스처 추가, 블룸 등의 후처리 효과 생성, 사용자 섀도맵 생성 또는 깊이 데이터 직접 접근, 지형끼리의 실제 반사 (SSR), 스카이박스와 태양·달·별 자체에 셰이더 적용 (지구 하늘의 색과 구름 양은 Sky 훅으로 바꿀 수 있다)
-- **그림자**: `bloxdShadow()`는 엔진이 계산한 태양·달 그림자 계수를 제공하고, `bloxdShadowDirection()`은 그림자를 만드는 빛의 진행 방향을 반환한다. `bloxdAirShadow(t)` 와 `bloxdAirShadowSteps(offset, count)` 는 카메라와 프래그먼트 사이의 점들을 평가한다. 기존 `skyLight` 복셀 하늘 가림 방식도 계속 사용할 수 있다 ([그림자 가이드](guides/shadows.md))
+- **할 수 있는 것**: 색상·투명도·발광 변경, 라이팅 조정([라이팅 API](api/lighting.md)), `bloxdTexel`을 이용한 텍스처 샘플링, `flags`를 이용한 모델별 효과, 하늘 색 입히기와 구름 그리기([Sky 훅](getting-started/hooks.md)), 노이즈 함수로 절차적 디테일 추가, 정점 애니메이션(allow 모드인 게임에서만)
+- **할 수 없는 것**: 사용자 텍스처 추가, 블룸 등의 후처리 효과 생성, 사용자 섀도맵 생성 또는 깊이 데이터 직접 접근, 지형끼리의 실제 반사(SSR), 스카이박스와 태양·달·별 자체에 셰이더 적용(지구 하늘의 색과 구름 양은 Sky 훅으로 바꿀 수 있다)
+- **그림자**: `bloxdShadow()`는 엔진이 계산한 태양·달 그림자 계수를 제공하고, `bloxdShadowDirection()`은 그림자를 만드는 빛의 진행 방향을 반환한다. `bloxdAirShadow(t)`와 `bloxdAirShadowSteps(offset, count)`는 카메라와 프래그먼트 사이의 점들을 평가한다. 기존 `skyLight` 복셀 하늘 가림 방식도 계속 사용할 수 있다([그림자 가이드](guides/shadows.md))
 
 ### strict 와 allow 모드
 
@@ -168,7 +168,7 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 - **형식**: 단일 `.zip`, 또는 폴더 (폴더 로드는 데스크톱 브라우저만)
 - **내용물**: `pack.json` 하나 (팩 최상위에. 대소문자를 구분하지 않음) + 1–256개 `.wgsl` 파일
-- 여러 `.wgsl` 파일은 하나의 모듈로 이어 붙이므로, 코드를 여러 파일과 하위 디렉터리로 나눠도 된다. 파일 이름에는 제한이 없다. 파일은 **경로의 사전순**으로 연결된다 (모듈 범위 선언은 순서와 무관하다. 순서에 민감한 코드는 모듈 스코프 `var` 의 초기화뿐 — `#define`/`#ifdef` 는 절대 아니다. 전처리기 플래그는 어떤 조건식보다도 먼저 팩 전체에서 수거되기 때문이다. [전처리기](api/preprocessor.md) 참조). `.wgsl`이 아닌 파일(README 등)은 무시된다.
+- 여러 `.wgsl` 파일은 하나의 모듈로 이어 붙이므로, 코드를 여러 파일과 하위 디렉터리로 나눠도 된다. 파일 이름에는 제한이 없다. 파일은 **경로의 사전순**으로 연결된다(모듈 범위 선언은 순서와 무관하며, 순서에 민감한 것은 모듈 범위 `var`의 초기화뿐이다. `#define`/`#ifdef`는 그렇지 않다. 전처리기 플래그는 어떤 조건식보다 먼저 팩 전체에서 수집되기 때문이다. [전처리기](api/preprocessor.md) 참조). `.wgsl`이 아닌 파일(README 등)은 무시된다.
 
 ### 크기·형식 제한
 
@@ -219,13 +219,13 @@ zip 으로 묶는다 — [배포](getting-started/distribution.md) 를 보라.
 
 ### 로드되는 가장 작은 매니페스트
 
-검증이 요구하는 것은 `apiVersion` 과 `name` 뿐이다 — 선택 필드는 스키마에서만이 아니라 실제로도 선택이다. 레퍼런스 "Ultra" 팩이 배포하는 매니페스트는 정확히 세 필드, 64 바이트다:
+검증이 요구하는 것은 `apiVersion`과 `name`뿐이다. 선택 필드는 스키마에서만이 아니라 실제로도 선택이다. 레퍼런스 "Ultra" 팩이 배포하는 매니페스트는 정확히 세 필드, 64바이트다:
 
 ```json
 { "apiVersion": 5, "name": "Ultra Preset", "author": "Bloxd" }
 ```
 
-`description` 없음 (설정 UI는 그냥 추가로 보여줄 게 없을 뿐), `keepCircleShadows` 도 없음 — 그래서 엔티티 태양 그림자를 드리우는 게임에서는 팩이 `bloxdShadow()` 를 쓰는 순간 엔진이 플레이어와 몹 발밑의 원형 얼룩 그림자를 덜어낸다. 그것이 이 팩이 의도한 외양 그 자체다 ([그림자](guides/shadows.md)). 생략한 필드 하나하나는 '그 기본 동작을 받아들인다'는 선언이다. 최소 매니페스트는 성명서지 지름길이 아니다.
+`description` 없음(설정 UI는 그냥 추가로 보여줄 게 없을 뿐), `keepCircleShadows`도 없음 — 그래서 엔티티 태양 그림자를 드리우는 게임에서는 팩이 `bloxdShadow()`를 쓰는 순간 엔진이 플레이어와 몹 발밑의 원형 얼룩 그림자를 덜어낸다. 그것이 이 팩이 의도한 외양 그 자체다([그림자](guides/shadows.md)). 생략한 필드 하나하나는 '그 기본 동작을 받아들인다'는 선언이다. 최소 매니페스트는 성명서지 지름길이 아니다.
 
 ### API 버전이 맞지 않는 경우
 
@@ -246,7 +246,7 @@ v1–v4 에서의 이주는 [버전 히스토리](history/) 를 보라.
 ## 셰이더 훅
 > 대상 API: 5 · 상태: Verified
 
-팩은 **10개의 훅**에 끼어들 수 있다: 3개 렌더 대상 (Terrain / Liquid / Model) × 3개 파이프라인 단계 (Vertex / Surface / Light), 여기에 지구 하늘을 그리는 Sky 훅이 더해진다. 모두 선택 사항이다 — 정의하지 않은 훅은 엔진 기본값으로 폴백한다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
+셰이더 팩은 **10개의 훅**을 정의할 수 있다. 렌더 대상 3개(Terrain / Liquid / Model)와 파이프라인 단계 3개(Vertex / Surface / Light)의 조합에, 지구 하늘을 그리는 Sky 훅이 더해진다. 모든 훅은 선택 사항이며, 정의하지 않은 단계에는 엔진의 기본 구현이 적용된다. 구름 텍스처를 굽는 `bloxdCloudTexture` 훅은 별도로 있으며, 구름 텍스처 함수를 쓸 때만 필요하다.
 
 ### 훅 일람
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### 기본 팩 (공식 10훅 템플릿)
+### 기본 팩 템플릿 (공식 10훅)
 
 시작 템플릿에는 light 훅과 Sky 훅이 들어 있다. 전문 그대로:
 
@@ -390,7 +390,7 @@ fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
 
 코드 본체는 하나지만, **8개 베리언트** 모두에서 컴파일되어야 한다: `{strict, allow} × {terrain, liquid, model, sky}`. 로더는 로드 시 여덟 개 전부를 검증한다.
 
-v4 이전의 「라이팅 온/오프」 축은 없어졌다 (v4 도 8베리언트였지만 축이 달랐다). 라이팅 상태는 이제 [`bloxdLit()`](api/lighting.md) 의 런타임 질문이지, 컴파일 시점 분기가 아니다.
+v4 이전에 있던 「라이팅 켜기/끄기」 축은 제거되었다(v4도 8개 베리언트였지만 축이 달랐다). 이제 라이팅 상태는 컴파일 시점 분기가 아니라 [`bloxdLit()`](api/lighting.md)로 실행 중에 확인한다.
 
 | 베리언트 | 예 | 정의되는 매크로 |
 |---|---|---|
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **반환값**: 태양을 향하는 단위 벡터 (월드 방향 기준). **태양이 없을 때는 제로 벡터**
-- **사실**:
-  - 이 함수가 영벡터가 아닌 값을 반환하면 달의 방향은 `-bloxdSunDirection()`이다. 영벡터를 반환하면 실제 달의 방향을 알 수 없다
-  - **제로 벡터를 `normalize` 에 넘기지 마라** — `dot(d, d) < 1e-8` 으로 태양의 부재를 검사하고 상수 방향으로 폴백한다
-  - 엔진은 자동 낮밤 주기를 제공하지 않는다. 기본 지구 하늘에서는 태양이 대략 `(−0.56, 0.81, −0.18)` (고도 ≈ 54°) 에 고정되어 있다. 월드에서 `inclination`을 갱신하면 자체 낮밤 주기를 구현해 태양과 달의 방향을 바꿀 수 있다
-- **용도**: 색 온도, 광원 방향, 햇빛 판정, 유사 달빛
+- **반환값**: 월드 좌표계에서 태양을 향하는 단위 벡터. **월드에 태양이 없으면 영벡터**를 반환한다.
+- **중요한 사실**:
+  - 이 함수가 영벡터가 아닌 값을 반환하면 달의 방향은 `-bloxdSunDirection()`이다. 영벡터를 반환하면 실제 달의 방향을 알 수 없다.
+  - **영벡터를 `normalize`에 넘기지 않는다**. `dot(d, d) < 1e-8`인지 확인하고, 필요하면 고정된 대체 방향을 사용한다.
+  - 엔진은 자동 낮밤 주기를 제공하지 않는다. 기본 Earth 하늘에서는 태양이 `(−0.56, 0.81, −0.18)` 부근(고도 약 54°)에 고정되어 있다. 월드에서 `inclination`을 직접 갱신하면 자체 낮밤 주기를 구현해 태양과 달의 방향을 바꿀 수 있다.
+- **용도**: 색온도와 광원 방향 조정, 태양 유무 판정, 환경광을 이용한 달빛 효과.
 
 #### bloxdShadowDirection
 
@@ -1126,8 +1125,8 @@ fn bloxdSunDirection() -> vec3f
 fn bloxdShadowDirection() -> vec3f
 ```
 
-- **반환값**: `bloxdShadow` 의 그림자를 드리우는 빛이 진행하는 방향의 단위 벡터 (월드 방향 기준). 낮에는 태양 (또는 스카이박스), 밤에는 달에서 온다. **절대 위를 향하지 않는다** (태양이 수평선 위에 있으면 0)
-- **용도**: 그림자와 빛의 방향을 맞춘 라이팅 — [섀도](guides/shadows.md)
+- **반환값**: `bloxdShadow`의 그림자를 드리우는 빛이 진행하는 방향의 단위 벡터(월드 좌표계). 낮에는 태양(또는 스카이박스), 밤에는 달에서 온다. **절대 위를 향하지 않는다**(태양이 지평선에 있을 때는 0).
+- **용도**: 그림자와 빛의 방향을 맞춘 라이팅 — [그림자](guides/shadows.md)
 
 #### bloxdSeconds
 
@@ -1240,7 +1239,7 @@ fn bloxdDefaultSkyLight(sky: BloxdSkyIn) -> BloxdSky
 
 ### 섀도 함수
 
-API v5 는 엔진의 실제 태양/달 그림자 시스템을 팩 API 에 추가했다 — 블록·플레이어·몹·아이템이 드리우는, 태양을 따라 움직이는 투영 그림자다. `bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` 는 (`bloxdFragmentBlockPosition` 처럼) **모든 팩의 컴파일된 모듈에 주입**되고 검증기의 함수 표에 실리지만, 읽을 수 있는 헤더 본문에는 없다.
+API v5는 엔진의 실제 태양·달 그림자 시스템을 팩 API에 추가했다. 블록·플레이어·몹·아이템이 드리우는 그림자는 태양을 따라 움직인다. 이 세 함수(`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps`)는 `bloxdFragmentBlockPosition`처럼 **컴파일된 각 팩의 모듈에 주입**되며 검증기의 함수표에 기록되지만, 읽을 수 있는 헤더 본문에는 포함되지 않는다.
 
 #### bloxdShadow
 
@@ -3909,7 +3908,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## 레시피
-목적 지향적 코드 예시집. 「어떻게 동작하는가」는 [가이드](guides/) 에 있다. 여기의 모든 것은 v5 어휘 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) 로 이식되었고, 8베리언트 (strict / allow × terrain / liquid / model / sky) 를 통과하도록 가드되어 있다.
+목표별 코드 예시 모음이다. 작동 원리는 [가이드](guides/)에서 설명한다. 예시는 API v5 용어(`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`)를 사용하며, 8개 베리언트(strict / allow × terrain / liquid / model / sky) 모두에서 동작하도록 가드를 포함한다.
 
 ### 구성
 
@@ -7719,7 +7718,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ### R9.12 투영 그림자
 
-> **현재 빌드에서는 임계값 커트를 건너뛸 수 있다**: `bloxdShadow()` 가 태양을 따라가는 엔진의 실제 그림자 계수 (0–1, 엔티티 그림자 포함) 를 직접 반환한다 — [그림자](guides/shadows.md) 참조. 아래 레시피는 모든 빌드에서 쓸 수 있는 고전 경로이자, 스타일화된 하프톤 무늬로도 남는다.
+> **현재 빌드에서는 임계값 커트를 건너뛸 수 있다**: `bloxdShadow()`가 태양을 따라가는 엔진의 실제 그림자 계수(0–1, 엔티티 그림자 포함)를 직접 반환한다 — [그림자](guides/shadows.md) 참조. 아래 레시피는 모든 빌드에서 쓸 수 있는 고전 경로이자, 스타일화된 하프톤 무늬로도 남는다.
 
 > **전제 재확인 (10장)**: `l.skyLight` 는 생 voxel 값 (n/15) 이 아니라 엔진이 「리프트 곡선」  
 > `y = 1-(1-x/(3-2x))³` (어두운 곳을 들어올리는 S 커브) 를 통과시킨 후의 값.
@@ -9900,7 +9899,6 @@ strict 측에서 특히 오해하기 쉬운 점:
 빌보드와는 별개로, `bloxdDefaultSkyLight` 의 Preetham 계열 산란에는 하늘색에 구워 넣은 작은 태양 원반 (약 0.53°. 빌보드 크기가 아니라 실제 태양 크기) 이 있고, 태양 방향 주위의 rayleigh/mie 글로우도 있다. 하늘색의 일부이므로 `bloxdSky(direction)` 는 이것을 (훅이 그린 것과 함께) **포함**하며, 빌보드 태양·달·별과 포그는 제외된다. `bloxdDefaultSkyLight(sky)` 에서 출발해 `colour` 를 덮어쓰면 남고, 백지에서 그리면 잃는다.
 
 ### R-A. 달빛 효과
-
 달이 지평선 위에 있을 때만 푸른빛이 도는 흰색 Lambert 조명과 약한 정반사광을 더한다. 태양이 고정된 기본 월드에서는 `moonUp`이 0이므로 아무 효과도 나타나지 않는다. **이 달빛 효과는 낮과 밤의 주기를 구현한 월드에서만 활성화된다.**
 
 ```wgsl
@@ -10930,7 +10928,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 
 변화 없이 살아남는 v4 시대 함수들: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, 텍스처 API 전체 (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79가 레지스트리를 재측정한다), 그리고 액체 배리언트 시맨틱을 그대로 가진 `BloxdOpaqueBehind` / `bloxdSceneDepth`.
 
-### 76. 기본 팩이 열 훅 전부를 싣고 나온다
+### 76. 기본 팩이 싣는 열 개 훅
 
 새 팩의 출발점이 되는 템플릿에 이제 light 훅이 포함된다 — v4 템플릿은 6개 (프로그램당 vertex+surface) 였고 light 훅은 문서에서 복사해야 했다. Sky 훅 (§79) 이 나중에 합류하며 열 개가 되었다. v5의 현재 템플릿, 그대로 완전하게:
 

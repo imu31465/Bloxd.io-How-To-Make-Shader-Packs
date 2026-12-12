@@ -102,4 +102,4 @@ Ajustes: **área** = `shTh` (0.93→raio 1.5 / 0.87→2 / 0.80→3 / 0.67→5); 
 
 ## Relacionado
 
-- [Funções: funções de sombra](../api/functions.md) · [receitas de realismo](../recipes/realism.md) (a receita clássica de sombra projetada) · [Interioridades de iluminação](../internals/lighting-internals.md) · [Dicas de depuração](debugging.md)
+- [Funções: funções de sombra](../api/functions.md) · [receitas de realismo](../recipes/realism.md) (a receita clássica de sombra projetada) · [Funcionamento interno da iluminação](../internals/lighting-internals.md) · [Dicas de depuração](debugging.md)

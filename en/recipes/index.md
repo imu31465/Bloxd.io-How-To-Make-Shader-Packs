@@ -1,6 +1,6 @@
 # Recipes
 
-Goal-oriented code examples. The "how it works" side lives in [Guides](../guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky).
+Code examples organized by goal. For explanations of the underlying mechanisms, see [Guides](../guides/). Examples use API v5 terminology (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) and include guards for all 8 variants (strict / allow × terrain / liquid / model / sky).
 
 ## Map
 

@@ -1,8 +1,8 @@
 # 着色器钩子
 
-> 目标API: 5 · 状态: Verified
+> 目标API: 5 · 状态：Verified
 
-包可以接入 **10 个钩子**: 3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)，外加绘制大地天空的 Sky 钩子。全部可选 — 未定义的钩子回退到引擎默认。`bloxdCloudTexture` 钩子另外负责烘焙云纹理 (仅在使用云纹理函数时才需要)。
+着色器包最多可以定义 **10 个钩子**：3 个渲染目标 (Terrain / Liquid / Model) × 3 个管线阶段 (Vertex / Surface / Light)，外加绘制大地天空的 Sky 钩子。所有钩子都是可选的。未定义某个钩子时，引擎会使用该阶段的默认实现。`bloxdCloudTexture` 钩子另外负责烘焙云纹理，仅在使用云纹理函数时才需要。
 
 ## 钩子一览
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## 默认包 (官方 10 钩子模板)
+## 默认包模板（官方 10 钩子）
 
 起始模板包含 light 钩子与 Sky 钩子，逐字如下：
 

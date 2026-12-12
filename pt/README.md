@@ -30,7 +30,7 @@ Está começando com shader packs? Acesse [Primeiros passos](getting-started/). 
 ## Mapa da documentação
 
 - **[Primeiros passos](getting-started/)** — visão geral, início rápido, estrutura do pacote, pack.json, os 10 hooks, variantes, validação, distribuição.
-- **[Referência da API](api/)** — a especificação sistemática da v5: hooks, flags, estruturas de entrada/saída, todas as funções (incluindo as de céu, nuvens e ruído), iluminação, API de texturas, constantes, pré-processador, restrições, compatibilidade e o catálogo de 1,018 nomes.
+- **[Referência da API](api/)** — a especificação sistemática da v5: hooks, flags, estruturas de entrada/saída, todas as funções (incluindo as de céu, nuvens e ruído), iluminação, API de texturas, constantes, pré-processador, restrições, compatibilidade e o catálogo de 1.018 constantes nomeadas.
 - **[Guias](guides/)** — como funciona a iluminação, sombras, água, noite, renderização de modelos, desempenho, conceitos de realismo, arquitetura do pack.
 - **[Receitas](recipes/)** — exemplos de código orientados a objetivo: cores, iluminação, emissão, coordenadas, animação, líquidos, água, gelo, vértices, matemática, realismo, shaders de modelo, efeitos de encantamento.
 - **[Solução de problemas](troubleshooting/)** — resolução de erros por sintoma: carregamento, versão de API, compilação, validação, variantes, visual, texturas, iluminação, modelos, desempenho.
@@ -49,4 +49,4 @@ Cada página informa a versão da API que abrange e o estado de verificação do
 | Experimental | experimental / não consolidado |
 | Historical | material de uma versão passada |
 
-Os dados brutos extraídos do motor (cabeçalho, registro, medições) são acompanhados em [Funcionamento interno do motor](internals/).
+Os dados brutos extraídos do motor (cabeçalho, registro e medições) estão disponíveis em [Funcionamento interno do motor](internals/).

@@ -239,7 +239,7 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 
 ## R9.12 投影阴影
 
-> **在当前构建上可以跳过阈值切割**: `bloxdShadow()` 直接给出引擎真实的、随太阳移动的阴影因子 (0–1，含实体阴影)——见[阴影](../guides/shadows.md)。下面的配方仍是全构建通用的经典做法，也是风格化的半调 (half-tone) 外观。
+> **在当前构建上可以跳过阈值切割**：`bloxdShadow()` 直接给出引擎真实的、随太阳移动的阴影因子（0–1，含实体阴影）——见[阴影](../guides/shadows.md)。下面的配方仍是全构建通用的经典做法，也是风格化的半调（half-tone）外观。
 
 > **前提复核 (第 10 章)**：`l.skyLight` 不是体素原始值 (n/15)，而是引擎「提升曲线」  
 > `y = 1-(1-x/(3-2x))³` (提亮暗部的 S 曲线) 之后的值。

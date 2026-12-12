@@ -2,7 +2,7 @@
 
 > API objetivo: 5 · Estado: Verified
 
-Un paquete puede enchufarse en **10 hooks**: 3 objetivos de render (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light), más el hook de cielo para el cielo terrestre. Todos son opcionales — un hook indefinido cae en el valor por defecto del motor. El hook `bloxdCloudTexture`, además, hornea la textura de nubes (solo hace falta para usar las funciones de textura de nubes).
+Un shader pack puede definir hasta **10 hooks**: 3 objetivos de renderizado (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light), más el hook de cielo para el cielo terrestre. Todos son opcionales. Si no defines un hook, el motor utiliza su implementación predeterminada. El hook `bloxdCloudTexture`, además, hornea la textura de nubes (solo hace falta para usar las funciones de textura de nubes).
 
 ## Los hooks
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## El paquete por defecto (plantilla oficial de 10 hooks)
+## Plantilla del pack predeterminado (plantilla oficial de 10 hooks)
 
 La plantilla de partida incluye los hooks de luz y el hook de cielo, literal:
 

@@ -10,7 +10,7 @@ O código do pack é validado e compilado como WGSL. O WGSL do pack não pode ex
 
 ## O que você pode mudar
 
-Um pacote se conecta ao **pipeline de 3 estágios por face** do renderizador. Os alvos de renderização se dividem em quatro programas com um total de **10 hooks** (mais o hook `bloxdCloudTexture`, que gera a textura de nuvens):
+Um pacote se integra ao **pipeline de renderização de cada face, composto por três etapas**. Os alvos de renderização são divididos em quatro programas, com **10 hooks** no total (mais o hook `bloxdCloudTexture`, que gera a textura de nuvens):
 
 | Alvo | Hooks (Vertex / Surface / Light) | O que é desenhado |
 |---|---|---|
@@ -19,7 +19,7 @@ Um pacote se conecta ao **pipeline de 3 estágios por face** do renderizador. Os
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloco (lajes, escadas, plantas), itens, jogadores, mobs, NPCs, armaduras, cosméticos |
 | **Sky** | `bloxdSkyLight` | O céu da Terra (skyboxes e o sol, a lua e as estrelas não têm hook) |
 
-- **Pode fazer**: alterar cores, transparência e emissão; ajustar a iluminação (a [API de iluminação](../api/lighting.md)); amostrar texturas com `bloxdTexel`; criar efeitos por modelo usando `flags`; sombrear o céu e desenhar nuvens ([o hook Sky](hooks.md)); acrescentar detalhe procedural com as funções de ruído; animar vértices (apenas jogos allow)
+- **Pode fazer**: alterar cores, transparência e emissão; ajustar a iluminação (a [API de iluminação](../api/lighting.md)); amostrar texturas com `bloxdTexel`; criar efeitos por modelo usando `flags`; sombrear o céu e desenhar nuvens ([o hook Sky](hooks.md)); acrescentar detalhe procedural com as funções de ruído; animar vértices (apenas em jogos no modo allow)
 - **Não pode fazer**: adicionar texturas próprias; criar efeitos de pós-processamento, como bloom; gerar um mapa de sombras próprio ou acessar seus dados de profundidade; criar reflexos reais de terreno sobre terreno (SSR); nem aplicar sombreamento aos skyboxes e ao sol, à lua e às estrelas em si (a cor do céu da Terra e a cobertura de nuvens podem ser mudadas pelo hook Sky)
 - **Sombras**: `bloxdShadow()` fornece o fator de sombra solar/lunar calculado pelo motor, e `bloxdShadowDirection()` indica a direção em que a luz que projeta a sombra se desloca. `bloxdAirShadow(t)` e `bloxdAirShadowSteps(offset, count)` avaliam pontos entre a câmera e o fragmento. O método antigo de oclusão do céu por voxels com `skyLight` também continua disponível ([Guia de sombras](../guides/shadows.md))
 

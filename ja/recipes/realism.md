@@ -305,4 +305,3 @@ fn bloxdTerrainLight(s: BloxdSurface, l: BloxdLightIn) -> BloxdLight {
 > の 2 点シフトで決まる。夕方に影を広げたければ  
 > 日没前後に影が長くなる様子を近似するには、しきい値に `thEff = shTh + 0.10 * (1.0 - clamp(sunDir.y, 0.0, 1.0))` を加えます。
 > `sunDir` は `bloxdSunDirection() / length(bloxdSunDirection())` です。影の青みを強くするには、`vec3f(0.72, 0.82, 1.05)` の B 成分を上げます。
-

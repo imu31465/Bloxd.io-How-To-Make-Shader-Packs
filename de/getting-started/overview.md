@@ -10,7 +10,7 @@ Der Pack-Code wird als WGSL validiert und kompiliert. WGSL in einem Pack kann we
 
 ## Was du ändern kannst
 
-Ein Paket dockt an die **3-stufige Flächen-Pipeline** des Renderers an. Die Render-Ziele teilen sich in vier Programme mit insgesamt **10 Hooks** (plus dem `bloxdCloudTexture`-Hook, der die Wolken-Textur backt):
+Ein Shader-Pack wird in die **dreistufige Pipeline zum Rendern jeder Fläche** eingebunden. Die Renderziele verteilen sich auf vier Programme mit insgesamt **10 Hooks** (plus dem `bloxdCloudTexture`-Hook, der die Wolken-Textur backt):
 
 | Ziel | Hooks (Vertex / Surface / Light) | Was gezeichnet wird |
 |---|---|---|
@@ -19,7 +19,7 @@ Ein Paket dockt an die **3-stufige Flächen-Pipeline** des Renderers an. Die Ren
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Block-Modelle (Stufen, Treppen, Pflanzen), Items, Spieler, Mobs, NPCs, Rüstung, Kosmetik |
 | **Sky** | `bloxdSkyLight` | der Erde-Himmel (Skyboxen sowie Sonne, Mond und Sterne haben keinen Hook) |
 
-- **Möglich**: Farben, Transparenz und Emission ändern; Beleuchtung anpassen (siehe [Beleuchtungs-API](../api/lighting.md)); Texturen mit `bloxdTexel` sampeln; mit `flags` Effekte je Modell erstellen; den Himmel schattieren und Wolken zeichnen ([der Sky-Hook](hooks.md)); prozedurales Detail mit den Noise-Funktionen ergänzen; Vertices animieren (nur allow-Spiele)
+- **Möglich**: Farben, Transparenz und Emission ändern; Beleuchtung anpassen (siehe [Beleuchtungs-API](../api/lighting.md)); Texturen mit `bloxdTexel` sampeln; mit `flags` Effekte je Modell erstellen; den Himmel schattieren und Wolken zeichnen ([der Sky-Hook](hooks.md)); prozedurales Detail mit den Noise-Funktionen ergänzen; Vertexpositionen animieren (nur in Spielen mit allow-Modus)
 - **Nicht möglich**: eigene Texturen hinzufügen; Post-Processing-Effekte wie Bloom erstellen; eine eigene Shadowmap erzeugen oder auf deren Tiefendaten zugreifen; echte Terrain-zu-Terrain-Reflexionen (SSR) erzeugen; oder Skyboxen sowie Sonne, Mond und Sterne selbst schattieren (die Farbe des Erde-Himmels und die Wolken-Decke lassen sich über den Sky-Hook ändern)
 - **Schatten**: `bloxdShadow()` liefert den von der Engine berechneten Sonnen-/Mondschatten-Faktor. `bloxdShadowDirection()` gibt die Bewegungsrichtung des schattenwerfenden Lichts an. `bloxdAirShadow(t)` und `bloxdAirShadowSteps(offset, count)` werten Punkte zwischen Kamera und Fragment aus. Die ältere voxelbasierte Himmelsabschattung mit `skyLight` bleibt ebenfalls verfügbar ([Schatten-Anleitung](../guides/shadows.md))
 

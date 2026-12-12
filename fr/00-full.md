@@ -40,7 +40,7 @@ Le code du pack est validé et compilé en WGSL. Le WGSL d'un pack ne peut ni ex
 
 ### Ce que vous pouvez changer
 
-Un pack se branche sur le **pipeline en 3 étapes par face** du renderer. Les cibles de rendu se répartissent en quatre programmes comptant **10 hooks** au total (plus le hook `bloxdCloudTexture` qui précalcule la texture de nuages) :
+Un pack s’intègre au **pipeline de rendu de chaque face, composé de trois étapes**. Les cibles de rendu sont réparties entre quatre programmes qui totalisent **10 hooks** (plus le hook `bloxdCloudTexture`, qui précalcule la texture de nuages) :
 
 | Cible | Hooks (Vertex / Surface / Light) | Ce qui est dessiné |
 |---|---|---|
@@ -49,7 +49,7 @@ Un pack se branche sur le **pipeline en 3 étapes par face** du renderer. Les ci
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modèles de blocs (dalles, escaliers, plantes), objets, joueurs, mobs, PNJ, armures, cosmétiques |
 | **Sky** | `bloxdSkyLight` | Le ciel « terre » (les skyboxes et le soleil, la lune et les étoiles n'ont pas de hook) |
 
-- **Possible** : modifier les couleurs, la transparence et l’émission ; ajuster l’éclairage (voir l’[API d’éclairage](api/lighting.md)) ; échantillonner les textures avec `bloxdTexel` ; créer des effets par modèle avec `flags` ; ombrer le ciel et dessiner des nuages ([le hook Sky](getting-started/hooks.md)) ; ajouter du détail procédural avec les fonctions de bruit ; animer les sommets (jeux allow uniquement)
+- **Possible** : modifier les couleurs, la transparence et l’émission ; ajuster l’éclairage (voir l’[API d’éclairage](api/lighting.md)) ; échantillonner les textures avec `bloxdTexel` ; créer des effets par modèle avec `flags` ; ombrer le ciel et dessiner des nuages ([le hook Sky](getting-started/hooks.md)) ; ajouter du détail procédural avec les fonctions de bruit ; animer les sommets (uniquement dans les jeux en mode allow)
 - **Impossible** : ajouter des textures personnalisées ; créer des effets de post-traitement comme le bloom ; générer une carte d’ombre personnalisée ou accéder à ses données de profondeur ; créer de véritables reflets terrain-terrain (SSR) ; ou appliquer des shaders aux skyboxes et au soleil, à la lune et aux étoiles eux-mêmes (la couleur du ciel « terre » et la couverture de nuages se règlent via le hook Sky)
 - **Ombres** : `bloxdShadow()` fournit le facteur d’ombre solaire/lunaire calculé par le moteur, et `bloxdShadowDirection()` indique la direction de déplacement de la lumière qui projette l’ombre. `bloxdAirShadow(t)` et `bloxdAirShadowSteps(offset, count)` évaluent des points entre la caméra et le fragment. L’ancienne méthode d’occlusion voxel du ciel avec `skyLight` reste également disponible ([Guide des ombres](guides/shadows.md))
 
@@ -168,7 +168,7 @@ Zippez le tout — voir [Distribution](getting-started/distribution.md).
 
 - **Format** : un unique `.zip`, ou un dossier (le chargement par dossier n'existe que sur navigateurs de bureau)
 - **Contenu** : un `pack.json` (au niveau supérieur du pack ; insensible à la casse) + 1–256 fichiers `.wgsl`
-- Les fichiers `.wgsl` sont concaténés en un seul module : vous pouvez donc répartir le code entre plusieurs fichiers et sous-dossiers. Les noms de fichiers ne sont soumis à aucune restriction. La concaténation suit l’**ordre lexicographique des chemins** (les déclarations au niveau du module ne dépendent pas de l’ordre ; le seul code sensible à l’ordre est l’initialisation des `var` à portée de module — jamais `#define`/`#ifdef`, car les flags du préprocesseur sont rassemblés dans tout le pack avant l’évaluation d’un quelconque conditionnel, voir [Préprocesseur](api/preprocessor.md)). Les fichiers autres que `.wgsl` (comme les README) sont ignorés.
+- Les fichiers `.wgsl` sont concaténés en un seul module : vous pouvez donc répartir le code entre plusieurs fichiers et sous-dossiers. Les noms de fichiers ne sont soumis à aucune restriction. La concaténation suit l’**ordre lexicographique des chemins** (les déclarations au niveau du module ne dépendent pas de l’ordre ; cela ne compte que pour l’initialisation des `var` à portée de module — jamais pour `#define`/`#ifdef`, car les flags du préprocesseur sont rassemblés dans tout le pack avant l’évaluation d’un quelconque conditionnel, voir [Préprocesseur](api/preprocessor.md)). Les fichiers autres que `.wgsl` (comme les README) sont ignorés.
 
 ### Limites de taille et de format
 
@@ -246,7 +246,7 @@ Pour une migration depuis v1–v4, voir l'[Historique des versions](history/).
 ## Hooks de shader
 > API cible : 5 · État : Verified
 
-Un pack peut se brancher sur **10 hooks** : 3 cibles de rendu (Terrain / Liquid / Model) × 3 étapes de pipeline (Vertex / Surface / Light), plus le hook Sky pour le ciel « terre ». Tous sont optionnels — un hook non défini retombe sur le comportement par défaut du moteur. Le hook `bloxdCloudTexture` précalcule en outre la texture de nuages (nécessaire seulement pour utiliser les fonctions de texture de nuages).
+Un shader pack peut définir **10 hooks** : 3 cibles de rendu (Terrain / Liquid / Model) × 3 étapes du pipeline (Vertex / Surface / Light), plus le hook Sky pour le ciel « terre ». Tous sont facultatifs. Lorsqu’un hook n’est pas défini, le moteur utilise son implémentation par défaut. Le hook `bloxdCloudTexture` précalcule en outre la texture de nuages (nécessaire seulement pour utiliser les fonctions de texture de nuages).
 
 ### Les hooks
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### Le pack par défaut (gabarit officiel à 10 hooks)
+### Modèle de pack par défaut (gabarit officiel à 10 hooks)
 
 Le gabarit de départ inclut les hooks de lumière et le hook Sky, mot à mot :
 
@@ -388,9 +388,9 @@ Pour chaque champ que chaque hook peut lire et écrire, voir [Structures](api/st
 
 ### 8 variantes
 
-Vous écrivez un seul corps de code, mais il doit compiler dans les **8 variantes** : `{strict, allow} × {terrain, liquid, model, sky}`. Le chargeur valide les huit au moment du chargement.
+Vous conservez une seule base de code, qui doit compiler dans les **8 variantes** : `{strict, allow} × {terrain, liquid, model, sky}`. Le chargeur valide les huit au moment du chargement.
 
-L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes, sur des axes différents). L'état d'éclairage est désormais une question d'exécution pour [`bloxdLit()`](api/lighting.md), et non plus une branche à la compilation.
+L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes, sur des axes différents). L'état de l'éclairage est désormais évalué à l'exécution par [`bloxdLit()`](api/lighting.md), et non plus une branche à la compilation.
 
 | Variante | Exemple | Macros définies |
 |---|---|---|
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Renvoie** : vecteur unitaire vers le soleil en orientation monde ; **vecteur nul quand il n'y a pas de soleil**
-- **Faits** :
-  - lorsque cette fonction renvoie un vecteur non nul, la direction de la lune est `-bloxdSunDirection()` ; si elle renvoie zéro, la direction réelle de la lune est inconnue
-  - **ne donnez jamais le vecteur nul à `normalize`** — testez `dot(d, d) < 1e-8` pour l'absence de soleil et retombez sur une direction constante
-  - le moteur ne fournit pas de cycle jour/nuit automatique. Dans le ciel « terre » par défaut, le soleil reste près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°) ; chaque monde peut implémenter son propre cycle en mettant à jour `inclination`, ce qui modifie les directions du soleil et de la lune
-- **Usages** : température de couleur, direction de la lumière, plein soleil, faux clair de lune
+- **Renvoie** : vecteur unitaire dirigé vers le soleil en orientation monde ; **zéro lorsque le monde n’a pas de soleil**.
+- **Faits importants** :
+  - Lorsque cette fonction renvoie un vecteur non nul, la direction de la lune est `-bloxdSunDirection()`. Si elle renvoie zéro, la direction réelle de la lune est inconnue.
+  - **Ne passez jamais le vecteur nul à `normalize`**. Vérifiez `dot(d, d) < 1e-8` et prévoyez une direction fixe en remplacement.
+  - Le moteur ne fournit pas de cycle jour/nuit automatique. Dans le ciel Earth par défaut, le soleil reste près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°). Chaque monde peut implémenter son propre cycle en mettant à jour `inclination`, ce qui modifie les directions du soleil et de la lune.
+- **Usages** : température de couleur, direction de la lumière, détection du soleil et effets de clair de lune ambiant.
 
 #### bloxdShadowDirection
 
@@ -1240,7 +1239,7 @@ La recette d'éclairage propre du moteur, documentée comme WGSL appelable — c
 
 ### Fonctions d’ombres
 
-La API v5 a ajouté à l’API des packs le vrai système d’ombres soleil/lune du moteur — des ombres projetées qui suivent le soleil, portées par les blocs, joueurs, mobs et objets. `bloxdShadow`, `bloxdAirShadow` et `bloxdAirShadowSteps` sont **injectées dans le module compilé de chaque pack** (comme `bloxdFragmentBlockPosition`) et figurent dans la table de fonctions du validateur, mais pas dans le texte lisible de l’en-tête.
+L’API v5 a ajouté à l’API des packs le vrai système d’ombres soleil/lune du moteur — des ombres projetées qui suivent le soleil, portées par les blocs, joueurs, mobs et objets. `bloxdShadow`, `bloxdAirShadow` et `bloxdAirShadowSteps` sont **injectées dans le module compilé de chaque pack** (comme `bloxdFragmentBlockPosition`) et figurent dans la table de fonctions du validateur, mais pas dans le texte lisible de l’en-tête.
 
 #### bloxdShadow
 
@@ -1334,10 +1333,10 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **Renvoie** : `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **Appelable depuis** : uniquement les hooks surface / light (la texture de profondeur est FRAGMENT-only)
-- **Garde** : à encadrer dans `#ifdef BLOXD_SCENE_DEPTH` (défini dans les variantes liquides)
-- **Signification** : la surface opaque derrière ce fragment (terrain vu à travers l'eau) ; `hit == false` sur le ciel
-- **Renommé depuis v2** : `found` → `hit`
-- **En profondeur** : [Historique des versions : v3](history/v3.md), « bloxdOpaqueBehind : l'implémentation exacte », et [Intérieurs du moteur](internals/rendering-pipeline.md)
+- **Garde** : `#ifdef BLOXD_SCENE_DEPTH` (défini dans les variantes liquides)
+- **Signification** : la face opaque derrière ce fragment (terrain vu à travers l'eau) ; `hit == false` pour le ciel
+- **Renommage depuis v2** : `found` → `hit`
+- **Pour aller plus loin** : [Historique des versions : v3](history/v3.md), « bloxdOpaqueBehind : l'implémentation exacte », et [Fonctionnement interne du moteur](internals/rendering-pipeline.md)
 
 ### Voir aussi
 
@@ -3393,7 +3392,7 @@ Deux gains structurels plus grands que n'importe quelle micro-optimisation : la 
 
 ## Comment fonctionne l'éclairage
 > API cible : 5 · État : Verified (porté à l'API actuelle — re-vérification sur appareil recommandée)
-L'éclairage par défaut du moteur est « multiplication seule » — aucun specular, fresnel, séparation chaud/froid ni ambiant hémisphérique n'existe. Voici ce qui se reconstruit :
+L'éclairage par défaut du moteur est « multiplication seule » — aucun effet spéculaire, effet Fresnel, séparation chaud/froid ni éclairage ambiant hémisphérique n’existe. Voici ce qui se reconstruit :
 
 | Fonctionnalité | Par défaut | Reconstructible en packs ? |
 |---|---|---|
@@ -3899,7 +3898,7 @@ Les packs de textures ont leur propre spécification (pour référence) : la lim
 ---
 
 ## Recettes
-Exemples de code orientés vers un objectif. Le versant « comment ça marche » se trouve dans les [Guides](guides/). Tout ce qui suit est porté au vocabulaire v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) et protégé pour passer les 8 variantes (strict / allow × terrain / liquid / model / sky).
+Exemples de code classés par objectif. Pour comprendre les mécanismes, consultez les [Guides](guides/). Les exemples utilisent la terminologie de l’API v5 (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) et prévoient les protections nécessaires pour les 8 variantes (strict / allow × terrain / liquid / model / sky).
 
 ### Carte
 

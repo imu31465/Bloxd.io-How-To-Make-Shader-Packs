@@ -168,7 +168,7 @@ Zip it up — see [Distribution](getting-started/distribution.md).
 
 - **Format**: a single `.zip`, or a folder (folder loading is desktop browsers only)
 - **Contents**: one `pack.json` (at the top level of the pack; case-insensitive) + 1–256 `.wgsl` files
-- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; the only order-sensitive code is the initialization of module-scope `var`s — never `#define`/`#ifdef`, because preprocessor flags are gathered from the whole pack before any conditional is evaluated, see [Preprocessor](api/preprocessor.md)). Non-`.wgsl` files (such as README files) are ignored.
+- Multiple `.wgsl` files are concatenated into a single module, so you can split code across files and subdirectories. File names are unrestricted. Files are concatenated in **lexicographic order by path** (module-scope declarations are order-independent; this only affects the initialization of module-scope `var`s — never `#define`/`#ifdef`, because preprocessor flags are gathered from the whole pack before any conditional is evaluated; see [Preprocessor](api/preprocessor.md)). Non-`.wgsl` files (such as README files) are ignored.
 
 ### Size and format limits
 
@@ -246,7 +246,7 @@ For migrating from v1–v4, see [Version History](history/).
 ## Shader hooks
 > Target API: 5 · Status: Verified
 
-A pack can plug in **10 hooks**: 3 render targets (Terrain / Liquid / Model) × 3 pipeline stages (Vertex / Surface / Light), plus the Sky hook for the Earth sky. All are optional — an undefined hook falls back to the engine default. The `bloxdCloudTexture` hook additionally bakes the cloud texture (only needed to use the cloud texture functions).
+A shader pack can define up to **10 hooks**: 3 render targets (Terrain / Liquid / Model) × 3 pipeline stages (Vertex / Surface / Light), plus the Sky hook for the Earth sky. Every hook is optional. When a hook is not defined, the engine uses its default implementation. The `bloxdCloudTexture` hook additionally bakes the cloud texture (only needed to use the cloud texture functions).
 
 ### The hooks
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### The default pack (official 10-hook template)
+### Default pack template (official, all 10 hooks)
 
 The starting template includes the light hooks and the Sky hook, verbatim:
 
@@ -388,7 +388,7 @@ For every field each hook can read and write, see [Structures](api/structures.md
 
 ### 8 variants
 
-You write one body of code, but it must compile in all **8 variants**: `{strict, allow} × {terrain, liquid, model, sky}`. The loader validates all eight at load time.
+Maintain one codebase that must compile in all **8 variants**: `{strict, allow} × {terrain, liquid, model, sky}`. The loader validates all eight at load time.
 
 The v4-and-earlier "lighting on/off" axis is gone (v4 had 8 variants across different axes). Lighting state is now a runtime question for [`bloxdLit()`](api/lighting.md), not a compile-time branch.
 
@@ -1110,15 +1110,17 @@ fn bloxdRenderOffset() -> vec3i
 #### bloxdSunDirection
 
 ```wgsl
+// The unit vector towards the sun, in world orientation; 0 when there's no sun.
+// At night the sun is below the horizon (y < 0). A zero vector means no sun direction is available.
 fn bloxdSunDirection() -> vec3f
 ```
 
-- **Returns**: unit vector towards the sun (world orientation); **zero vector when there's no sun**
+- **Returns**: unit vector toward the sun in world orientation; **zero when the world has no sun**.
 - **Facts**:
-  - when this function returns a nonzero vector, the moon's direction is `-bloxdSunDirection()`; **a zero return does not reveal the moon's actual direction**
-  - **never feed the zero vector to `normalize`** — test `dot(d, d) < 1e-8` for the sun's absence and fall back to a constant direction
-  - the engine does not provide an automatic day/night cycle. The default Earth sky keeps the sun near `(−0.56, 0.81, −0.18)` (≈ 54° elevation); a world can implement its own cycle by updating `inclination`, which changes the sun and moon directions
-- **Uses**: color temperature, light direction, sun hits, fake moonlight
+  - When this function returns a nonzero vector, the moon's direction is `-bloxdSunDirection()`. A zero return does not reveal the moon's actual direction.
+  - **Never pass a zero vector to `normalize`**. Check `dot(d, d) < 1e-8` and use a constant fallback direction.
+  - The engine does not provide an automatic day/night cycle. The default Earth sky keeps the sun near `(−0.56, 0.81, −0.18)` (elevation ≈ 54°); a world can implement its own cycle by updating `inclination`, which changes the sun and moon directions.
+- **Uses**: color temperature, light direction, sun gating, and ambient moonlight effects.
 
 #### bloxdShadowDirection
 
@@ -3904,7 +3906,7 @@ Texture packs have their own spec (for reference): the size limit is 25MB measur
 ---
 
 ## Recipes
-Goal-oriented code examples. The "how it works" side lives in [Guides](guides/). Everything here is ported to v5 vocabulary (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) and guarded to pass the 8 variants (strict / allow × terrain / liquid / model / sky).
+Code examples organized by goal. For explanations of the underlying mechanisms, see [Guides](guides/). Examples use API v5 terminology (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) and include guards for all 8 variants (strict / allow × terrain / liquid / model / sky).
 
 ### Map
 
@@ -10905,7 +10907,7 @@ Three things are gone, and the validator says so by name:
 
 The v4-era functions that survive unchanged: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, plus the whole texture API (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79 re-measures the registry) and `BloxdOpaqueBehind` / `bloxdSceneDepth` with their liquid-variant semantics.
 
-### 76. The default pack ships all ten hooks
+### 76. Default pack hooks (all ten)
 
 The template a new pack starts from now includes the light hooks — v4's template had six (vertex+surface per program) and left light hooks to be copied from the docs. The Sky hook (§79) joined later, bringing it to ten. v5's current template, verbatim and complete:
 

@@ -1,6 +1,6 @@
 # 快速开始
 
-> 目标API: 5 · 状态: Verified
+> 目标API: 5 · 状态：Verified
 
 五分钟做出你的第一个包。
 

@@ -1,6 +1,6 @@
 # レシピ
 
-目的別のコード例集です。仕組みや考え方の解説は[ガイド](../guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、8バリアント (strict / allow × terrain / liquid / model / sky) を通す前提のガード付きです。
+目的別にコード例をまとめています。仕組みや考え方の解説は[ガイド](../guides/)を参照してください。例は API v5 の用語 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に対応し、8バリアント (strict / allow × terrain / liquid / model / sky) で動くようにガードを付けています。
 
 ## このカテゴリーの構成
 

@@ -1,6 +1,6 @@
 # Receitas
 
-Exemplos de código orientados a objetivo. O lado do "como funciona" vive em [Guias](../guides/). Tudo aqui está portado ao vocabulário do v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) e protegido para passar nas 8 variantes (strict / allow × terreno / líquido / modelo / céu).
+Exemplos de código organizados por objetivo. Para entender os mecanismos, consulte os [Guias](../guides/). Os exemplos usam a terminologia da API v5 (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) e estão protegidos para passar nas oito variantes (strict / allow × terrain / liquid / model / sky).
 
 ## Mapa
 

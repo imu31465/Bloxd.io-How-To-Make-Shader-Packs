@@ -4,9 +4,9 @@
 
 ## 8 variantes
 
-Vous écrivez un seul corps de code, mais il doit compiler dans les **8 variantes** : `{strict, allow} × {terrain, liquid, model, sky}`. Le chargeur valide les huit au moment du chargement.
+Vous conservez une seule base de code, qui doit compiler dans les **8 variantes** : `{strict, allow} × {terrain, liquid, model, sky}`. Le chargeur valide les huit au moment du chargement.
 
-L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes, sur des axes différents). L'état d'éclairage est désormais une question d'exécution pour [`bloxdLit()`](../api/lighting.md), et non plus une branche à la compilation.
+L'axe « éclairage activé/désactivé » de la v4 et des versions antérieures a disparu (la v4 comptait 8 variantes, sur des axes différents). L'état de l'éclairage est désormais évalué à l'exécution par [`bloxdLit()`](../api/lighting.md), et non plus une branche à la compilation.
 
 | Variante | Exemple | Macros définies |
 |---|---|---|

@@ -121,7 +121,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ## Relacionados
 
-- O template padrão oficial com os 10 hooks → [Primeiros passos: hooks de shader](../getting-started/hooks.md)
-- Cada campo de cada estrutura → [Estruturas de entrada e saída](structures.md)
+- Template oficial de 10 hooks → [Primeiros passos: hooks de shader](../getting-started/hooks.md)
+- Cada campo de cada struct → [Estruturas](structures.md)
 - Funções de ruído e leitura da textura de nuvens → [Funções](functions.md)
-- Interioridades da invocação de hooks → [Interior do motor: invocação de hooks](../internals/hook-invocation.md)
+- Como os hooks são invocados → [Funcionamento interno do motor](../internals/hook-invocation.md)

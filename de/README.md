@@ -29,8 +29,8 @@ Du erstellst dein erstes Shader-Pack? Beginne mit [Erste Schritte](getting-start
 
 ## Dokumentationsstruktur
 
-- **[Erste Schritte](getting-started/)** — Überblick, Quick Start, Pack-Struktur, pack.json, die 10 Hooks, Varianten, Validierung, Vertrieb. Ein durchgängiges Tutorial bis zum ersten Paket.
-- **[API-Referenz](api/)** — die systematische v5-Spezifikation: Hooks, Flags, Ein-/Ausgabe-Strukturen, alle Funktionen (einschließlich Himmel, Wolken und Noise), Beleuchtung, Textur-API, Konstanten, Präprozessor, Einschränkungen, Kompatibilität und der 1.018-Namen-Texturkatalog.
+- **[Erste Schritte](getting-started/)** — Überblick, Schnellstart, Pack-Struktur, pack.json, die 10 Hooks, Varianten, Validierung, Veröffentlichung. Ein durchgängiges Tutorial bis zum ersten Paket.
+- **[API-Referenz](api/)** — die systematische v5-Spezifikation: Hooks, Flags, Ein-/Ausgabe-Strukturen, alle Funktionen (einschließlich Himmel, Wolken und Noise), Beleuchtung, Textur-API, Konstanten, Präprozessor, Einschränkungen, Kompatibilität und der Texturkatalog mit 1.018 Einträgen.
 - **[Leitfäden](guides/)** — wie Beleuchtung funktioniert, Schatten, Wasser, Nacht, Modell-Rendering, Performance, Realismus-Konzepte, Pack-Architektur.
 - **[Rezepte](recipes/)** — zielgerichtete Codebeispiele: Farben, Beleuchtung, Emission, Koordinaten, Animation, Flüssigkeiten, Wasser, Eis, Vertices, Mathematik, Realismus, Modell-Shader, Enchant-Effekte.
 - **[Fehlerbehebung](troubleshooting/)** — symptomgetriebene Fehlerlösung: Laden, API-Version, Kompilierung, Validierung, Varianten, Darstellung, Texturen, Beleuchtung, Modelle, Performance.
@@ -49,4 +49,4 @@ Jede Seite nennt die abgedeckte API-Version und den Prüfstatus ihrer Angaben.
 | Experimental | experimentell / ungeklärt |
 | Historical | Material zu einer vergangenen Version |
 
-Rohe engine-extrahierte Daten (Header, Registry, Messungen) werden in den [Funktionsweise der Engine](internals/) erfasst.
+Aus der Engine gewonnene Daten (Header, Registry und Messwerte) stehen unter [Funktionsweise der Engine](internals/).

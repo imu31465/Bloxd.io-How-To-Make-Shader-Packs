@@ -6,7 +6,7 @@
 
 Du schreibst einen Codekörper, aber er muss in allen **8 Varianten** kompilieren: `{strict, allow} × {terrain, liquid, model, sky}`. Der Loader validiert beim Laden alle acht.
 
-Die Achse „Beleuchtung an/aus“ aus v4 und früher ist weg (v4 hatte 8 Varianten über andere Achsen). Der Beleuchtungszustand ist jetzt eine Laufzeitfrage für [`bloxdLit()`](../api/lighting.md), kein Compile-Zeit-Zweig.
+Die Achse „Beleuchtung an/aus“ aus v4 und früher entfällt (v4 hatte 8 Varianten über andere Achsen). Ob Beleuchtung aktiv ist, wird jetzt zur Laufzeit mit [`bloxdLit()`](../api/lighting.md) abgefragt und nicht mehr zur Compile-Zeit entschieden.
 
 | Variante | Beispiel | Definierte Makros |
 |---|---|---|

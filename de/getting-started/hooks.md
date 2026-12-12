@@ -2,7 +2,7 @@
 
 > Ziel-API: 5 · Status: Verified
 
-Ein Paket kann **10 Hooks** einhängen: 3 Render-Ziele (Terrain / Liquid / Model) × 3 Pipeline-Stufen (Vertex / Surface / Light), plus den Sky-Hook für den Erde-Himmel. Alle sind optional — ein undefinierter Hook fällt auf den Engine-Standard zurück. Der `bloxdCloudTexture`-Hook backt zusätzlich die Wolken-Textur (nur nötig, um die Wolken-Textur-Funktionen zu benutzen).
+Ein Shader-Pack kann **10 Hooks** definieren: 3 Renderziele (Terrain / Liquid / Model) × 3 Pipeline-Stufen (Vertex / Surface / Light), plus den Sky-Hook für den Erde-Himmel. Alle Hooks sind optional. Ist ein Hook nicht definiert, verwendet die Engine ihre Standardimplementierung. Der `bloxdCloudTexture`-Hook backt zusätzlich die Wolken-Textur (nur nötig, um die Wolken-Textur-Funktionen zu benutzen).
 
 ## Die Hooks
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## Das Standardpaket (offizielle 10-Hook-Vorlage)
+## Vorlage des Standard-Packs (offizielle 10-Hook-Vorlage)
 
 Die Startvorlage enthält die Light-Hooks und den Sky-Hook, wortwörtlich:
 

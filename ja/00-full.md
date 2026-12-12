@@ -248,7 +248,7 @@ v1〜v4 からの移行手順は [バージョン履歴](history/) を参照し�
 ## シェーダーフック
 > 対象API: 5 · 検証状況: Verified
 
-シェーダーパックがレンダラーに差し込めるのは **10つのフック** です。3つの描画対象 (Terrain / Liquid / Model) × 3つのパイプライン段階 (Vertex / Surface / Light) に空を描く Sky フックが加わり、すべて任意定義です (定義しなければエンジンのデフォルト挙動が使われます)。雲テクスチャを焼き込む `bloxdCloudTexture` フックは、雲テクスチャ関数を使うときにだけ必要です。
+シェーダーパックでは、最大 **10つのフック**を定義できます。3つの描画対象 (Terrain / Liquid / Model) と3つの処理段階 (Vertex / Surface / Light) の組み合わせに、空を描く Sky フックが加わります。すべて任意定義で、定義しなかった段階にはエンジンの標準処理が使われます。雲テクスチャを焼き込む `bloxdCloudTexture` フックは、雲テクスチャ関数を使うときにだけ必要です。
 
 ### フックの一覧
 
@@ -309,7 +309,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### デフォルトパック (10フック同梱の公式テンプレート)
+### デフォルトパックのテンプレート (10フック同梱の公式版)
 
 新しいパックの出発点となるテンプレートに、v5 では light フックと Sky フックも入りました。全文逐語:
 
@@ -1259,7 +1259,7 @@ v4 作者が手で再導出し続けてきたエンジン自身のライティ�
 
 ### シャドウ関数
 
-`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps` は**パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
+`API v5` では、エンジンの太陽・月シャドウシステムを利用できます。ブロック・プレイヤー・モブ・アイテムが落とす投影影は太陽に追従します。この3関数 (`bloxdShadow` / `bloxdAirShadow` / `bloxdAirShadowSteps`) は**各パックのコンパイル済みモジュールに注入**され（`bloxdFragmentBlockPosition` と同様）、バリデータの関数表に登録されていますが、可読ヘッダー本文には含まれません。
 
 #### bloxdShadow
 
@@ -3981,7 +3981,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 ---
 
 ## レシピ
-目的別のコード例集です。仕組みや考え方の解説は[ガイド](guides/)に分かれています。すべて API v5 の語彙 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に移植済みで、8バリアント (strict / allow × terrain / liquid / model / sky) を通す前提のガード付きです。
+目的別にコード例をまとめています。仕組みや考え方の解説は[ガイド](guides/)を参照してください。例は API v5 の用語 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) に対応し、8バリアント (strict / allow × terrain / liquid / model / sky) で動くようにガードを付けています。
 
 ### このカテゴリーの構成
 
@@ -11118,7 +11118,7 @@ fn bloxdTerrainLight(surface: BloxdSurface, light: BloxdLightIn) -> BloxdLight {
 - **`bloxdSpLitColour`** — その役割が公開の `bloxdLitColour()` (§74) になったエンジン内部シンボル。`bloxdSp*` 名前空間から去るが、名前空間自体は増える一方である (§79)。
 
 
-### 76. デフォルトパックは 10 フックすべてを同梱
+### 76. デフォルトパックのフック (10フックすべて同梱)
 
 新しいパックの出発点となるテンプレートに light フックが入った — v4 のテンプレートは 6 フック (プログラム毎に vertex+surface) で、light フックは文書からコピーするものだった。後に Sky フック (§79) も加わり、テンプレートは 10 フックになった。v5 の現行版を完全かつ逐語に:
 

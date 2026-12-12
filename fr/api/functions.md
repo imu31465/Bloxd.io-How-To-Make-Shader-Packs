@@ -33,13 +33,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Renvoie** : vecteur unitaire vers le soleil en orientation monde ; **vecteur nul quand il n'y a pas de soleil**
-- **Faits** :
-  - lorsque cette fonction renvoie un vecteur non nul, la direction de la lune est `-bloxdSunDirection()` ; si elle renvoie zéro, la direction réelle de la lune est inconnue
-  - **ne donnez jamais le vecteur nul à `normalize`** — testez `dot(d, d) < 1e-8` pour l'absence de soleil et retombez sur une direction constante
-  - le moteur ne fournit pas de cycle jour/nuit automatique. Dans le ciel « terre » par défaut, le soleil reste près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°) ; chaque monde peut implémenter son propre cycle en mettant à jour `inclination`, ce qui modifie les directions du soleil et de la lune
-- **Usages** : température de couleur, direction de la lumière, plein soleil, faux clair de lune
+- **Renvoie** : vecteur unitaire dirigé vers le soleil en orientation monde ; **zéro lorsque le monde n’a pas de soleil**.
+- **Faits importants** :
+  - Lorsque cette fonction renvoie un vecteur non nul, la direction de la lune est `-bloxdSunDirection()`. Si elle renvoie zéro, la direction réelle de la lune est inconnue.
+  - **Ne passez jamais le vecteur nul à `normalize`**. Vérifiez `dot(d, d) < 1e-8` et prévoyez une direction fixe en remplacement.
+  - Le moteur ne fournit pas de cycle jour/nuit automatique. Dans le ciel Earth par défaut, le soleil reste près de `(−0.56, 0.81, −0.18)` (élévation ≈ 54°). Chaque monde peut implémenter son propre cycle en mettant à jour `inclination`, ce qui modifie les directions du soleil et de la lune.
+- **Usages** : température de couleur, direction de la lumière, détection du soleil et effets de clair de lune ambiant.
 
 ### bloxdShadowDirection
 
@@ -161,7 +160,7 @@ La recette d'éclairage propre du moteur, documentée comme WGSL appelable — c
 
 ## Fonctions d’ombres
 
-La API v5 a ajouté à l’API des packs le vrai système d’ombres soleil/lune du moteur — des ombres projetées qui suivent le soleil, portées par les blocs, joueurs, mobs et objets. `bloxdShadow`, `bloxdAirShadow` et `bloxdAirShadowSteps` sont **injectées dans le module compilé de chaque pack** (comme `bloxdFragmentBlockPosition`) et figurent dans la table de fonctions du validateur, mais pas dans le texte lisible de l’en-tête.
+L’API v5 a ajouté à l’API des packs le vrai système d’ombres soleil/lune du moteur — des ombres projetées qui suivent le soleil, portées par les blocs, joueurs, mobs et objets. `bloxdShadow`, `bloxdAirShadow` et `bloxdAirShadowSteps` sont **injectées dans le module compilé de chaque pack** (comme `bloxdFragmentBlockPosition`) et figurent dans la table de fonctions du validateur, mais pas dans le texte lisible de l’en-tête.
 
 ### bloxdShadow
 
@@ -255,10 +254,10 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 
 - **Renvoie** : `BloxdOpaqueBehind` (`hit: bool`, `position: vec3f`, `distance: f32`)
 - **Appelable depuis** : uniquement les hooks surface / light (la texture de profondeur est FRAGMENT-only)
-- **Garde** : à encadrer dans `#ifdef BLOXD_SCENE_DEPTH` (défini dans les variantes liquides)
-- **Signification** : la surface opaque derrière ce fragment (terrain vu à travers l'eau) ; `hit == false` sur le ciel
-- **Renommé depuis v2** : `found` → `hit`
-- **En profondeur** : [Historique des versions : v3](../history/v3.md), « bloxdOpaqueBehind : l'implémentation exacte », et [Intérieurs du moteur](../internals/rendering-pipeline.md)
+- **Garde** : `#ifdef BLOXD_SCENE_DEPTH` (défini dans les variantes liquides)
+- **Signification** : la face opaque derrière ce fragment (terrain vu à travers l'eau) ; `hit == false` pour le ciel
+- **Renommage depuis v2** : `found` → `hit`
+- **Pour aller plus loin** : [Historique des versions : v3](../history/v3.md), « bloxdOpaqueBehind : l'implémentation exacte », et [Fonctionnement interne du moteur](../internals/rendering-pipeline.md)
 
 ## Voir aussi
 

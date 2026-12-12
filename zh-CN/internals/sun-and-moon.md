@@ -45,7 +45,6 @@
 在 billboard 之外，`bloxdDefaultSkyLight` 的 Preetham 式散射还给天空颜色烘焙了一个小太阳圆盘 (约 0.53°——真实太阳的大小，而非 billboard 的尺寸)，外加太阳方向周围的 rayleigh/mie 辉光。因为它是天空颜色的一部分，`bloxdSky(direction)` **确实**包含它 (连同你的钩子画上去的任何东西)，而 billboard 太阳、月亮、星星与雾都不包含。从 `bloxdDefaultSkyLight(sky)` 出发覆盖 `colour` 会保留它；从零开始画则会失去它。
 
 ## R-A. 月光效果
-
 仅月亮在上时叠加青白色 Lambert 与弱高光。`moonUp` 在默认静止太阳世界为 0，那里什么都不发生——**仅在实现昼夜循环的世界中生效的月光效果**。
 
 ```wgsl

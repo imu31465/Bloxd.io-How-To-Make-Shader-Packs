@@ -2,7 +2,7 @@
 
 > Target API: 5 · Status: Verified
 
-A pack can plug in **10 hooks**: 3 render targets (Terrain / Liquid / Model) × 3 pipeline stages (Vertex / Surface / Light), plus the Sky hook for the Earth sky. All are optional — an undefined hook falls back to the engine default. The `bloxdCloudTexture` hook additionally bakes the cloud texture (only needed to use the cloud texture functions).
+A shader pack can define up to **10 hooks**: 3 render targets (Terrain / Liquid / Model) × 3 pipeline stages (Vertex / Surface / Light), plus the Sky hook for the Earth sky. Every hook is optional. When a hook is not defined, the engine uses its default implementation. The `bloxdCloudTexture` hook additionally bakes the cloud texture (only needed to use the cloud texture functions).
 
 ## The hooks
 
@@ -61,7 +61,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-## The default pack (official 10-hook template)
+## Default pack template (official, all 10 hooks)
 
 The starting template includes the light hooks and the Sky hook, verbatim:
 

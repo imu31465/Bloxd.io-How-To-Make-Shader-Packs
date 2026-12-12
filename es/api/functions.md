@@ -33,13 +33,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Devuelve**: vector unitario hacia el sol (orientación de mundo); **vector cero cuando no hay sol**
-- **Datos**:
-  - cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`; si devuelve cero, no revela la dirección real de la luna
-  - **nunca alimentes `normalize` con el vector cero** — comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y recurre a una dirección constante
-  - el motor no ofrece un ciclo día/noche automático. En el cielo terrestre por defecto el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°); cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna
-- **Usos**: temperatura de color, dirección de la luz, impactos del sol, luz lunar falsa
+- **Devuelve**: vector unitario hacia el sol en coordenadas de mundo; **cero cuando el mundo no tiene sol**.
+- **Datos importantes**:
+  - Cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`. Si devuelve cero, no permite conocer la dirección real de la luna.
+  - **No pases nunca el vector cero a `normalize`**. Comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y usa una dirección fija como alternativa.
+  - El motor no ofrece un ciclo día/noche automático. En el cielo Earth predeterminado, el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°). Cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna.
+- **Usos**: temperatura de color, dirección de la luz, detección del sol y luz lunar simulada.
 
 ### bloxdShadowDirection
 

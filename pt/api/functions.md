@@ -33,13 +33,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Retorna**: vetor unitário em direção ao sol (orientação de mundo); **vetor zero quando não há sol**
-- **Fatos**:
-  - quando esta função retorna um vetor diferente de zero, a direção da lua é `-bloxdSunDirection()`; se retorna zero, ela não revela a direção real da lua
-  - **nunca alimente `normalize` com o vetor zero** — teste `dot(d, d) < 1e-8` para a ausência do sol e recorra a uma direção constante
-  - a engine não fornece um ciclo dia/noite automático. No céu da Terra padrão o sol permanece perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°); cada mundo pode implementar seu próprio ciclo atualizando `inclination`, o que altera as direções do sol e da lua
-- **Usos**: temperatura de cor, direção da luz, detecção de sol, pseudo luar
+- **Retorna**: vetor unitário em direção ao sol na orientação do mundo; **zero quando o mundo não tem sol**.
+- **Fatos importantes**:
+  - Quando esta função retorna um vetor diferente de zero, a direção da lua é `-bloxdSunDirection()`. Se retorna zero, não informa a direção real da lua.
+  - **Nunca passe o vetor zero para `normalize`**. Verifique `dot(d, d) < 1e-8` para detectar a ausência do sol e use uma direção fixa como alternativa.
+  - A engine não fornece um ciclo dia/noite automático. No céu Earth padrão, o sol permanece próximo de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°). Cada mundo pode implementar seu próprio ciclo atualizando `inclination`, o que altera as direções do sol e da lua.
+- **Usos**: temperatura de cor, direção da luz, detecção da presença do sol e luz lunar simulada.
 
 ### bloxdShadowDirection
 
@@ -258,7 +257,7 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 - **Guarda**: envolva em `#ifdef BLOXD_SCENE_DEPTH` (definida em variantes de líquido)
 - **Significado**: a superfície opaca atrás deste fragmento (terreno visto através da água); `hit == false` no céu
 - **Renomeação da v2**: `found` → `hit`
-- **A fundo**: [Histórico de versões: v3](../history/v3.md), "bloxdOpaqueBehind: a implementação exata", e [Interioridades do motor](../internals/rendering-pipeline.md)
+- **A fundo**: [Histórico de versões: v3](../history/v3.md) ("bloxdOpaqueBehind: a implementação exata") e [Funcionamento interno do motor](../internals/rendering-pipeline.md)
 
 ## Relacionado
 

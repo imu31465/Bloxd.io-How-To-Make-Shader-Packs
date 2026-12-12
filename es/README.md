@@ -30,7 +30,7 @@ Guía no oficial sobre los shader packs del renderizador WebGPU de Bloxd.io. Cub
 ## Mapa de la documentación
 
 - **[Primeros pasos](getting-started/)** — visión general, inicio rápido, estructura del pack, pack.json, los 10 hooks, variantes, validación, distribución.
-- **[Referencia de la API](api/)** — la especificación sistemática de la v5: hooks, flags, estructuras de entrada/salida, todas las funciones (incluidas las de cielo, nubes y ruido), iluminación, API de texturas, constantes, preprocesador, restricciones, compatibilidad y el catálogo de 1,018 nombres.
+- **[Referencia de la API](api/)** — la especificación sistemática de la v5: hooks, flags, estructuras de entrada/salida, todas las funciones (incluidas las de cielo, nubes y ruido), iluminación, API de texturas, constantes, preprocesador, restricciones, compatibilidad y el catálogo de 1.018 constantes con nombre.
 - **[Guías](guides/)** — cómo funciona la iluminación, sombras, agua, noche, renderizado de modelos, rendimiento, conceptos de realismo, arquitectura del pack.
 - **[Recetas](recipes/)** — ejemplos de código orientados a objetivo: colores, iluminación, emisión, coordenadas, animación, líquidos, agua, hielo, vértices, matemáticas, realismo, sombreadores de modelo, efectos de encantamiento.
 - **[Solución de problemas](troubleshooting/)** — resolución de errores por síntoma: carga, versión de API, compilación, validación, variantes, visual, texturas, iluminación, modelos, rendimiento.
@@ -49,4 +49,4 @@ Cada página indica la versión de API que cubre y el estado de verificación de
 | Experimental | experimental / sin consolidar |
 | Historical | material de una versión pasada |
 
-Los datos crudos extraídos del motor (cabecera, registro, mediciones) se siguen en [Funcionamiento interno del motor](internals/).
+Los datos crudos extraídos del motor (cabecera, registro y mediciones) están disponibles en [Funcionamiento interno del motor](internals/).
