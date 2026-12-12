@@ -40,7 +40,7 @@ O código do pack é validado e compilado como WGSL. O WGSL do pack não pode ex
 
 ### O que você pode mudar
 
-Um pacote se conecta ao **pipeline de 3 estágios por face** do renderizador. Os alvos de renderização se dividem em quatro programas com um total de **10 hooks** (mais o hook `bloxdCloudTexture`, que gera a textura de nuvens):
+Um pacote se integra ao **pipeline de renderização de cada face, composto por três etapas**. Os alvos de renderização são divididos em quatro programas, com **10 hooks** no total (mais o hook `bloxdCloudTexture`, que gera a textura de nuvens):
 
 | Alvo | Hooks (Vertex / Surface / Light) | O que é desenhado |
 |---|---|---|
@@ -49,7 +49,7 @@ Um pacote se conecta ao **pipeline de 3 estágios por face** do renderizador. Os
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloco (lajes, escadas, plantas), itens, jogadores, mobs, NPCs, armaduras, cosméticos |
 | **Sky** | `bloxdSkyLight` | O céu da Terra (skyboxes e o sol, a lua e as estrelas não têm hook) |
 
-- **Pode fazer**: alterar cores, transparência e emissão; ajustar a iluminação (a [API de iluminação](api/lighting.md)); amostrar texturas com `bloxdTexel`; criar efeitos por modelo usando `flags`; sombrear o céu e desenhar nuvens ([o hook Sky](getting-started/hooks.md)); acrescentar detalhe procedural com as funções de ruído; animar vértices (apenas jogos allow)
+- **Pode fazer**: alterar cores, transparência e emissão; ajustar a iluminação (a [API de iluminação](api/lighting.md)); amostrar texturas com `bloxdTexel`; criar efeitos por modelo usando `flags`; sombrear o céu e desenhar nuvens ([o hook Sky](getting-started/hooks.md)); acrescentar detalhe procedural com as funções de ruído; animar vértices (apenas em jogos no modo allow)
 - **Não pode fazer**: adicionar texturas próprias; criar efeitos de pós-processamento, como bloom; gerar um mapa de sombras próprio ou acessar seus dados de profundidade; criar reflexos reais de terreno sobre terreno (SSR); nem aplicar sombreamento aos skyboxes e ao sol, à lua e às estrelas em si (a cor do céu da Terra e a cobertura de nuvens podem ser mudadas pelo hook Sky)
 - **Sombras**: `bloxdShadow()` fornece o fator de sombra solar/lunar calculado pelo motor, e `bloxdShadowDirection()` indica a direção em que a luz que projeta a sombra se desloca. `bloxdAirShadow(t)` e `bloxdAirShadowSteps(offset, count)` avaliam pontos entre a câmera e o fragmento. O método antigo de oclusão do céu por voxels com `skyLight` também continua disponível ([Guia de sombras](guides/shadows.md))
 
@@ -246,7 +246,7 @@ Para migrar a partir de v1–v4, veja o [Histórico de versões](history/).
 ## Hooks de shader
 > API alvo: 5 · Estado: Verified
 
-Um pacote pode se conectar a **10 hooks**: 3 alvos de renderização (Terrain / Liquid / Model) × 3 estágios de pipeline (Vertex / Surface / Light), mais o hook Sky para o céu da Terra. Todos são opcionais — um hook indefinido cai no padrão do motor. O hook `bloxdCloudTexture` adicionalmente gera a textura de nuvens (só é necessário para usar as funções de textura de nuvens).
+Um shader pack pode definir até **10 hooks**: 3 alvos de renderização (Terrain / Liquid / Model) × 3 etapas do pipeline (Vertex / Surface / Light), mais o hook Sky para o céu da Terra. Todos são opcionais. Quando um hook não é definido, o motor usa a implementação padrão. O hook `bloxdCloudTexture`, adicionalmente, gera a textura de nuvens (só é necessário para usar as funções de textura de nuvens).
 
 ### Os hooks
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### O pacote padrão (template oficial de 10 hooks)
+### Template do pacote padrão (template oficial de 10 hooks)
 
 O template de partida inclui os hooks de luz e o hook Sky, verbatim:
 
@@ -388,7 +388,7 @@ Para cada campo que cada hook pode ler e escrever, veja [Estruturas](api/structu
 
 ### 8 variantes
 
-Você escreve um único corpo de código, mas ele deve compilar em todas as **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. O carregador valida as oito no momento do carregamento.
+Você mantém uma única base de código, mas ela deve compilar em todas as **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. O carregador valida as oito no momento do carregamento.
 
 O eixo "iluminação ligada/desligada" da v4 e anteriores desapareceu (a v4 tinha 8 variantes em eixos diferentes). O estado de iluminação agora é uma pergunta de tempo de execução para [`bloxdLit()`](api/lighting.md), não um ramo de tempo de compilação.
 
@@ -717,10 +717,10 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 
 ### Relacionados
 
-- O template padrão oficial com os 10 hooks → [Primeiros passos: hooks de shader](getting-started/hooks.md)
-- Cada campo de cada estrutura → [Estruturas de entrada e saída](api/structures.md)
+- Template oficial de 10 hooks → [Primeiros passos: hooks de shader](getting-started/hooks.md)
+- Cada campo de cada struct → [Estruturas](api/structures.md)
 - Funções de ruído e leitura da textura de nuvens → [Funções](api/functions.md)
-- Interioridades da invocação de hooks → [Interior do motor: invocação de hooks](internals/hook-invocation.md)
+- Como os hooks são invocados → [Funcionamento interno do motor](internals/hook-invocation.md)
 
 
 ---
@@ -852,7 +852,7 @@ Referências restantes às constantes `bloxdBlockFlag*` falham no diagnóstico d
 ## Estruturas de entrada e saída
 > API alvo: 5 · Estado: Analyzed (restaurado verbatim do cabeçalho em produção)
 
-Nove structs são legíveis/graváveis pelos pacotes. Todo campo está listado abaixo (campos `#ifdef` são condicionais). O cabeçalho completo está em [Interioridades do motor](internals/engine-header.md).
+Nove structs são legíveis/graváveis pelos pacotes. Todo campo está listado abaixo (campos `#ifdef` são condicionais). O cabeçalho completo está em [Funcionamento interno do motor](internals/engine-header.md).
 
 ### BloxdVertexIn (entrada do hook de vértice)
 
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Retorna**: vetor unitário em direção ao sol (orientação de mundo); **vetor zero quando não há sol**
-- **Fatos**:
-  - quando esta função retorna um vetor diferente de zero, a direção da lua é `-bloxdSunDirection()`; se retorna zero, ela não revela a direção real da lua
-  - **nunca alimente `normalize` com o vetor zero** — teste `dot(d, d) < 1e-8` para a ausência do sol e recorra a uma direção constante
-  - a engine não fornece um ciclo dia/noite automático. No céu da Terra padrão o sol permanece perto de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°); cada mundo pode implementar seu próprio ciclo atualizando `inclination`, o que altera as direções do sol e da lua
-- **Usos**: temperatura de cor, direção da luz, detecção de sol, pseudo luar
+- **Retorna**: vetor unitário em direção ao sol na orientação do mundo; **zero quando o mundo não tem sol**.
+- **Fatos importantes**:
+  - Quando esta função retorna um vetor diferente de zero, a direção da lua é `-bloxdSunDirection()`. Se retorna zero, não informa a direção real da lua.
+  - **Nunca passe o vetor zero para `normalize`**. Verifique `dot(d, d) < 1e-8` para detectar a ausência do sol e use uma direção fixa como alternativa.
+  - A engine não fornece um ciclo dia/noite automático. No céu Earth padrão, o sol permanece próximo de `(−0.56, 0.81, −0.18)` (elevação ≈ 54°). Cada mundo pode implementar seu próprio ciclo atualizando `inclination`, o que altera as direções do sol e da lua.
+- **Usos**: temperatura de cor, direção da luz, detecção da presença do sol e luz lunar simulada.
 
 #### bloxdShadowDirection
 
@@ -1337,7 +1336,7 @@ fn bloxdOpaqueBehind() -> BloxdOpaqueBehind
 - **Guarda**: envolva em `#ifdef BLOXD_SCENE_DEPTH` (definida em variantes de líquido)
 - **Significado**: a superfície opaca atrás deste fragmento (terreno visto através da água); `hit == false` no céu
 - **Renomeação da v2**: `found` → `hit`
-- **A fundo**: [Histórico de versões: v3](history/v3.md), "bloxdOpaqueBehind: a implementação exata", e [Interioridades do motor](internals/rendering-pipeline.md)
+- **A fundo**: [Histórico de versões: v3](history/v3.md) ("bloxdOpaqueBehind: a implementação exata") e [Funcionamento interno do motor](internals/rendering-pipeline.md)
 
 ### Relacionado
 
@@ -3393,6 +3392,7 @@ Dois ganhos estruturais maiores que qualquer micro-otimização: a saída anteci
 
 ## Iluminação padrão do motor e margem para realismo
 > API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
+
 A iluminação padrão do motor é "só multiplicação" — não existem especular, fresnel, separação quente/frio nem ambiente hemisférico. O seguinte pode ser reconstruído:
 
 | Função | Padrão | Reconstruível em pacotes? |
@@ -3516,7 +3516,7 @@ Ajustes: **área** = `shTh` (0.93→raio 1.5 / 0.87→2 / 0.80→3 / 0.67→5); 
 
 ### Relacionado
 
-- [Funções: funções de sombra](api/functions.md) · [receitas de realismo](recipes/realism.md) (a receita clássica de sombra projetada) · [Interioridades de iluminação](internals/lighting-internals.md) · [Dicas de depuração](guides/debugging.md)
+- [Funções: funções de sombra](api/functions.md) · [receitas de realismo](recipes/realism.md) (a receita clássica de sombra projetada) · [Funcionamento interno da iluminação](internals/lighting-internals.md) · [Dicas de depuração](guides/debugging.md)
 
 
 ---
@@ -3903,7 +3903,7 @@ Os pacotes de texturas têm especificação própria (para referência): o limit
 ---
 
 ## Receitas
-Exemplos de código orientados a objetivo. O lado do "como funciona" vive em [Guias](guides/). Tudo aqui está portado ao vocabulário do v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) e protegido para passar nas 8 variantes (strict / allow × terreno / líquido / modelo / céu).
+Exemplos de código organizados por objetivo. Para entender os mecanismos, consulte os [Guias](guides/). Os exemplos usam a terminologia da API v5 (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) e estão protegidos para passar nas oito variantes (strict / allow × terrain / liquid / model / sky).
 
 ### Mapa
 
@@ -4012,6 +4012,7 @@ fn pack_posterize(c: vec3f, steps: f32) -> vec3f {
 
 ## Receitas de iluminação (light)
 > API alvo: 5 · Estado: Verified (portado para a API atual — reverificação no dispositivo recomendada)
+
 ### Curva S de contraste
 
 ```wgsl
@@ -10912,7 +10913,7 @@ Três coisas se foram, e o validador diz isso pelo nome:
 
 As funções da era v4 que sobrevivem inalteradas: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, mais toda a API de texturas (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — o §79 remede o registro) e `BloxdOpaqueBehind` / `bloxdSceneDepth` com sua semântica de variantes liquid.
 
-### 76. O pack padrão vem com os dez hooks
+### 76. O pacote padrão vem com os dez hooks
 
 O template de que um pack novo parte agora inclui os hooks de luz — o template da v4 tinha seis (vertex+surface por programa) e deixava os hooks de luz para serem copiados da documentação. O hook Sky (§79) entrou depois, elevando o total para dez. O template atual da v5, verbatim e completo:
 
