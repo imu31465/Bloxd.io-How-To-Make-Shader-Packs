@@ -40,7 +40,7 @@ Der Pack-Code wird als WGSL validiert und kompiliert. WGSL in einem Pack kann we
 
 ### Was du ändern kannst
 
-Ein Paket dockt an die **3-stufige Flächen-Pipeline** des Renderers an. Die Render-Ziele teilen sich in vier Programme mit insgesamt **10 Hooks** (plus dem `bloxdCloudTexture`-Hook, der die Wolken-Textur backt):
+Ein Shader-Pack wird in die **dreistufige Pipeline zum Rendern jeder Fläche** eingebunden. Die Renderziele verteilen sich auf vier Programme mit insgesamt **10 Hooks** (plus dem `bloxdCloudTexture`-Hook, der die Wolken-Textur backt):
 
 | Ziel | Hooks (Vertex / Surface / Light) | Was gezeichnet wird |
 |---|---|---|
@@ -49,7 +49,7 @@ Ein Paket dockt an die **3-stufige Flächen-Pipeline** des Renderers an. Die Ren
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Block-Modelle (Stufen, Treppen, Pflanzen), Items, Spieler, Mobs, NPCs, Rüstung, Kosmetik |
 | **Sky** | `bloxdSkyLight` | der Erde-Himmel (Skyboxen sowie Sonne, Mond und Sterne haben keinen Hook) |
 
-- **Möglich**: Farben, Transparenz und Emission ändern; Beleuchtung anpassen (siehe [Beleuchtungs-API](api/lighting.md)); Texturen mit `bloxdTexel` sampeln; mit `flags` Effekte je Modell erstellen; den Himmel schattieren und Wolken zeichnen ([der Sky-Hook](getting-started/hooks.md)); prozedurales Detail mit den Noise-Funktionen ergänzen; Vertices animieren (nur allow-Spiele)
+- **Möglich**: Farben, Transparenz und Emission ändern; Beleuchtung anpassen (siehe [Beleuchtungs-API](api/lighting.md)); Texturen mit `bloxdTexel` sampeln; mit `flags` Effekte je Modell erstellen; den Himmel schattieren und Wolken zeichnen ([der Sky-Hook](getting-started/hooks.md)); prozedurales Detail mit den Noise-Funktionen ergänzen; Vertexpositionen animieren (nur in Spielen mit allow-Modus)
 - **Nicht möglich**: eigene Texturen hinzufügen; Post-Processing-Effekte wie Bloom erstellen; eine eigene Shadowmap erzeugen oder auf deren Tiefendaten zugreifen; echte Terrain-zu-Terrain-Reflexionen (SSR) erzeugen; oder Skyboxen sowie Sonne, Mond und Sterne selbst schattieren (die Farbe des Erde-Himmels und die Wolken-Decke lassen sich über den Sky-Hook ändern)
 - **Schatten**: `bloxdShadow()` liefert den von der Engine berechneten Sonnen-/Mondschatten-Faktor. `bloxdShadowDirection()` gibt die Bewegungsrichtung des schattenwerfenden Lichts an. `bloxdAirShadow(t)` und `bloxdAirShadowSteps(offset, count)` werten Punkte zwischen Kamera und Fragment aus. Die ältere voxelbasierte Himmelsabschattung mit `skyLight` bleibt ebenfalls verfügbar ([Schatten-Anleitung](guides/shadows.md))
 
@@ -168,7 +168,7 @@ Als Zip packen — siehe [Vertrieb](getting-started/distribution.md).
 
 - **Format**: eine einzelne `.zip` oder ein Ordner (Ordner-Laden geht nur in Desktop-Browsern)
 - **Inhalt**: eine `pack.json` (auf der obersten Ebene des Pakets; case-insensitive) + 1–256 `.wgsl`-Dateien
-- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; der einzige reihenfolgeempfindliche Code ist die Initialisierung von `var`s auf Modulebene — nie `#define`/`#ifdef`, denn Präprozessor-Flags werden aus dem ganzen Pack eingesammelt, bevor irgendein Konditional ausgewertet wird, siehe [Präprozessor](api/preprocessor.md)). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
+- Mehrere `.wgsl`-Dateien werden zu einem Modul zusammengefügt. Du kannst den Code also auf mehrere Dateien und Unterordner verteilen; Dateinamen sind frei wählbar. Die Dateien werden in **lexikografischer Reihenfolge des Pfads** zusammengefügt (Deklarationen auf Modulebene sind reihenfolgeunabhängig; relevant ist das nur für die Initialisierung von `var` auf Modulebene — nie für `#define`/`#ifdef`, denn Präprozessor-Flags werden aus dem ganzen Pack eingesammelt, bevor irgendein Konditional ausgewertet wird, siehe [Präprozessor](api/preprocessor.md)). Dateien ohne `.wgsl`-Endung (z. B. README-Dateien) werden ignoriert.
 
 ### Größen- und Formatlimits
 
@@ -246,7 +246,7 @@ Für die Migration von v1–v4 siehe [Versionsgeschichte](history/).
 ## Shader-Hooks
 > Ziel-API: 5 · Status: Verified
 
-Ein Paket kann **10 Hooks** einhängen: 3 Render-Ziele (Terrain / Liquid / Model) × 3 Pipeline-Stufen (Vertex / Surface / Light), plus den Sky-Hook für den Erde-Himmel. Alle sind optional — ein undefinierter Hook fällt auf den Engine-Standard zurück. Der `bloxdCloudTexture`-Hook backt zusätzlich die Wolken-Textur (nur nötig, um die Wolken-Textur-Funktionen zu benutzen).
+Ein Shader-Pack kann **10 Hooks** definieren: 3 Renderziele (Terrain / Liquid / Model) × 3 Pipeline-Stufen (Vertex / Surface / Light), plus den Sky-Hook für den Erde-Himmel. Alle Hooks sind optional. Ist ein Hook nicht definiert, verwendet die Engine ihre Standardimplementierung. Der `bloxdCloudTexture`-Hook backt zusätzlich die Wolken-Textur (nur nötig, um die Wolken-Textur-Funktionen zu benutzen).
 
 ### Die Hooks
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### Das Standardpaket (offizielle 10-Hook-Vorlage)
+### Vorlage des Standard-Packs (offizielle 10-Hook-Vorlage)
 
 Die Startvorlage enthält die Light-Hooks und den Sky-Hook, wortwörtlich:
 
@@ -390,7 +390,7 @@ Welche Felder jeder Hook lesen und schreiben kann, steht in [Strukturen](api/str
 
 Du schreibst einen Codekörper, aber er muss in allen **8 Varianten** kompilieren: `{strict, allow} × {terrain, liquid, model, sky}`. Der Loader validiert beim Laden alle acht.
 
-Die Achse „Beleuchtung an/aus“ aus v4 und früher ist weg (v4 hatte 8 Varianten über andere Achsen). Der Beleuchtungszustand ist jetzt eine Laufzeitfrage für [`bloxdLit()`](api/lighting.md), kein Compile-Zeit-Zweig.
+Die Achse „Beleuchtung an/aus“ aus v4 und früher entfällt (v4 hatte 8 Varianten über andere Achsen). Ob Beleuchtung aktiv ist, wird jetzt zur Laufzeit mit [`bloxdLit()`](api/lighting.md) abgefragt und nicht mehr zur Compile-Zeit entschieden.
 
 | Variante | Beispiel | Definierte Makros |
 |---|---|---|
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Rückgabe**: Einheitsvektor zur Sonne (Welt-Ausrichtung); **Nullvektor, wenn es keine Sonne gibt**
+- **Rückgabe**: Einheitsvektor zur Sonne in Welt-Ausrichtung; **Nullvektor, wenn die Welt keine Sonne hat**.
 - **Fakten**:
-  - gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung `-bloxdSunDirection()`; bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen
-  - **den Nullvektor nie an `normalize` übergeben** — mit `dot(d, d) < 1e-8` auf das Fehlen der Sonne prüfen und auf eine konstante Richtung zurückfallen
-  - die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Erde-Himmel bleibt die Sonne nahe `(−0.56, 0.81, −0.18)` (≈ 54° Elevation) stehen; eine Welt kann einen eigenen Zyklus implementieren, indem sie `inclination` aktualisiert, wodurch sich Sonnen- und Mondrichtung ändern
-- **Einsatz**: Farbtemperatur, Lichtrichtung, Sonnen-Erkennung, Pseudo-Mondlicht
+  - Gibt diese Funktion einen Vektor ungleich null zurück, ist die Mondrichtung `-bloxdSunDirection()`. Bei einem Nullvektor lässt sich die tatsächliche Mondrichtung nicht bestimmen.
+  - **Den Nullvektor niemals an `normalize` übergeben**. Prüfe `dot(d, d) < 1e-8` und verwende bei Bedarf eine feste Ersatzrichtung.
+  - Die Engine stellt keinen automatischen Tag-Nacht-Zyklus bereit. Im Standard-Earth-Himmel bleibt die Sonne nahe `(−0.56, 0.81, −0.18)` (Höhe ≈ 54°) stehen. Eine Welt kann einen eigenen Zyklus implementieren, indem sie `inclination` aktualisiert; dadurch ändern sich Sonnen- und Mondrichtung.
+- **Einsatz**: Farbtemperatur, Lichtrichtung, Erkennung der Sonnenverfügbarkeit und Umgebungslicht-Effekte für Mondlicht.
 
 #### bloxdShadowDirection
 
@@ -10929,7 +10928,7 @@ Drei Dinge sind weg, und der Validator sagt sie mit Namen:
 
 Die v4-Ära-Funktionen, die unverändert überleben: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, plus die gesamte Textur-API (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79 misst die Registry nach) und `BloxdOpaqueBehind` / `bloxdSceneDepth` mit ihrer Liquid-Varianten-Semantik.
 
-### 76. Das Standardpaket liefert alle zehn Hooks
+### 76. Das Standard-Pack liefert alle zehn Hooks
 
 Die Vorlage, mit der ein neues Paket startet, enthält jetzt die Light-Hooks — v4s Vorlage hatte sechs (Vertex+Surface pro Programm) und überließ Light-Hooks dem Kopieren aus der Doku. Der Sky-Hook (§79) kam später dazu und brachte es auf zehn. Die aktuelle v5-Vorlage, wortgetreu und vollständig:
 
