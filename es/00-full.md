@@ -40,7 +40,7 @@ El código del pack se valida y compila como WGSL. Desde el WGSL del pack no se 
 
 ### Qué puedes cambiar
 
-Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Los objetivos de render se dividen en cuatro programas con un total de **10 hooks** (más el hook `bloxdCloudTexture`, que hornea la textura de nubes):
+Un paquete se integra en el **pipeline de renderizado de cada cara, que consta de tres etapas**. Los objetivos de renderizado se reparten entre cuatro programas con un total de **10 hooks** (más el hook `bloxdCloudTexture`, que hornea la textura de nubes):
 
 | Objetivo | Hooks (Vertex / Surface / Light) | Qué se dibuja |
 |---|---|---|
@@ -49,7 +49,7 @@ Un paquete se engancha al **pipeline de 3 etapas por cara** del renderizador. Lo
 | **Model** | `bloxdModelVertex` · `bloxdModelSurface` · `bloxdModelLight` | Modelos de bloque (losas, escaleras, plantas), objetos, jugadores, mobs, NPC, armaduras y objetos cosméticos |
 | **Sky** | `bloxdSkyLight` | El cielo terrestre (los skyboxes y el sol, la luna y las estrellas no tienen hook) |
 
-- **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; sombrear el cielo y dibujar nubes ([el hook de cielo](getting-started/hooks.md)); añadir detalle procedural con las funciones de ruido; animar vértices (solo juegos allow)
+- **Se puede**: cambiar colores, transparencia y emisión; ajustar la iluminación (la [API de iluminación](api/lighting.md)); muestrear texturas con `bloxdTexel`; crear efectos por modelo mediante `flags`; sombrear el cielo y dibujar nubes ([el hook de cielo](getting-started/hooks.md)); añadir detalle procedural con las funciones de ruido; animar vértices (solo en juegos con modo allow)
 - **No se puede**: añadir texturas propias; crear efectos de posprocesado como bloom; generar un mapa de sombras propio ni acceder a sus datos de profundidad; crear reflejos reales terreno a terreno (SSR); ni sombrear los skyboxes ni el sol, la luna y las estrellas (el color del cielo terrestre y la cobertura de nubes sí se pueden cambiar con el hook de cielo)
 - **Sombras**: `bloxdShadow()` proporciona el factor de sombra solar/lunar calculado por el motor, y `bloxdShadowDirection()` indica la dirección en la que viaja la luz que proyecta la sombra. `bloxdAirShadow(t)` y `bloxdAirShadowSteps(offset, count)` evalúan puntos entre la cámara y el fragmento. También sigue disponible el método anterior de oclusión del cielo por vóxeles mediante `skyLight` ([Guía de sombras](guides/shadows.md))
 
@@ -246,7 +246,7 @@ Para migrar desde v1–v4, ver [Historial de versiones](history/).
 ## Hooks de sombreado
 > API objetivo: 5 · Estado: Verified
 
-Un paquete puede enchufarse en **10 hooks**: 3 objetivos de render (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light), más el hook de cielo para el cielo terrestre. Todos son opcionales — un hook indefinido cae en el valor por defecto del motor. El hook `bloxdCloudTexture`, además, hornea la textura de nubes (solo hace falta para usar las funciones de textura de nubes).
+Un shader pack puede definir hasta **10 hooks**: 3 objetivos de renderizado (Terrain / Liquid / Model) × 3 etapas del pipeline (Vertex / Surface / Light), más el hook de cielo para el cielo terrestre. Todos son opcionales. Si no defines un hook, el motor utiliza su implementación predeterminada. El hook `bloxdCloudTexture`, además, hornea la textura de nubes (solo hace falta para usar las funciones de textura de nubes).
 
 ### Los hooks
 
@@ -305,7 +305,7 @@ fn bloxdModelSurface(surface: BloxdSurfaceIn) -> BloxdSurface {
 }
 ```
 
-### El paquete por defecto (plantilla oficial de 10 hooks)
+### Plantilla del pack predeterminado (plantilla oficial de 10 hooks)
 
 La plantilla de partida incluye los hooks de luz y el hook de cielo, literal:
 
@@ -388,7 +388,7 @@ Para cada campo que cada hook puede leer y escribir, ver [Estructuras](api/struc
 
 ### 8 variantes
 
-Escribes un único cuerpo de código, pero debe compilar en las **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. El cargador valida las ocho en el momento de la carga.
+Mantienes una sola base de código, pero debe compilar en las **8 variantes**: `{strict, allow} × {terrain, liquid, model, sky}`. El cargador valida las ocho en el momento de la carga.
 
 El eje «iluminación sí/no» de v4 y anteriores ha desaparecido (v4 tenía 8 variantes sobre ejes distintos). El estado de iluminación es ahora una pregunta en tiempo de ejecución para [`bloxdLit()`](api/lighting.md), no una ramificación de compilación.
 
@@ -1112,13 +1112,12 @@ fn bloxdRenderOffset() -> vec3i
 ```wgsl
 fn bloxdSunDirection() -> vec3f
 ```
-
-- **Devuelve**: vector unitario hacia el sol (orientación de mundo); **vector cero cuando no hay sol**
-- **Datos**:
-  - cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`; si devuelve cero, no revela la dirección real de la luna
-  - **nunca alimentes `normalize` con el vector cero** — comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y recurre a una dirección constante
-  - el motor no ofrece un ciclo día/noche automático. En el cielo terrestre por defecto el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°); cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna
-- **Usos**: temperatura de color, dirección de la luz, impactos del sol, luz lunar falsa
+- **Devuelve**: vector unitario hacia el sol en coordenadas de mundo; **cero cuando el mundo no tiene sol**.
+- **Datos importantes**:
+  - Cuando esta función devuelve un vector distinto de cero, la dirección de la luna es `-bloxdSunDirection()`. Si devuelve cero, no permite conocer la dirección real de la luna.
+  - **No pases nunca el vector cero a `normalize`**. Comprueba `dot(d, d) < 1e-8` para detectar la ausencia del sol y usa una dirección fija como alternativa.
+  - El motor no ofrece un ciclo día/noche automático. En el cielo Earth predeterminado, el sol permanece cerca de `(−0.56, 0.81, −0.18)` (elevación ≈ 54°). Cada mundo puede implementar su propio ciclo actualizando `inclination`, lo que cambia las direcciones del sol y de la luna.
+- **Usos**: temperatura de color, dirección de la luz, detección del sol y luz lunar simulada.
 
 #### bloxdShadowDirection
 
@@ -3907,7 +3906,7 @@ Los paquetes de texturas tienen su propia especificación (a título de referenc
 ---
 
 ## Recetas
-Ejemplos de código orientados a objetivo. El lado del «cómo funciona» vive en [Guías](guides/). Todo lo que hay aquí está portado al vocabulario de v5 (`flags` / `bloxdLit()` / `fogAlpha` / `bloxdSeconds()`) y protegido para pasar las 8 variantes (strict / allow × terreno / líquido / modelo / cielo).
+Ejemplos de código organizados por objetivo. Para entender los mecanismos, consulta las [Guías](guides/). Los ejemplos usan la terminología de la API v5 (`flags`, `bloxdLit()`, `fogAlpha`, `bloxdSeconds()`) y están protegidos para pasar las ocho variantes (strict / allow × terrain / liquid / model / sky).
 
 ### Mapa
 
@@ -10930,7 +10929,7 @@ Tres cosas se van, y el validador lo dice por su nombre:
 
 Las funciones de la era v4 que sobreviven sin cambios: `bloxdEyePosition()`, `bloxdRenderOffset()`, `bloxdSunDirection()`, `bloxdSeconds()`, `bloxdWorldPosition()`, `bloxdApplyFog()`, `bloxdDefaultVertex()`, `bloxdDefaultSurface()`, `bloxdDefaultLight()`, más toda la API de texturas (`bloxdTexel`, `bloxdTextureSize`, `bloxdTextureId*` — §79 remide el registro) y `BloxdOpaqueBehind` / `bloxdSceneDepth` con su semántica de variantes de líquido.
 
-### 76. El paquete por defecto incluye los diez hooks
+### 76. El paquete predeterminado incluye los diez hooks
 
 La plantilla de la que parte un paquete nuevo incluye ahora los hooks de luz — la plantilla de v4 tenía seis (vértice+superficie por programa) y dejaba los hooks de luz para copiarlos de la documentación. El hook de Sky (§79) se unió después, elevándola a diez. La plantilla actual de v5, verbatim y completa:
 
